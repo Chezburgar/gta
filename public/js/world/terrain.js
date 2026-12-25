@@ -172,9 +172,9 @@ export function naturalHeight(x, z) {
     mt = Math.max(mt, r.h / (1 + e * e * 1.35 + e * e * e * e * 0.5));
   }
   if (mt > 1) {
-    const rd = ridged(x / 620, z / 620, 5, S + 50);
+    const rd = ridged(x / 1050, z / 1050, 3, S + 50), rs = ridged(x / 300, z / 300, 2, S + 52);
     const amt = smooth(20, 420, mt);
-    h += mt * lerp(1, 0.42 + rd * 1.02, amt) * smooth(0, 500, d);
+    h += mt * lerp(1, 0.52 + rd * 0.72 + (rs - 0.4) * 0.1, amt) * smooth(0, 500, d);
   }
 
   // volcano
@@ -218,7 +218,7 @@ export function naturalHeight(x, z) {
     const dx = x - l.x, dz = z - l.z, r = Math.sqrt(dx * dx + dz * dz) + noise2(x / 150, z / 150, S + 90) * 70 + noise2(x / 50, z / 50, S + 91) * 10;
     if (r > l.r * 1.9) continue;
     if (r < l.r) h = l.level - 0.6 - l.depth * smooth(0, 160, l.r - r);
-    else h = lerp(l.level - 0.6, Math.max(h, l.level + 1.5), smooth(0, l.r * 0.42, r - l.r));
+    else h = lerp(l.level - 0.6, Math.max(h, l.level + 1.5), smooth(0, l.r < 300 ? l.r * 0.88 : l.r * 0.42, r - l.r));
   }
   return h;
 }
@@ -357,7 +357,7 @@ export function biome(x, z, h, slope, col, wt) {
   // snow on the high range (the volcano stays bare)
   const vd = Math.sqrt((x - VOLCANO.x) ** 2 + (z - VOLCANO.z) ** 2);
   if (vd > 1500) {
-    const snow = smooth(395, 470, h + n * 55) * smooth(0.95, 0.55, slope);
+    const snow = smooth(345, 430, h + n * 55) * smooth(1.15, 0.7, slope);
     if (snow > 0) { r = lerp(r, 0.93, snow); g = lerp(g, 0.95, snow); b = lerp(b, 0.98, snow); wg *= 1 - snow; ws += snow; }
   }
   const v = 1 + n * 0.13;

@@ -1,0 +1,66 @@
+<!doctype html><meta charset="utf-8"><title>bake</title>
+<script type="importmap">{"imports":{"three":"/public/vendor/three.module.min.js"}}</script>
+<script type="module">
+import { buildRoadsNow, edges, circuit, features } from '/public/js/world/roads.js';
+import { terrainHeight, biome, waterLevel, districtAt, toLocal, desertness, forestness, farmness, coastDist, COAST_LOOP } from '/public/js/world/terrain.js';
+import { WORLD, HALF, SEED, DISTRICTS } from '/public/js/world/layout.js';
+import { noise2, clamp, lerp, smooth, hash2 } from '/public/js/core/util.js';
+buildRoadsNow();
+const mk = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+const S0 = 2048, st = WORLD / S0, H = new Float32Array((S0 + 1) * (S0 + 1));
+for (let j = 0; j <= S0; j++) for (let i = 0; i <= S0; i++) H[j * (S0 + 1) + i] = terrainHeight(-HALF + i * st, -HALF + j * st);
+const col = [0, 0, 0], wt = [0, 0, 0, 0], l = [0, 0];
+const BLOCK = { city: [0.55, 0.53, 0.5], beach: [0.78, 0.68, 0.58], docks: [0.5, 0.49, 0.47], industrial: [0.5, 0.45, 0.39], suburb: [0.42, 0.47, 0.3], casino: [0.72, 0.6, 0.44], town: [0.45, 0.48, 0.32], harbor: [0.46, 0.5, 0.36], alpine: [0.36, 0.43, 0.27], military: [0.5, 0.49, 0.37], luxury: [0.42, 0.52, 0.28] };
+function cityColor(D, x, z, out) {
+  toLocal(D, x, z, l); const [u, v] = l; let i = 0, j = 0; while (i < D.nu - 1 && u > D.us[i + 1]) i++; while (j < D.nv - 1 && v > D.vs[j + 1]) j++;
+  for (const s of D.special) if (u > D.us[s.i0] + 8 && u < D.us[s.i1] - 8 && v > D.vs[s.j0] + 8 && v < D.vs[s.j1] - 8) { const g = s.type === 'park' || s.type === 'golf' || s.type === 'airstrip'; const c = g ? [0.33, 0.45, 0.2] : [0.6, 0.55, 0.47]; out[0] = c[0]; out[1] = c[1]; out[2] = c[2]; return; }
+  const on = u < D.us[i] + D.wu[i] / 2 || u > D.us[i + 1] - D.wu[i + 1] / 2 || v < D.vs[j] + D.wv[j] / 2 || v > D.vs[j + 1] - D.wv[j + 1] / 2;
+  if (on || Math.abs(u) > D.hu || Math.abs(v) > D.hv) { out[0] = 0.31; out[1] = 0.31; out[2] = 0.32; return; }
+  const b = BLOCK[D.style] || BLOCK.city, k = 0.75 + (hash2(Math.floor(u / 19), Math.floor(v / 24), 5) % 100) / 200; out[0] = b[0] * k; out[1] = b[1] * k; out[2] = b[2] * k;
+}
+window.ground = () => {
+  const c = mk(S0), x2 = c.getContext('2d'), im = x2.createImageData(S0, S0), d = im.data;
+  for (let j = 0; j < S0; j++) for (let i = 0; i < S0; i++) {
+    const x = -HALF + (i + 0.5) * st, z = -HALF + (j + 0.5) * st, o = j * (S0 + 1) + i, h = H[o], gx = (H[o + 1] - h) / st, gz = (H[o + S0 + 1] - h) / st, sl = Math.hypot(gx, gz), wl = waterLevel(x, z);
+    if (h < wl - 0.2) { const k = clamp((wl - h) / 10, 0, 1); col[0] = lerp(0.62, 0.1, k); col[1] = lerp(0.62, 0.3, k); col[2] = lerp(0.48, 0.34, k); } else {
+      biome(x, z, h, sl, col, wt); const des = desertness(x, z), f = forestness(x, z), farm = farmness(x, z), cl = noise2(x / 95, z / 95, SEED + 301) * 0.5 + 0.5;
+      let den = des > 0.5 ? 0 : (f * 0.95 * (0.35 + cl * 0.9) + (1 - f) * (0.06 + Math.max(0, cl - 0.5) * 0.75) * (1 - farm * 0.86)) * clamp(wt[0] * 1.6 + 0.1, 0, 1); if (sl > 0.75 || h > 430 || h < 3) den = 0;
+      if ((hash2(i, j, 9) % 1000) / 1000 < den * 1.5) { const k = 0.72; col[0] = lerp(col[0], 0.17, k); col[1] = lerp(col[1], 0.26, k); col[2] = lerp(col[2], 0.12, k); }
+    }
+    const D = districtAt(x, z); if (D && D.us && h > 0) cityColor(D, x, z, col);
+    if (D && D.id === 'air') { const u = x - D.cx, v = z - D.cz; if ((u > -1150 && u < 1000 && v > -470 && v < -60) || (u > -900 && u < 900 && v > -60 && v < 95)) { col[0] = 0.64; col[1] = 0.63; col[2] = 0.6; } else if (Math.abs(u) < 1110 && v > 264 && v < 316) { col[0] = col[1] = 0.33; col[2] = 0.35; } }
+    const k = (j * S0 + i) * 4; d[k] = clamp(col[0], 0, 1) * 255; d[k + 1] = clamp(col[1], 0, 1) * 255; d[k + 2] = clamp(col[2], 0, 1) * 255; d[k + 3] = 255;
+  }
+  x2.putImageData(im, 0, 0); x2.setTransform(S0 / WORLD, 0, 0, S0 / WORLD, S0 / 2, S0 / 2); x2.lineCap = x2.lineJoin = 'round';
+  const line = (p, w, s) => { x2.strokeStyle = s; x2.lineWidth = Math.max(w, 9); x2.beginPath(); for (let i = 0; i < p.length; i += 3) x2.lineTo(p[i], p[i + 2]); x2.stroke(); };
+  for (const e of edges) if (e.rural) { if (e.type !== 'dirt') line(e.pts, e.w + 5, 'rgb(128,118,98)'); line(e.pts, e.w, e.type === 'dirt' ? 'rgb(150,120,84)' : 'rgb(84,83,84)'); }
+  x2.strokeStyle = 'rgb(60,60,64)'; x2.lineWidth = 15; x2.beginPath(); circuit.pts.forEach((p) => x2.lineTo(p[0], p[1])); x2.closePath(); x2.stroke();
+  return c.toDataURL('image/webp', 0.9);
+};
+window.map = (S = 3072) => {
+  // tourist-brochure style: teal sea, warm paper land, soft relief
+  const c = mk(S0), x2 = c.getContext('2d'), im = x2.createImageData(S0, S0), d = im.data;
+  for (let j = 0; j < S0; j++) for (let i = 0; i < S0; i++) {
+    const x = -HALF + (i + 0.5) * st, z = -HALF + (j + 0.5) * st, o = j * (S0 + 1) + i, h = H[o], a = Math.max(0, i - 1), b = Math.max(0, j - 1), gx = (H[o + 1] - H[j * (S0 + 1) + a]) / (2 * st), gz = (H[o + S0 + 1] - H[b * (S0 + 1) + i]) / (2 * st), sl = Math.hypot(gx, gz), wl = waterLevel(x, z); let r, g, bl;
+    if (h < wl) { const k = Math.min(1, Math.sqrt((wl - h) / 34)); r = lerp(0.36, 0.035, k); g = lerp(0.74, 0.35, k); bl = lerp(0.7, 0.38, k); if (wl === 0) { const cd = -coastDist(x, z); if (cd > 0) { const w = Math.sin(Math.sqrt(cd) * 1.25); if (w > 0.93 && cd < 900) { const q = (1 - cd / 900) * 0.22; r += q; g += q; bl += q; } } } } else {
+      const des = desertness(x, z), f = forestness(x, z), farm = farmness(x, z); r = 0.93; g = 0.87; bl = 0.7; const gr = clamp(1 - des, 0, 1);
+      r = lerp(r, 0.72, gr * 0.72); g = lerp(g, 0.8, gr * 0.72); bl = lerp(bl, 0.52, gr * 0.72); r = lerp(r, 0.44, f * 0.62); g = lerp(g, 0.63, f * 0.62); bl = lerp(bl, 0.42, f * 0.62); if (farm > 0.3) { biome(x, z, h, sl, col, wt); const k = 0.35 * smooth(0.3, 0.6, farm); r = lerp(r, col[0] * 1.35, k); g = lerp(g, col[1] * 1.35, k); bl = lerp(bl, col[2] * 1.35, k); }
+      r = lerp(r, 0.96, des * 0.7); g = lerp(g, 0.77, des * 0.7); bl = lerp(bl, 0.5, des * 0.7); const v = Math.hypot(x - 1650, z + 1750), vk = smooth(1500, 500, v); r = lerp(r, 0.5, vk * 0.75); g = lerp(g, 0.36, vk * 0.75); bl = lerp(bl, 0.33, vk * 0.75); if (v < 95) { r = 1; g = 0.42; bl = 0.12; }
+      if (h < 5 && coastDist(x, z) < 380) { r = 0.98; g = 0.91; bl = 0.72; } if (v > 1500) { const sn = smooth(330, 430, h); r = lerp(r, 0.98, sn); g = lerp(g, 0.98, sn); bl = lerp(bl, 0.98, sn); }
+      const s = clamp(1 - (gx * 0.75 + gz * 0.75) * 0.95, 0.42, 1.4); r *= s; g *= s; bl *= s * 0.98 + 0.02;
+    }
+    const D = districtAt(x, z); if (D && h > 0) { if (!D.us) { r = 0.86; g = 0.84; bl = 0.8; } else { toLocal(D, x, z, l); r = 0.95; g = 0.86; bl = 0.74; for (const q of D.special) if (l[0] > D.us[q.i0] && l[0] < D.us[q.i1] && l[1] > D.vs[q.j0] && l[1] < D.vs[q.j1]) { const p = q.type === 'park' || q.type === 'golf'; r = p ? 0.62 : 0.93; g = p ? 0.8 : 0.75; bl = p ? 0.5 : 0.62; } } }
+    const k = (j * S0 + i) * 4; d[k] = clamp(r, 0, 1) * 255; d[k + 1] = clamp(g, 0, 1) * 255; d[k + 2] = clamp(bl, 0, 1) * 255; d[k + 3] = 255;
+  }
+  x2.putImageData(im, 0, 0); const C = mk(S), y = C.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, S, S); y.setTransform(S / WORLD, 0, 0, S / WORLD, S / 2, S / 2); y.lineCap = y.lineJoin = 'round';
+  const line = (p, w, s) => { y.strokeStyle = s; y.lineWidth = w; y.beginPath(); for (let i = 0; i < p.length; i += 3) y.lineTo(p[i], p[i + 2]); y.stroke(); };
+  const T = { street: [13, '#fffaf0', 0], avenue: [21, '#ffe2a6', 0], highway: [30, '#ff7a3d', 44], road: [18, '#fffaf0', 28], dirt: [10, '#c98f56', 0] };
+  for (const e of edges) { const t = T[e.type]; if (t[2]) line(e.pts, t[2], 'rgba(46,42,38,.72)'); else if (e.rural) line(e.pts, t[0] + 10, 'rgba(46,42,38,.6)'); }
+  for (const k of ['dirt', 'street', 'road', 'avenue', 'highway']) for (const e of edges) if (e.type === k) line(e.pts, T[k][0], T[k][1]);
+  y.strokeStyle = '#2b2a2c'; y.lineWidth = 26; y.beginPath(); circuit.pts.forEach((p) => y.lineTo(p[0], p[1])); y.closePath(); y.stroke(); y.strokeStyle = '#ff2e63'; y.lineWidth = 10; y.stroke();
+  { const D = DISTRICTS.find((q) => q.id === 'air'); y.strokeStyle = '#5a5a5e'; y.lineWidth = 52; y.lineCap = 'butt'; y.beginPath(); y.moveTo(D.cx - 1110, D.cz + 290); y.lineTo(D.cx + 1110, D.cz + 290); y.stroke(); y.strokeStyle = '#fff'; y.lineWidth = 6; y.setLineDash([50, 40]); y.stroke(); y.setLineDash([]); }
+  y.fillStyle = 'rgba(120,70,40,.55)'; for (const f of features) if (['house', 'barn', 'motel', 'gas', 'diner', 'store', 'cabin'].includes(f.type)) y.fillRect(f.x - 14, f.z - 14, 28, 28);
+  return C.toDataURL('image/webp', 0.86);
+};
+window.ready = true;
+</script>

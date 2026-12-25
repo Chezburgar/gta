@@ -106,11 +106,11 @@ export const JUNCTIONS = {
   passN: [-1150, -2550],
   woodsW: [-4500, -900],
   woodsN: [-4980, -3180],
-  skywatch: [-2380, -2440],       // observatory
+  skywatch: [-2340, -2330],       // observatory
   northE: [1100, -4750],
   eastPass: [2750, -3850],
   dune1: [4300, -1500],
-  dune2: [2850, -300],
+  dune2: [3070, -330],
   ringTrack: [2950, 900],         // Cinder Ring circuit gate
   desertS: [4350, 1750],
   bayE: [2980, 3400],
@@ -152,7 +152,7 @@ export const LINKS = [
   // centre
   ['maple:4,0', 'ember:2,4', 'highway'], ['maple:11,0', 'valley', 'road'], ['ember:5,2', 'valley', 'road'],
   ['ember:1,0', 'lakeE', 'highway'], ['lakeS', 'ember:0,2', 'road'], ['lakeS', 'lakeE', 'road'],
-  ['lakeE', 'pine:1,3', 'highway'], ['pine:2,0', 'passN', 'highway'], ['passN', 'northE', 'highway', 'route', [[400, -2700], [1240, -3220], [1420, -3900]]],
+  ['lakeE', 'pine:1,3', 'highway'], ['pine:2,0', 'passN', 'highway'], ['passN', 'northE', 'highway', 'route', [[-700, -2350], [400, -2700], [1240, -3220], [1450, -3900]]],
   ['passN', 'skywatch', 'road'], ['skywatch', 'woodsW', 'dirt'],
   ['ember:4,0', 'cinderW', 'road'], ['cinderW', 'cinderBase', 'road'], ['cinderBase', 'cinderTop', 'road', 'spiral'], ['cinderW', 'pine:4,1', 'road'],
   // north and north-east coast
@@ -160,7 +160,7 @@ export const LINKS = [
   ['eastPass', 'dune1', 'road'], ['camp:4,5', 'dune1', 'highway'],
   // desert
   ['dune1', 'mesa', 'highway'], ['mesa', 'mirage:4,0', 'highway'], ['mesa', 'dune2', 'dirt'],
-  ['dune2', 'mirage:0,2', 'road', 'route', [[3080, 60]]], ['dune2', 'valley', 'road'], ['dune2', 'cinderW', 'dirt'],
+  ['dune2', 'mirage:0,2', 'road'], ['dune2', 'valley', 'road'], ['dune2', 'cinderW', 'dirt'],
   ['mirage:0,5', 'ringTrack', 'road'], ['ringTrack', 'valley', 'road'],
   ['mirage:5,7', 'desertS', 'highway'], ['desertS', 'bayE', 'highway'], ['ringTrack', 'bayE', 'road'],
   ['bayE', 'foundry:8,3', 'highway'], ['bayE', 'air:gate', 'highway', 'direct'], ['docks:8,1', 'air:gateW', 'avenue', 'direct'],
@@ -181,7 +181,7 @@ export const AREAS = [
   { name: 'Cinder Ring', x: 2650, z: 1080, r: 420 },
   { name: 'Lake Mercer', x: -2350, z: -420, r: 640 },
   { name: 'Mirror Tarn', x: -1950, z: -3150, r: 260 },
-  { name: 'Skywatch Observatory', x: -2430, z: -2460, r: 180 },
+  { name: 'Skywatch Observatory', x: -2400, z: -2356, r: 180 },
   { name: 'Belvedere Hills', x: -4250, z: 3000, r: 950 },
   { name: 'Frostback Range', x: -2300, z: -3150, r: 1500 },
   { name: 'Timberline', x: -4300, z: -2200, r: 1500 },

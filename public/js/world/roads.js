@@ -416,9 +416,9 @@ function buildFeatures() {
 
   // hand-placed landmarks
   const lm = (type, x, z, r, name, y) => put(type, x, z, 0, y ?? naturalHeight(x, z), r, { name, landmark: true });
-  lm('observatory', JUNCTIONS.skywatch[0] - 62, JUNCTIONS.skywatch[1] - 26, 40, 'Skywatch Observatory', nodes[gates.get('skywatch')].y + 1);
+  lm('observatory', JUNCTIONS.skywatch[0] - 62, JUNCTIONS.skywatch[1] - 26, 47, 'Skywatch Observatory', nodes[gates.get('skywatch')].y + 1);
   lm('lighthouse', -640, -5330, 16, 'Gannet Light'); lm('lighthouse', -5650, 5350, 16, 'Lantern Rock Light');
-  lm('lookout', JUNCTIONS.hillTop[0] - 40, JUNCTIONS.hillTop[1] + 44, 24, 'Belvedere Lookout', nodes[gates.get('hillTop')].y);
+  lm('lookout', JUNCTIONS.hillTop[0] - 40, JUNCTIONS.hillTop[1] + 44, 31, 'Belvedere Lookout', nodes[gates.get('hillTop')].y);
   lm('pineapple', JUNCTIONS.farmX[0] + 46, JUNCTIONS.farmX[1] - 44, 18, 'The Big Pineapple', nodes[gates.get('farmX')].y);
   lm('dish', JUNCTIONS.mesa[0] - 120, JUNCTIONS.mesa[1] - 90, 34, 'Long Ear Array', nodes[gates.get('mesa')].y + 1);
   lm('grandstand', 2885, 1105, 0.1, 'Cinder Ring', CIRCUIT.elev);
@@ -444,7 +444,7 @@ function buildFeatures() {
       const g = naturalHeight(x, z);
       if (Math.abs(g - p[1]) < 15 && clear(x, z, r, e)) {
         const free = type === 'turbine' || type === 'tower' || type === 'rocks';
-        put(type, x, z, Math.atan2(-nx, -nz), free ? lerp(p[1], g, 0.8) : p[1], r, { seed: rng.int(1e9), edge: e.id });
+        put(type, x, z, Math.atan2(nx, -nz), free ? lerp(p[1], g, 0.8) : p[1], r, { seed: rng.int(1e9), edge: e.id }); // frame +z faces the road
       }
       s += rng.range(big ? 190 : 150, big ? 420 : 380);
     }
