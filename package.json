@@ -1,0 +1,13 @@
+{
+  "name": "heat-island",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Heat Island: an original open-world online crime sandbox that runs in the browser.",
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.js",
+    "map": "node tools/map-preview.mjs map.png 1600"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}
