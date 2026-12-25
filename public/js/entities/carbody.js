@@ -50,7 +50,7 @@ export class Shell {
   /** Patch on the hood or boot, given by x and z ranges (x may be a pair of functions of s). */
   top2(x0, x1, z0, z1, mat, off = 0.006, n = 8, m = 3) { const G = [], F = (v, s) => (typeof v === 'function' ? v(s) : v); for (let i = 0; i <= n; i++) { const s = i / n, z = lerp(z0, z1, s), row = []; for (let j = 0; j <= m; j++) { const x = lerp(F(x1, s), F(x0, s), j / m), p = this.deck(x, z); row.push([p[0], p[1] + off, p[2]]); } G.push(row); } this.b.patch(G, mat, { fuse: true }); return this; }
   /** Thin line across the band at a fixed z. */
-  seam(z, h0 = 0.08, h1 = 1, w = 0.007) { const a = this.Uz(z + w), c = this.Uz(z - w), h = Math.max(h0, this.hCut(this.Uz(z)) + 0.01); if (h1 > h) this.rect(a, c, h, h1, MAT.under, 0.003, 1, 6); }
+  seam(z, h0 = 0.08, h1 = 1, w = 0.007) { const a = this.Uz(z + w), c = this.Uz(z - w), h = Math.max(h0, this.hCut(this.Uz(z)) + 0.01); if (h1 > h) this.rect(a, c, h, h1, MAT.under, 0.0045, 1, 8); }
 
   // ------------------------------------------------------------ main surfaces
   build() {
@@ -72,7 +72,7 @@ export class Shell {
       b.both(() => { b.patch(R, MAT.under, { flip: true }); b.poly([...R.map((r) => r[2]), [R[NA][2][0], 0.16, R[NA][2][2]], [R[0][2][0], 0.16, R[0][2][2]]].reverse(), MAT.under); });
       if (S.archTrim && !lo) b.both(() => { const T = R.map((r) => { const k = 1 + 0.055 / a.R; return [[r[0][0] + 0.022, a.r + (r[0][1] - a.r) * k, a.z + (r[0][2] - a.z) * k], [r[0][0] + 0.03, r[0][1], r[0][2]], [r[0][0] - 0.06, r[0][1] - 0.012, r[0][2]]]; }); b.patch(T.map((r) => [r[2], r[1], r[0], [r[0][0] - 0.06, r[0][1] + 0.01, r[0][2]]]), S.archTrim === 'paint2' ? MAT.paint2 : MAT.trim, {}); });
     }
-    const y0 = this.lowC(0.5); if (S.noArch) { b.box(0, y0 + 0.06, 0, this.hw * 0.5, 0.05, S.L / 2 - 0.15, MAT.under); return; } b.box(0, y0 + 0.09, (this.axF + this.axR) / 2, this.hw * 0.9, 0.1, S.wb / 2 - Math.max(S.rF, S.rR) - 0.08, MAT.under); b.box(0, y0 + 0.13, 0, this.hw * 0.55, 0.12, S.L / 2 - 0.22, MAT.under);
+    const y0 = this.lowC(0.5); if (S.noArch) { b.box(0, y0 + 0.06, 0, this.hw * 0.5, 0.05, S.L / 2 - 0.15, MAT.under); return; } b.box(0, y0 + 0.09, (this.axF + this.axR) / 2, this.hw * 0.9, 0.1, S.wb / 2 - Math.max(S.rF, S.rR) - 0.08, MAT.under); b.box(0, y0 + 0.14, 0.12, this.hw * 0.55, 0.11, S.L / 2 - 0.42, MAT.under);
   }
   /** Glasshouse surface: U wraps like the body, w runs from the belt (0) to the roof edge (1). */
   gpt(U, w) {
@@ -85,7 +85,7 @@ export class Shell {
   gzU(z, w = 0) { let a = 1, c = 2; for (let i = 0; i < 24; i++) { const m = (a + c) / 2; if (this.gpt(m, w)[2] > z) a = m; else c = m; } return (a + c) / 2; }
   glasshouse() {
     const S = this.S, g = this.g, b = this.b, lo = this.lo, P = [], roofM = S.roofMat === 'paint2' ? MAT.paint2 : S.roofMat === 'black' ? MAT.black : S.roofMat === 'cloth' ? MAT.trim : MAT.paint, col = (m) => (m === 'black' ? MAT.black : m === 'trim' ? MAT.trim : m === 'chrome' ? MAT.chrome : m === 'paint2' ? MAT.paint2 : m === 'roof' ? roofM : MAT.paint);
-    const A = g.A || [0.6, 0.78], pil = [[A[0], A[1], col(g.Am || 'roof')]]; for (const t of g.B || []) { const u = this.gzU(this.zF - t * S.L, 0.4); pil.push([u - 0.022, u + 0.022, col(g.Bm || 'black')]); } if (g.C) pil.push([g.C[0], g.C[1], col(g.Cm || 'roof')]); for (const p of g.X || []) pil.push([p[0], p[1], col(p[2] || 'roof')]);
+    const A = g.A || [0.6, 0.78], pil = [[A[0], A[1], col(g.Am || 'roof')]]; for (const t of g.B || []) { const u = this.gzU(this.zF - t * S.L, 0.4); pil.push([u - 0.022, u + 0.022, col(g.Bm || 'black')]); } if (g.C) pil.push([g.C[0], g.C[1], col(g.Cm || 'roof')]); for (const p of g.X || []) pil.push([p[0], p[1], col(p[2] || 'roof')]); if (S.glassy) { pil.length = 1 + (g.B || []).length; for (const u of [1.27, 1.5, 1.73]) pil.push([u - 0.02, u + 0.02, roofM]); pil.push([1.98, 2.16, roofM]); }
     const set = new Set((lo ? [0, 0.5, 1, 1.5, 2, 2.6, 3] : [0, 0.22, 0.42, 0.6, 0.72, 0.86, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.15, 2.3, 2.45, 2.62, 2.8, 3])); for (const p of pil) { for (const v of [...set]) if (v > p[0] - 0.03 && v < p[1] + 0.03 && v > 0 && v < 3) { if (v > p[0] + 0.05 && v < p[1] - 0.05) continue; set.delete(v); } set.add(p[0]); set.add(p[1]); } const U = [...set].sort((a, c) => a - c);
     const W = lo ? [0, 0.9, 1] : [0, 0.06, 0.35, 0.65, 0.91, 0.965, 1], F = lo ? [0.5, 0] : [0.92, 0.72, 0.45, 0.2, 0], gl = lo ? 1 : 4;
     for (const u of U) { const row = W.map((w) => this.gpt(u, w)), e = row[row.length - 1]; for (const f of F) row.push([e[0] * f, e[1] + (g.crown || 0.04) * (1 - f * f), e[2]]); P.push(row); }
