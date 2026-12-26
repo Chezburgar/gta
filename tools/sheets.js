@@ -35,3 +35,12 @@ export function guns({ from = 0, n = 48, cls, ids, view = Math.PI / 2 - 0.35, el
     return { mesh: g, mat, wheels: [] };
   } }));
 }
+import { Human } from '/public/js/entities/human.js';
+import { lookOf, START_LOOK } from '/public/js/data/people.js';
+/** People. args: kinds[], states[{...}] , n, lo */
+export function people({ kinds = ['city'], n = 24, from = 0, states = [{}], view = 0.5, el = 0.12, lo = false, guns: gl = [null], t = 0.9, size = 2.35, y = 0.95, start }) {
+  return Array.from({ length: n }, (_, i) => { const k = kinds[i % kinds.length], st = states[i % states.length], gn = gl[i % gl.length]; return { name: (st.name || k) + (gn ? ' / ' + gn : ''), view, el, size, y, make() {
+    const g = new THREE.Group(), h = new Human(g, start ? START_LOOK : lookOf(k, from + i * 7 + 3)); if (lo) h.setLod(true); if (gn) { const D = GUN[gn], m = buildGun(D.fam, D.S), mat = machineMaterial(), u = mat.userData.u; u.uP1.value.set(D.cols[0]); u.uP2.value.set(D.cols[1]); u.uFin.value.set(D.rough, D.metal ? 0.9 : 0.1, 0.6, 0); h.setGun({ geo: m.geo, mat, info: m }); }
+    const s = { x: 0, y: 0, z: 0, yaw: 0, ground: true, vf: 0, vs: 0, pitch: 0, ...st }; for (let q = 0; q < 60; q++) h.update(1 / 60, s); if (st.f !== undefined) { h.f = st.f; h.update(0.0001, s); } if (st.act) { h.play(...st.act); for (let q = 0; q < (st.at || 10); q++) h.update(1 / 60, s); } if (st.rag) { h.ragdoll(st.rag, st.hit, () => 0); for (let q = 0; q < st.rf; q++) h.update(1 / 60, s); } g.traverse((m) => { if (m.isMesh) m.frustumCulled = false; }); return { mesh: g, wheels: [] };
+  } }; });
+}
