@@ -1,6 +1,6 @@
 # Heat Island
 
-An original open-world online crime sandbox that runs in the browser. One volcanic island, 12 by 12 km, with a big city, beaches, farmland, desert, forest and snow. There are 319 vehicles, 299 weapons, 33 jobs, police that hunt you, shops, homes, a garage, nine radio stations, and room for up to 16 players in one session.
+An original open-world online crime sandbox that runs in the browser. One volcanic island, 12 by 12 km, with a big city, beaches, farmland, desert, forest and snow. There are 332 vehicles, 299 weapons, 30 jobs, shops and banks you can walk into and rob, police that hunt you, an airport with planes coming and going, homes, a garage without a limit, nine radio stations, and room for up to 16 players in one session.
 
 It is its own game: the island, the characters, the vehicles, the weapons, the sounds and the music were all made for it.
 
@@ -30,6 +30,47 @@ Then open <http://localhost:3000>.
 | Sandbox | Everything is unlocked and free. Your normal save is left alone. |
 
 It runs on a computer with keyboard and mouse, with a gamepad, and on phones and tablets with buttons on the screen.
+
+## Things to do
+
+Robberies and jobs are open from the start, and robberies aren't missions: you walk in and do it. Your rank only decides which guns and cars the shops will sell you.
+
+| | |
+| --- | --- |
+| Shops | Walk in and point a gun at whoever is behind the counter. There's also a safe in the back and a cash machine to break open. |
+| Banks | Eight of them. Make the manager open the vault, drill it, or blow it up. Fill your bag and get away. |
+| Armoured trucks | They drive around the island with guards on board. Stop one and get the back doors open. |
+| Jewellers and car showrooms | Smash the glass cases, or drive the show car out through the window. |
+| Second Coat spray shops | Drive in for a new colour. If the police didn't see you go in, they lose you. The same screen registers a stolen car, and then it's yours. |
+| Airport | Take any plane from the stands or the hangars, from a small propeller plane to an airliner. The planes overhead follow a timetable, the same one for everybody. |
+
+Stolen money stays in the bag until you've lost the police.
+
+## The radio is yours
+
+Players hear nine built-in stations until you change them. Only you can do that. The game asks a small function in your Supabase project, and that function checks your secret code. The code isn't in this repository or in the game.
+
+First set the code. Use a phrase of at least 8 characters that you don't use anywhere else.
+
+1. Open your project in the [Supabase dashboard](https://supabase.com/dashboard) and go to Edge Functions, then Secrets.
+2. Add a secret with the name `HEAT_RADIO_CODE` and your code as the value.
+
+Then change the stations in the game:
+
+1. On the title screen, type your code. There is no box, and nothing shows while you type. On a phone, tap the big logo five times and a box appears.
+2. The radio studio opens. Add stations, rename the built-in ones or switch them off, drop in songs and drag them into the order you like.
+3. Press **Go live**. Players hear it the next time they start the game, or within about five minutes if they're already driving.
+
+- A song can be up to 50 MB: mp3, m4a, ogg, opus, wav, flac and a few more. Loud and quiet songs are evened out for you.
+- Only put on music you're allowed to share. Everybody who plays can hear and download it.
+- After ten wrong codes in 15 minutes, the function stops answering that visitor for a while.
+- The free Supabase plan holds 1 GB of files and roughly 90 hours of listening a month, for all players together. It shares that with everything else in your Supabase account.
+
+To use another Supabase project, run `supabase/migrations/20261226190000_heat_radio.sql` there, deploy `supabase/functions/heat-radio` without JWT verification, set the secret, and change the address in `public/js/net/config.js`. This tests the function on your own computer (Node.js 22.13 or newer):
+
+```bash
+npm run radio-check
+```
 
 ## Switch on the relay
 
@@ -99,8 +140,12 @@ There is no build step: edit a file, reload the page.
 | Weapons | `public/js/data/guns.js` |
 | Jobs | `public/js/data/jobs.js` |
 | Towns, roads, coast and mountains | `public/js/world/layout.js` |
-| Shops and their screens | `public/js/ui/shops.js` |
-| Radio stations | `public/js/audio/radio.js` |
+| Rooms you can walk into | `public/js/world/interiors.js` |
+| Robberies | `public/js/game/venues.js`, `public/js/game/cashvan.js` |
+| Shop screens | `public/js/ui/shops.js` |
+| Planes and helicopters overhead | `public/js/game/flights.js` |
+| Built-in radio stations | `public/js/audio/radio.js` |
+| Radio studio | `public/js/ui/desk.js`, `supabase/functions/heat-radio/` |
 | Network | `public/js/net/`, `server/server.js` |
 | A copy without multiplayer | add `data-online="off"` to the `<html>` tag in `public/index.html` |
 
