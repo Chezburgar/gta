@@ -32,7 +32,7 @@ export class Vehicle {
   get speed() { return this.v.length(); }
   fwd() { basis(this.q); return this.v.x * FWD[0] + this.v.y * FWD[1] + this.v.z * FWD[2]; }
   setPose(x, y, z, yaw) { this.p.set(x, y + this.body.cg, z); this.q.setFromAxisAngle(Y, yaw); this.v.set(0, 0, 0); this.w.set(0, 0, 0); }
-  wake() { this.sleep = 0; if (this.mode === 'lane') { this.mode = 'phys'; this.g.traffic?.onWake(this); } }
+  wake() { this.sleep = 0; if (this.mode === 'lane') { this.mode = 'phys'; if (this.flight) this.g.flights.woke(this); else this.g.traffic?.onWake(this); } }
   /** Model space point to world. */
   at(x, y, z, out = new V3()) { return out.set(x, y, z).applyMatrix4(this.mtx); }
 
@@ -48,7 +48,7 @@ export class Vehicle {
   }
   dent(x, y, z, k) { const D = this.u.uDent.value[this.dents++ % 6]; M1.copy(this.mtx).invert(); A.set(x, y, z).applyMatrix4(M1); D.set(clamp(A.x, -this.body.W / 2, this.body.W / 2), clamp(A.y, 0.35, this.body.H * 0.8), clamp(A.z, -this.body.L / 2, this.body.L / 2), Math.min(0.42, k)); this.g.net?.dent(this, D); }
   damage(n, by, kind) {
-    if (this.dead || n <= 0) return; if (this.mode === 'remote') { this.g.net?.hitVehicle(this, n, by, kind); return; } if (this.god) return; this.hp -= n; if (by) this.lastHit = by; if (kind === 'bullet' && this.mode === 'lane') this.g.traffic?.scare(this); if (this.hp <= 0 && !this.burn) { this.burn = 0.01; if (kind === 'blast' || this.type === 'heli' || this.type === 'plane') this.burn = 4.5; } if (this.hp < -this.maxHp * 0.35) this.explode(by);
+    if (this.dead || n <= 0) return; if (this.mode === 'remote') { this.g.net?.hitVehicle(this, n, by, kind); return; } if (this.god) return; this.hp -= n; if (by) this.lastHit = by; if (kind === 'bullet' && this.mode === 'lane') this.g.traffic?.scare(this); if (this.flight && this.hp < this.maxHp * 0.6) this.wake(); if (this.hp <= 0 && !this.burn) { this.burn = 0.01; if (kind === 'blast' || this.type === 'heli' || this.type === 'plane') this.burn = 4.5; } if (this.hp < -this.maxHp * 0.35) this.explode(by);
   }
   repair() { this.hp = this.maxHp; this.burn = 0; this.dead = false; this.flood = 0; this.tyres = 1; this.dents = 0; for (const d of this.u.uDent.value) d.set(0, 0, 0, 0); this.u.uBurn.value = 0; this.dirt = 0; }
   explode(by) { if (this.dead) return; this.dead = true; this.hp = 0; this.burn = 0; this.engine = false; this.siren = false; this.u.uBurn.value = 1; this.wake(); this.v.y += 5.5 + Math.random() * 2; this.w.x += (Math.random() - 0.5) * 3.4; this.w.z += (Math.random() - 0.5) * 3.4; this.deadT = 0; this.g.onExplode?.(this, by || this.lastHit); }

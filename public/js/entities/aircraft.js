@@ -20,7 +20,7 @@ const body = (b, st, glassAt, n = 24) => loft(b, st, (i, j) => (glassAt?.(i, j) 
 
 /** Airline name along both sides of a round fuselage, following the curve. a0..a1: angles above the middle. */
 function title(b, name, R, y, z, w, a0 = 0.4, a1 = 0.96, H = R) {
-  const v = LIV[name]; if (!v) return; const o = b.mirror; for (const m of [false, true]) { b.mirror = m; const G = []; for (let i = 0; i <= 6; i++) { const r = []; for (let j = 0; j <= 4; j++) { const t = a0 + (a1 - a0) * j / 4; r.push([Math.cos(t) * R * 1.006, y + Math.sin(t) * H * 1.006, z + w / 2 - i * w / 6]); } G.push(r); } b.patch(G, MAT.liveryP, { uv: m ? [v[2], v[1], v[0], v[3]] : v }); } b.mirror = o;
+  const v = LIV[name]; if (!v) return; const o = b.mirror; for (const m of [false, true]) { b.mirror = m; const G = []; for (let i = 0; i <= 6; i++) { const r = []; for (let j = 0; j <= 4; j++) { const t = a0 + (a1 - a0) * j / 4; r.push([Math.cos(t) * R * 1.024, y + Math.sin(t) * H * 1.024, z + w / 2 - i * w / 6]); } G.push(r); } b.patch(G, MAT.liveryP, { uv: m ? [v[2], v[1], v[0], v[3]] : v }); } b.mirror = o;
 }
 
 export const AIR = {
