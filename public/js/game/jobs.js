@@ -25,7 +25,7 @@ class Beacons {
   add(kind, x, y, z, r, o = {}) { const m = new THREE.Mesh(kind === 'beam' ? this.cyl : kind === 'arch' ? this.arch : this.hoop, kind === 'beam' ? beamMat(o.col || '#ff6b35') : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, emissive: new THREE.Color(o.col || '#ffffff'), emissiveIntensity: o.lit ?? 0.35 })); m.position.set(x, y, z); if (kind === 'beam') { m.scale.set(r, o.h || 16, r); m.renderOrder = 4; } else { m.scale.setScalar(r); if (o.dir) m.lookAt(x + o.dir[0], y + (o.dir[1] || 0), z + o.dir[2]); } m.frustumCulled = true; this.g.scene.add(m); const b = { m, kind, x, y, z, r }; this.list.add(b); return b; }
   drop(b) { if (!b) return; this.g.scene.remove(b.m); b.m.material.dispose(); this.list.delete(b); }
   clear() { for (const b of [...this.list]) this.drop(b); }
-  update(t) { for (const b of this.list) if (b.kind === 'beam') b.m.material.uniforms.t.value = t % 100; }
+  update(t) { const c = this.g.camPos; for (const b of this.list) if (b.kind === 'beam') { const u = b.m.material.uniforms; u.t.value = t % 100; u.k.value = clamp((Math.hypot(c.x - b.x, c.z - b.z) / b.r - 0.75) * 1.3, 0.06, 1); } }
 }
 
 // ------------------------------------------------------------------ racing lines
@@ -105,7 +105,7 @@ export class Jobs {
   lose(why) { this.cur.failWhy = why; throw this.cur; }
   *wait4(pr) { let d = 0, e = null; pr.then(() => (d = 1), (x) => { e = x; d = 1; }); while (!d) yield; if (e) throw e; }
   /** A quick, faded trip to where the job happens. */
-  *away(x, z, yaw = 0) { const g = this.g, p = g.player; if (p.dead) yield* this.until(() => !p.dead); g.heat?.clear(true); if (g.heat) g.heat.safe = g.time + 4; yield* this.wait4(g.teleport(x, z, yaw)); }
+  *away(x, z, yaw = 0) { const g = this.g, p = g.player; if (p.dead) yield* this.until(() => !p.dead); g.heat?.clear(true); if (g.heat) g.heat.safe = g.time + 4; g.net?.jobAway?.(this.cur, x, z, yaw); yield* this.wait4(g.teleport(x, z, yaw)); }
   /** Online: waits for others to join. Returns everybody's ids, host first. */
   *lobby(s) { const g = this.g, c = this.cur; if (!g.net?.on || c.host !== g.myId) return c.list; let t = s; c.open = true; this.goal('Waiting for others to join'); this.side(() => c.list.map((id) => row(esc(id === g.myId ? g.prof.name : c.names?.[id] || 'Player'), id === g.myId ? 'Host' : 'Ready')).join('')); this.time(s); c.onTime = () => (t = 0); while (t > 0 && c.list.length < (c.def.zone || c.def.score ? 16 : 8)) { g.prompt = { text: '[use] Start now' }; if (g.input.hit('use')) t = 0; yield; } c.open = false; this.time(null); c.onTime = null; this.side(null); c.at0 = g.time + 10; g.net.jobGo(c); this.goal(''); return c.list; }
 

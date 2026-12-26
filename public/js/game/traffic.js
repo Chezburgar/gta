@@ -18,7 +18,7 @@ export const crowdKind = (r, did) => r.weighted(CROWD[did] || CROWD.rural || [['
 const DENS = { main: 1, beach: 0.9, orchard: 0.8, mirage: 0.75, maple: 0.7, docks: 0.6, foundry: 0.6, key: 0.35, camp: 0.2, air: 0.4, cane: 0.4, ember: 0.35, gannet: 0.4, pine: 0.35 };
 
 export class Traffic {
-  constructor(g) { this.g = g; g.traffic = this; this.cars = new Set(); this.t = 0; this.on = true; this.fresh = 60; g.on('dropVehicle', (v) => this.cars.delete(v)); g.on('unpark', () => 0); }
+  constructor(g) { this.g = g; g.traffic = this; this.cars = new Set(); this.t = 0; this.on = true; this.fresh = 60; g.on('dropVehicle', (v) => this.cars.delete(v)); g.on('unpark', (v) => { this.cars.add(v); }); }
   target() { const g = this.g, c = g.camPos, d = districtAt(c.x, c.z, 60), n = [12, 24, 36, 48][g.q], h = g.sky.hour, late = h < 5 || h > 23 ? 0.5 : h < 6.5 || h > 21.5 ? 0.75 : 1; return Math.round(n * (d ? DENS[d.id] ?? 0.6 : 0.45) * late * (g.rules.traffic ?? 1)); }
   count() { let n = 0; for (const v of this.cars) if (!v.gone) n++; if (this.g.net) for (const v of this.g.vehicles.values()) if (v.mode === 'remote' && v.npc && v.dist < 200) n++; return n; }
 
@@ -27,7 +27,7 @@ export class Traffic {
     for (const v of this.cars) { if (v.gone) continue; if (v.mode === 'lane') this.lane(v, dt); else if (v.mode === 'phys' && v.driver && v.driver === v.crew && !v.driver.dead) this.auto(v, dt); }
     void g;
   }
-  cull() { const g = this.g, c = g.camPos; for (const v of [...this.cars]) { if (v.gone) { this.cars.delete(v); continue; } if (v.mission || v.driver?.kind === 'player') continue; const d = Math.hypot(v.p.x - c.x, v.p.z - c.z); if (d > 245 || (d > 165 && !g.seen(v.p.x, v.p.y, v.p.z)) || (v.dead && v.deadT > 45 && !g.seen(v.p.x, v.p.y, v.p.z))) g.dropVehicle(v); } }
+  cull() { const g = this.g, c = g.camPos; for (const v of [...this.cars]) { if (v.gone) { this.cars.delete(v); continue; } if (v.mission || v.keep || v.car || v.seats.some((a) => a && (a.kind === 'player' || a.friend))) continue; const d = Math.hypot(v.p.x - c.x, v.p.z - c.z); if (d > 245 || (d > 165 && !g.seen(v.p.x, v.p.y, v.p.z)) || (v.dead && v.deadT > 45 && !g.seen(v.p.x, v.p.y, v.p.z))) { if (!g.net?.pass(v)) g.dropVehicle(v); } } }
   /** Puts one new car on a road that is out of sight. */
   spawn(first) {
     const g = this.g, c = g.camPos, rad = first ? 150 : 185, ids = [...edgesInBox(c.x - rad, c.z - rad, c.x + rad, c.z + rad)]; if (!ids.length) return; for (let k = 0; k < 7; k++) {
