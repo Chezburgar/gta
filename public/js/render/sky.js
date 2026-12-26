@@ -44,7 +44,7 @@ export class Sky {
     // sun by day, moon by night
     const day = h > 5.55 && h < 20.45, e = day ? (h - 5.55) / 14.9 : ((h - 20.45 + 24) % 24) / 9.1, az = lerp(-1.25, 1.95, e), el = Math.sin(e * Math.PI) * (day ? 1.02 : 0.82), d = TV.set(Math.cos(el) * -Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).normalize();
     if (day) { G.uSunDir.value.copy(d); G.uMoonDir.value.set(-d.x, -d.y, -d.z); } else { G.uMoonDir.value.copy(d); G.uSunDir.value.set(-d.x, Math.min(-0.05, -d.y), -d.z); } const edge = smooth(0, 0.07, d.y); pw *= day ? edge : edge * 1.0;
-    this.sun.color.copy(c.s); this.sun.intensity = pw; this.hemi.color.copy(c.a); this.hemi.groundColor.copy(c.g); this.hemi.intensity = am;
+    this.sun.color.copy(c.s); this.sun.intensity = pw; this.hemi.color.copy(c.a); this.hemi.groundColor.copy(c.g); this.hemi.intensity = am * 1.38;
     // lightning
     if (this.rain > 0.6) { this.nextBolt -= dt; if (this.nextBolt < 0) { this.flash = 1; this.nextBolt = 9 + Math.random() * 26; this.onThunder?.(0.5 + Math.random() * 2.5); } } this.flash = Math.max(0, this.flash - dt * 3.2); const fl = this.flash * (0.6 + 0.4 * Math.sin(this.flash * 40)); this.hemi.intensity += fl * 2.2; G.uFlash.value = fl * 0.7;
     G.uNight.value = Math.max(this.night, gr * 0.25); G.uWet.value = this.wet; G.uCloud.value = w.cloud; G.uZenith.value.copy(c.z); G.uHorizon.value.copy(c.o); G.uSunCol.value.copy(c.s).multiplyScalar(day ? clamp(pw / 3, 0, 1.2) : 0.12);

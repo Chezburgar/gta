@@ -3,10 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Heat Island</title>
+<meta name="description" content="An original open-world crime sandbox for your browser: one volcanic island, 319 vehicles, 299 guns and up to 16 players.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<style>html,body{margin:0;height:100%;background:#06302f;overflow:hidden;color:#ffe8c7;font:600 16px sans-serif}canvas{display:block}#load{position:fixed;left:20px;bottom:20px}
-@font-face{font-family:Shrikhand;src:url(fonts/shrikhand-latin-400-normal.woff2)}@font-face{font-family:"Barlow Condensed";font-weight:800;src:url(fonts/barlow-condensed-latin-800-normal.woff2)}@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fonts/barlow-condensed-latin-700-normal.woff2)}</style>
+<meta name="theme-color" content="#06302f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2306302f'/%3E%3Ccircle cx='16' cy='14' r='9' fill='%23ffc145'/%3E%3Cpath d='M3 27 13 12h6l10 15z' fill='%23ff6b35'/%3E%3Cpath d='M13 12h6l1.500 2.300-2.500 2-2-1.300-2 1.500-2.500-2.200z' fill='%23ff2e63'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
-<body><canvas id="view"></canvas><div id="load"></div><script type="module" src="js/main.js"></script></body>
+<body>
+<canvas id="view" tabindex="-1" aria-label="Game view"></canvas>
+<div class="load" id="load"><div class="poster"><div class="sun"></div><h1>Heat<br>Island</h1><div class="tube"><i><b></b></i></div><p>Warming up</p></div></div>
+<noscript>Heat Island needs JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
 </html>
