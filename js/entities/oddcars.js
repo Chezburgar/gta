@@ -17,7 +17,7 @@ export const ODD = {
     for (const [z, k] of [[zF, 0.35], [zR, -0.3]]) b.both(() => { b.tube([[0.85, r, z], [0.4, 0.42, z - k]], 0.028, 6, d); b.tube([[0.85, r + 0.04, z], [0.4, 0.5, z + k * 0.6]], 0.028, 6, d); b.cyl([0.74, r + 0.05, z], [0.5, 0.95, z - k * 0.4], 0.045, 0.045, 8, MAT.yellow); });
     b.both(() => { b.cyl([0.3, 0.84, 1.0], [0.3, 0.84, 1.14], 0.085, 0.1, 12, MAT.black, { cap: MAT.head }); b.rbox(0.42, 0.92, -1.2, 0.06, 0.04, 0.03, 0.01, MAT.tail); }); if (S.x?.includes('lightbar')) { b.rbox(0, 1.62, 0.02, 0.46, 0.045, 0.035, 0.01, MAT.black); for (let i = -3; i <= 3; i++) b.disc(i * 0.13, 1.62, 0.058, 0.038, MAT.head, 10); }
     if (S.x?.includes('surf')) for (const [x, m] of [[-0.2, MAT.white], [0.22, MAT.orange]]) b.ball(x, 1.66, -0.35, 0.2, 0.035, 1.05, m, { nu: 14, nv: 6 });
-    return { b, L: 3.3, W: 1.95, H: 1.65, wheels: [...W(0.86, r, zF, 0.24, S.wheel, 1), ...W(0.88, 0.43, zR, 0.32, S.wheel)], seats: [[0.28, 0.52, -0.32], [-0.28, 0.52, -0.32]], head: [[0.3, 0.84, 1.15]], tail: [[0.42, 0.92, -1.24]], exhaust: [[0.36, 0.95, -1.88]], open: true };
+    return { b, L: 3.3, W: 1.95, H: 1.65, wheels: [...W(0.86, r, zF, 0.24, S.wheel, 1), ...W(0.88, 0.43, zR, 0.32, S.wheel)], seats: [[0.28, 0.52, -0.32], [-0.28, 0.52, -0.32]], floor: 0.4, head: [[0.3, 0.84, 1.15]], tail: [[0.42, 0.92, -1.24]], exhaust: [[0.36, 0.95, -1.88]], open: true };
   },
   quad(S) {
     const b = new MeshBuf(), r = 0.3; b.rbox(0, 0.55, 0, 0.16, 0.12, 0.5, 0.04, MAT.dark); b.at(0, 0, 0, () => b.extrude([[0.42, 0.62], [0.3, 0.82], [-0.05, 0.84], [-0.62, 0.86], [-0.66, 0.78], [-0.1, 0.72], [0.1, 0.56]], -0.13, 0.13, MAT.seat, { bev: 0.04 }));
@@ -49,7 +49,7 @@ export const ODD = {
   },
   tractor(S) {
     const b = new MeshBuf(); b.rbox(0, 0.95, 0.72, 0.27, 0.26, 0.72, 0.06, MAT.paint); b.rbox(0, 0.92, 1.46, 0.23, 0.22, 0.03, 0.02, MAT.black); b.rbox(0, 0.62, 0.2, 0.2, 0.16, 1.1, 0.04, MAT.dark); b.cyl([0.2, 1.2, 0.95], [0.2, 1.95, 0.95], 0.035, 0.03, 8, MAT.dark); b.both(() => { const G = []; for (let i = 0; i <= 8; i++) { const a = 0.4 + i / 8 * 1.9; G.push([[0.36, 0.78 + Math.sin(a) * 0.88, -0.7 + Math.cos(a) * 0.88], [0.86, 0.78 + Math.sin(a) * 0.88, -0.7 + Math.cos(a) * 0.88]]); } b.patch(G, MAT.paint, { flip: true }); b.patch(G.map((g) => g.slice().reverse()), MAT.under, { flip: true }); b.cyl([0.17, 1.02, 1.47], [0.17, 1.02, 1.51], 0.07, 0.07, 10, MAT.chrome, { cap: MAT.head }); b.box(0.7, 1.45, -1.32, 0.05, 0.04, 0.01, MAT.tail); }); b.rbox(0, 1.02, -0.72, 0.26, 0.05, 0.24, 0.03, MAT.yellow); b.at(0, 1.06, -0.96, () => b.rbox(0, 0.17, 0, 0.26, 0.16, 0.03, 0.03, MAT.yellow), -0.15); wheelS(b, 0, 1.36, -0.08, 0.2, 0.9); b.cyl([-0.7, 0.78, -0.7], [0.7, 0.78, -0.7], 0.1, 0.1, 8, MAT.dark); b.cyl([-0.55, 0.42, 1.1], [0.55, 0.42, 1.1], 0.05, 0.05, 8, MAT.dark);
-    return { b, L: 3.3, W: 1.9, H: 1.9, wheels: [...W(0.62, 0.42, 1.1, 0.22, 'steel|off', 1), ...W(0.74, 0.78, -0.7, 0.42, 'steel|off')], seats: [[0, 1.08, -0.72]], head: [[0.17, 1.02, 1.52]], tail: [[0.7, 1.45, -1.34]], exhaust: [[0.2, 1.97, 0.95]], open: true };
+    return { b, L: 3.3, W: 1.9, H: 1.9, wheels: [...W(0.62, 0.42, 1.1, 0.22, 'steel|off', 1), ...W(0.74, 0.78, -0.7, 0.42, 'steel|off')], seats: [[0, 1.08, -0.72]], outZ: [0.38], via: [0.4, 1.35, 0.55], head: [[0.17, 1.02, 1.52]], tail: [[0.7, 1.45, -1.34]], exhaust: [[0.2, 1.97, 0.95]], open: true };
   },
 };
 export { W, seat, wheelS, LIV };

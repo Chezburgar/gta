@@ -63,8 +63,8 @@ export class Shell {
     const F = this.cut ? (lo ? [0.82, 0.4, 0] : [0.95, 0.88, 0.82, 0.6, 0.3, 0]) : lo ? [0.8, 0.4, 0] : [0.96, 0.86, 0.7, 0.5, 0.25, 0], G = [], hc = S.crease;
     for (const u of U) { const c = this.hCut(u), k = Math.max(hc, c + (1 - c) * 0.45); const hs = lo ? [c, lerp(c, k, 0.6), k, 1] : [c, lerp(c, k, 0.12), lerp(c, k, 0.4), lerp(c, k, 0.72), k - 0.018 * (1 - c), k + 0.018 * (1 - c), lerp(k, 1, 0.45), lerp(k, 1, 0.78), 1]; const row = hs.map((h) => this.pt(u, h)); for (const f of F) row.push(this.deckRow(u, f)); G.push(row); }
     const nh = lo ? 4 : 9, creaseRow = lo ? 2 : 4, two = S.twoTone; const cutF = this.cut ? nh - 1 + F.indexOf(0.82) : 1e9;
-    const body = (i, j) => { if (this.cut && j >= cutF) { const z = (G[i][nh - 1][2] + G[i + 1][nh - 1][2]) / 2; if (z < cz[0] && z > cz[1]) return null; } if (two === 'low' && j < creaseRow) return MAT.paint2; if (two === 'top' && j >= nh - 1) return MAT.paint2; if (two === 'side' && j < nh - 1 && j >= creaseRow) return MAT.paint2; if (two === 'clad' && j < (lo ? 1 : 2)) return MAT.trim; return MAT.paint; };
-    b.both(() => b.patch(G, body, { fuse: true }));
+    this.flat = []; const body = (i, j) => { const m = skin(i, j); if (m) this.flat.push(j >= nh - 1); return m; }, skin = (i, j) => { if (this.cut && j >= cutF) { const z = (G[i][nh - 1][2] + G[i + 1][nh - 1][2]) / 2; if (z < cz[0] && z > cz[1]) return null; } if (two === 'low' && j < creaseRow) return MAT.paint2; if (two === 'top' && j >= nh - 1) return MAT.paint2; if (two === 'side' && j < nh - 1 && j >= creaseRow) return MAT.paint2; if (two === 'clad' && j < (lo ? 1 : 2)) return MAT.trim; return MAT.paint; };
+    this.bIx = b.ix.length; b.both(() => b.patch(G, body, { fuse: true })); this.bIx = [this.bIx, b.ix.length];
     this.U = U; this.grid = G;
     // wheel wells and floor
     if (!S.noArch) for (const a of [this.aF, this.aR]) {
@@ -90,7 +90,7 @@ export class Shell {
     const W = lo ? [0, 0.9, 1] : [0, 0.06, 0.35, 0.65, 0.91, 0.965, 1], F = lo ? [0.5, 0] : [0.92, 0.72, 0.45, 0.2, 0], gl = lo ? 1 : 4;
     for (const u of U) { const row = W.map((w) => this.gpt(u, w)), e = row[row.length - 1]; for (const f of F) row.push([e[0] * f, e[1] + (g.crown || 0.04) * (1 - f * f), e[2]]); P.push(row); }
     const mat = (i, j) => { if (j >= gl) return roofM; const u = (U[i] + U[i + 1]) / 2; if (!lo && j === 0) return MAT.trim; for (const p of pil) if (u > p[0] && u < p[1]) return p[2]; if (g.solidRear && u > g.solidRear) return roofM; return MAT.glass; };
-    b.both(() => b.patch(P, mat, { fuse: true }));
+    this.gIx = b.ix.length; b.both(() => b.patch(P, mat, { fuse: true })); this.gIx = [this.gIx, b.ix.length];
   }
   /** Windscreen only, for open cars. */
   screen(h = 0.72, end = 0.93) { const b = this.b, G = [], n = this.lo ? 3 : 7; for (let i = 0; i <= n; i++) { const u = i / n * end; G.push([0, 0.5, 1].map((w) => this.gpt(u, w * h))); } b.both(() => { b.patch(G, MAT.glassL, { fuse: true }); b.patch(G.map((r) => r.slice().reverse()), MAT.glassL, {}); b.tube([...G.map((r) => r[2]), G[n][0]], 0.018, 5, this.S.frame === 'chrome' ? MAT.chrome : MAT.black); }); }

@@ -210,7 +210,7 @@ export class Human {
   update(dt, s) {
     this.t += dt; const w = this.w, sp = Math.hypot(s.vf || 0, s.vs || 0), mv = clamp(sp / 0.8, 0, 1), rn = sp < 2.4 ? 0 : sp < 5.4 ? (sp - 2.4) / 3 : 1 + clamp((sp - 5.4) / 2.2, 0, 1), D = (k, v, r = 10) => (w[k] = damp(w[k], v, r, dt)); this.pos.set(s.x, s.y, s.z); this.yaw = s.yaw;
     if (this.rag) { this.ragStep(dt); return; }
-    D('move', s.seat ? 0 : mv, 12); D('run', rn, 9); D('crouch', s.crouch ? 1 : 0); D('air', s.ground || s.swim || s.seat ? 0 : 1, s.ground ? 16 : 7); D('swim', s.swim ? 1 : 0, 7); D('aim', s.aim ? 1 : 0, 15); D('chute', s.chute ? 1 : 0, 6); w.seat = s.seat ? 1 : 0; const two = this.gun?.info?.two, armed = !!this.gun && !s.swim && !s.chute && !(s.emote && !s.aim); if (this.gunMesh) this.gunMesh.visible = this.mesh.visible && armed; D('hold', armed && two !== 'melee' && two !== 'throw' ? 1 : 0, 14); D('emote', s.emote ? 1 : 0, 9);
+    D('move', s.seat ? 0 : mv, 12); D('run', rn, 9); D('crouch', s.crouch ? 1 : 0); D('air', s.ground || s.swim || s.seat ? 0 : 1, s.ground ? 16 : 7); D('swim', s.swim ? 1 : 0, 7); D('aim', s.aim ? 1 : 0, 15); D('chute', s.chute ? 1 : 0, 6); w.seat = s.seat ? 1 : 0; const two = this.gun?.info?.two, armed = !!this.gun && !s.swim && !s.chute && !(s.emote && !s.aim) && !(s.out && s.out.sit > 0.3); if (this.gunMesh) this.gunMesh.visible = this.mesh.visible && armed; D('hold', armed && two !== 'melee' && two !== 'throw' ? 1 : 0, 14); D('emote', s.emote ? 1 : 0, 9);
     const back = (s.vf || 0) < -0.2 ? -1 : 1, stride = lerp(lerp(1.5, 2.7, Math.min(1, w.run)), 3.7, Math.max(0, w.run - 1)); this.f = (this.f + back * sp * dt / stride * 6.2832 + (s.swim ? dt * (2.2 + sp * 1.6) : 0)) % 6.28318; const f = this.f, p = this.pose; let lt = 0; if (sp > 0.5 && !s.seat) lt = clamp(wrapAngle(Math.atan2(-(s.vs || 0) * back, (s.vf || 0) * back)), -1.1, 1.1); this.legYaw = damp(this.legYaw, lt, 10, dt);
     if (w.seat) seat(p, s.seat === true ? '' : s.seat, s.lean || 0);
     else {
@@ -218,16 +218,27 @@ export class Human {
       if (w.chute > 0.01) { tp.fill(0); const q = Math.sin(this.t * 1.3) * 0.08; set(tp, LUA, -2.75, 0, 0.35); set(tp, RUA, -2.75, 0, -0.35); set(tp, LFA, -0.35); set(tp, RFA, -0.35); set(tp, LT, -0.35 + q); set(tp, RT, -0.2 - q); set(tp, LS, 0.35); set(tp, RS, 0.45); set(tp, LF, 0.5); set(tp, RF, 0.5); blend(p, tp, w.chute); }
       if (w.swim > 0.01) { swim(tp, f, clamp(sp / 1.6, 0, 1)); blend(p, tp, w.swim); }
       if (s.emote && EMOTES[s.emote]) this.em = s.emote; if (w.emote > 0.01 && this.em) { tq.set(p); EMOTES[this.em](tq, this.t); blend(p, tq, w.emote); }
-      p[HIPS * 3 + 1] += this.legYaw; p[SPINE * 3 + 1] -= this.legYaw * 0.5; p[CHEST * 3 + 1] -= this.legYaw * 0.5; if (s.roll) p[HIPS * 3 + 2] += s.roll;
+      p[HIPS * 3 + 1] += this.legYaw; p[SPINE * 3 + 1] -= this.legYaw * 0.5; p[CHEST * 3 + 1] -= this.legYaw * 0.5; if (s.roll) p[HIPS * 3 + 2] += s.roll; if (s.out) this.between(p, s.out);
     }
     // looking and aiming
     const pit = s.pitch || 0, aw = Math.max(w.aim, w.hold * 0.25); if (!w.seat || s.aim) { p[SPINE * 3] -= pit * 0.3 * aw; p[CHEST * 3] -= pit * 0.3 * aw; p[HEAD * 3] -= pit * lerp(0.45, 0.3, w.aim); } if (s.look !== undefined) p[HEAD * 3 + 1] += clamp(s.look, -1.1, 1.1) * (1 - w.aim) * 0.8; if (w.aim > 0.01 && two && two !== 'pistol' && two !== 'melee' && two !== 'throw') { p[CHEST * 3 + 1] -= 0.38 * w.aim; p[HEAD * 3 + 1] += 0.38 * w.aim; p[HEAD * 3 + 2] -= 0.08 * w.aim; }
     if (s.twist) { const q = clamp(s.twist, -2.2, 2.2); p[SPINE * 3 + 1] += q * 0.3; p[CHEST * 3 + 1] += q * 0.4; p[HEAD * 3 + 1] += q * 0.25; } const act = this.act; if (act) { act.t += dt / act.d; if (act.t >= 1) this.act = null; else this.actPose(p, act); }
-    this.kick = damp(this.kick, 0, 14, dt); this.fk(); if (s.seat) this.ride(s); if (armed) this.hold(s, dt); else this.muz = null;
+    this.kick = damp(this.kick, 0, 14, dt); this.fk(); if (s.seat) this.ride(s); else if (s.out) this.reach(s.out, armed); if (armed) this.hold(s, dt); else this.muz = null;
     this.blink -= dt; if (this.blink < 0) this.blink = 1.5 + Math.random() * 5; this.u.uFace.value.x = this.blink < 0.12 ? 1 : 0;
     this.push(); this.place(s);
   }
-  place(s) { const m = this.mesh.matrix, sc = this.scale; if (s.mat) { m.copy(s.mat); if (s.seat) m.multiply(M1.makeTranslation(s.at[0], s.at[1] - (BIND[0][1] - 0.1) * sc, s.at[2])); } else { E1.set(s.tilt || 0, s.yaw, 0, 'YXZ'); m.compose(this.pos, Q1.setFromEuler(E1), V1.setScalar(1)); } if (sc !== 1) m.scale(V1.setScalar(sc)); this.mesh.matrixWorld.copy(m); this.mesh.matrixWorldNeedsUpdate = false; if (this.gunMesh) { this.gunMesh.matrix.multiplyMatrices(m, this.gm); this.gunMesh.matrixWorld.copy(this.gunMesh.matrix); } }
+  /** On the way out of a seat: o.sit is how much of the seat pose is left, o.bend how far they lean, o.air and o.dip a jump and its landing. */
+  between(p, o) {
+    if (o.air > 0.01) { air(tq, this.t, o.vy || 0); blend(p, tq, o.air); } if (o.dip > 0.01) { crouch(tq, 0, 0); blend(p, tq, o.dip); } if (o.sit > 0.01) { seat(tq, o.kind === true ? '' : o.kind, 0); blend(p, tq, o.sit); }
+    const b = o.bend; p[HIPS * 3] += b * 0.5; p[SPINE * 3] += b * 0.3; p[CHEST * 3] += b * 0.2; p[HEAD * 3] -= b * 0.42; if (o.roll) { p[HIPS * 3 + 2] += o.roll; p[SPINE * 3 + 2] -= o.roll * 0.6; } for (let i = 48; i < 51; i++) p[i] *= o.free;
+  }
+  /** Feet and hands go to places in the world: [x, y, z, weight, pitch of the foot]. */
+  reach(o, armed) {
+    const e = o.m.elements, sc = this.scale, loc = (T) => { const x = T[0] - e[12], y = T[1] - e[13], z = T[2] - e[14]; v3[0] = (x * e[0] + y * e[1] + z * e[2]) / sc; v3[1] = (x * e[4] + y * e[5] + z * e[6]) / sc; v3[2] = (x * e[8] + y * e[9] + z * e[10]) / sc; return v3; };
+    for (const [i, up] of [[0, LT], [1, RT]]) { const T = o.feet[i]; if (T[3] < 0.01) continue; q3[0] = this.Q[up + 2][0]; q3[1] = this.Q[up + 2][1]; q3[2] = this.Q[up + 2][2]; q3[3] = this.Q[up + 2][3]; this.ik(up, loc(T), [i ? -0.3 : 0.3, 0.35, 1], 1, T[3]); qeul(q2, T[4] || 0, i ? -0.12 : 0.12, 0); qlerp(this.Q[up + 2], q3, q2, T[3]); }
+    if (!armed) for (const [i, up] of [[0, LUA], [1, RUA]]) { const T = o.hands[i]; if (T[3] > 0.01) this.ik(up, loc(T), [i ? -0.75 : 0.75, -0.7, -0.35], -1, T[3]); }
+  }
+  place(s) { const m = this.mesh.matrix, sc = this.scale; if (s.out) m.copy(s.out.m); else if (s.mat) { m.copy(s.mat); if (s.seat) m.multiply(M1.makeTranslation(s.at[0], s.at[1] - (BIND[0][1] - 0.1) * sc, s.at[2])); } else { E1.set(s.tilt || 0, s.yaw, 0, 'YXZ'); m.compose(this.pos, Q1.setFromEuler(E1), V1.setScalar(1)); } if (sc !== 1) m.scale(V1.setScalar(sc)); this.mesh.matrixWorld.copy(m); this.mesh.matrixWorldNeedsUpdate = false; if (this.gunMesh) { this.gunMesh.matrix.multiplyMatrices(m, this.gm); this.gunMesh.matrixWorld.copy(this.gunMesh.matrix); } }
   /** Hands and feet for vehicles. Targets are given relative to the seat. */
   ride(s) {
     const sc = this.scale, b = BIND[0][1] - 0.1, H = s.hands; if (H && !s.aim) for (const [i, up] of [[0, LUA], [1, RUA]]) { const h = H[i]; if (!h) continue; v3[0] = h[0] / sc; v3[1] = h[1] / sc + b + 0.02; v3[2] = h[2] / sc - 0.05; this.ik(up, v3, [i ? -0.75 : 0.75, -0.7, -0.35], -1); } else if (H && H[0]) { v3[0] = H[0][0] / sc; v3[1] = H[0][1] / sc + b + 0.02; v3[2] = H[0][2] / sc - 0.05; this.ik(LUA, v3, [0.75, -0.7, -0.35], -1); }
