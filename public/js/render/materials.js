@@ -139,10 +139,13 @@ export function buildMaterials() {
         vec3 gn = texture2D( uNoise, vGw * 0.0112 ).rgb;
         diffuseColor.rgb = gt.rgb * vGt * ( 0.8 + 0.4 * gn.r );
         gPud = smoothstep( 0.52, 0.66, gn.g ) * uWet;
-        diffuseColor.rgb *= mix( 1.0, 0.55, uWet * 0.8 );`],
-      ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix( mix( 0.93, 0.42, uWet ), 0.06, gPud );'],
+        float ins = step( 19.5, vGl ); gPud *= 1.0 - ins;
+        diffuseColor.rgb *= mix( 1.0, 0.55, uWet * 0.8 * ( 1.0 - ins ) );`],
+      ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix( mix( mix( 0.93, 0.42, uWet ), 0.06, gPud ), 0.38, ins );'],
       ['#include <metalnessmap_fragment>', 'float metalnessFactor = gPud * 0.25;'],
-      ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * uGlowCol * uNight * 0.2 * ( vGl < 9.5 ? 1.0 : 0.5 );'],
+      ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * mix( uGlowCol * uNight * 0.2 * ( vGl < 9.5 ? 1.0 : 0.5 ), vec3( 0.68, 0.6, 0.5 ), ins );'],
+      ['vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;', 'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse * mix( 1.0, 0.3, ins );'],
+      ['vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;', 'vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular * mix( 1.0, 0.3, ins );'],
     ],
   });
 
@@ -185,6 +188,13 @@ export function buildMaterials() {
     fp: 'uniform float uNight; uniform vec3 uGlowCol;',
     frag: [['#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * uGlowCol * uNight * 0.1;']],
   });
+  // indoors: the scene's light comes in through the windows, the lamps do the rest
+  M.room = patch(new THREE.MeshLambertMaterial({ vertexColors: true, map: TEX.inside }), {
+    key: 'room', vp: 'attribute float aG; varying float vG;', vm: 'vG = aG;', fp: 'varying float vG;',
+    frag: [['#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vG;'],
+      ['vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', 'vec3 outgoingLight = reflectedLight.directDiffuse * 0.85 + reflectedLight.indirectDiffuse * 0.42 + totalEmissiveRadiance;']],
+  });
+  M.glass = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.2, depthWrite: false, roughness: 0.04, metalness: 0.35, envMapIntensity: 1.6, side: THREE.DoubleSide });
   M.foliage = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: TEX.leaf, alphaTest: 0.34 }), {
     key: 'foliage', uniforms: { uTime: G.uTime, uWet: G.uWet, uNight: G.uNight, uGlowCol: G.uGlowCol },
     vp: 'uniform float uTime; uniform float uWet;', fp: 'uniform float uNight; uniform vec3 uGlowCol;',

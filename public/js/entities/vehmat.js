@@ -6,7 +6,7 @@ import { RNG } from '../core/util.js';
 export const LIV = {}; // name -> [u0, v0, u1, v1]
 let atlas = null;
 function buildAtlas() {
-  const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), rng = new RNG(77);
+  const W = 2048, H = 1152, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), rng = new RNG(77);
   const cell = (name, i, j, w, h, draw) => { LIV[name] = [(i + 2) / W, 1 - (j + h - 2) / H, (i + w - 2) / W, 1 - (j + 2) / H]; x.save(); x.beginPath(); x.rect(i, j, w, h); x.clip(); x.translate(i, j); draw(w, h); x.restore(); };
   const txt = (s, px, py, size, col, font = '800 {}px "Barlow Condensed"', max) => { x.font = font.replace('{}', size); x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, px, py, max); };
   const shrik = '{}px Shrikhand';
@@ -24,6 +24,7 @@ function buildAtlas() {
   cell('stripes', 0, 896, 256, 128, (w, h) => { x.fillStyle = '#f4f1e8'; x.fillRect(0, h * 0.16, w, h * 0.26); x.fillRect(0, h * 0.58, w, h * 0.26); });
   cell('camo', 256, 896, 256, 128, (w, h) => { x.fillStyle = '#5a6040'; x.fillRect(0, 0, w, h); for (let k = 0; k < 60; k++) { x.fillStyle = rng.pick(['#3b4028', '#7a7753', '#2a2c20', '#4c5236']); x.beginPath(); x.ellipse(rng.range(0, w), rng.range(0, h), rng.range(10, 34), rng.range(6, 18), rng.range(0, 3), 0, 7); x.fill(); } });
   cell('shark', 512, 768, 256, 128, (w, h) => { x.fillStyle = '#7d1013'; x.beginPath(); x.moveTo(0, h * 0.35); x.quadraticCurveTo(w * 0.6, h * 0.2, w, h * 0.42); x.quadraticCurveTo(w * 0.6, h * 0.95, 0, h * 0.75); x.fill(); x.fillStyle = '#f7f5ee'; for (let i = 0; i < 9; i++) { const q = i * w / 9.5; x.beginPath(); x.moveTo(q, h * (0.33 - 0.04 * Math.sin(i))); x.lineTo(q + w / 10, h * 0.31); x.lineTo(q + w / 20, h * 0.52); x.fill(); x.beginPath(); x.moveTo(q, h * 0.8); x.lineTo(q + w / 10, h * 0.76); x.lineTo(q + w / 20, h * 0.6); x.fill(); } });
+  const line = (name, i, a, col, font) => cell(name, i * 512, 1024, 512, 128, (w, h) => txt(a, w / 2, h * 0.54, 104, col, font, w - 16)); line('halcyon', 0, 'HALCYON', '#0f7f86'); line('gannet', 1, 'Gannet Air', '#0d2a45', shrik); line('cinder', 2, 'CINDER', '#ff8a2a'); line('mirage', 3, 'Mirage Jet', '#c01c5c', shrik); // airlines
   const nums = ['07', '13', '21', '42', '66', '77', '88', '5']; nums.forEach((n, i) => cell('num' + i, 768 + (i % 4) * 128, 768 + (i >> 2) * 128, 128, 128, (w, h) => { x.fillStyle = '#f6f4ec'; x.beginPath(); x.arc(w / 2, h / 2, 58, 0, 7); x.fill(); x.lineWidth = 5; x.strokeStyle = '#141414'; x.stroke(); txt(n, w / 2, h * 0.54, 88, '#141414'); }));
   const plates = ['HOT 808', 'LAVA 1', 'PLM 442', 'CNDR 9', '4 SALE', 'B4 NOON', 'SPF 50', 'OH NO', 'UMBR3LA', '2 WARM', 'ISL 071', 'MANGO', 'NO TOW', 'XPIRED', 'KRB 666', 'GULL 5'];
   plates.forEach((n, i) => cell('plate' + i, 1280 + (i % 4) * 192, 768 + (i >> 2) * 64, 128, 64, (w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#f8c98a'); g.addColorStop(0.5, '#f7efdc'); g.addColorStop(1, '#8fd0c8'); x.fillStyle = g; x.fillRect(0, 0, w, h); txt('HEAT ISLAND', w / 2, 9, 13, '#c2432a'); txt(n, w / 2, h * 0.58, 42, '#123c3b', undefined, w - 8); }));

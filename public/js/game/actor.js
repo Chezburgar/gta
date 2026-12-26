@@ -1,7 +1,7 @@
 // Anyone on foot or in a seat: movement, health, weapons in hand.
 import * as THREE from 'three';
 import { clamp, lerp, damp, wrapAngle, angleDiff, smooth } from '../core/util.js';
-import { groundAt, pushCircle, near } from '../world/collide.js';
+import { groundAt, pushCircle, near, ceilAt } from '../world/collide.js';
 import { Human } from '../entities/human.js';
 import { Canopy } from '../entities/canopy.js';
 import { GUN } from '../data/guns.js';
@@ -34,7 +34,7 @@ export class Actor {
     const ox = p.x, oz = p.z; let x = ox + v.x * dt, z = oz + v.z * dt; const h = this.height * (this.crouch ? 0.68 : 1), c = pushCircle(x, z, RADIUS, p.y, p.y + h, this.ground ? 0.48 : 0.2); x = c.x; z = c.z; if (c.hit && dt > 0) { const nx = (x - ox) / dt, nz = (z - oz) / dt; if (Math.hypot(nx, nz) < Math.hypot(v.x, v.z)) { v.x = nx; v.z = nz; } this.blocked = c.hit; } else this.blocked = null;
     // cars and other people are solid too
     for (const q of this.g.vehNear(x, z, 9)) { const B = q.body, lo = q.p.y - B.cg; if (p.y > lo + B.H * 0.9 || p.y + h < lo + 0.2 || (q.type === 'boat' && p.y > lo + 0.2)) continue; basis(q.q); const l = Math.hypot(FWD[0], FWD[2]) || 1, fx = FWD[0] / l, fz = FWD[2] / l, dx = x - q.p.x, dz = z - q.p.z, a = dx * fx + dz * fz + B.cz, b = dx * fz - dz * fx, ha = B.L / 2, hb = B.W / 2, ca = clamp(a, -ha, ha), cb = clamp(b, -hb, hb); let na = a - ca, nb = b - cb; const d2 = na * na + nb * nb; if (d2 >= RADIUS * RADIUS) continue; let pen; if (d2 > 1e-8) { const d = Math.sqrt(d2); na /= d; nb /= d; pen = RADIUS - d; } else { na = 0; nb = b < 0 ? -1 : 1; pen = hb - Math.abs(b) + RADIUS; } const wx = fx * na + fz * nb, wz = fz * na - fx * nb; x += wx * pen; z += wz * pen; const rx = -wx, rz = -wz, vn = (q.v.x - v.x) * wx + (q.v.z - v.z) * wz; void rx; void rz; if (vn > 3.6 && !this.g.sameSide?.(this, q)) { this.hitByVehicle(q, vn); return; } }
-    const g = groundAt(x, z, p.y, this.ground ? 0.52 : 0.3); let gy = g.h; if (g.kind === 'land' && gy - p.y > 0.06 && gy - p.y > Math.hypot(x - ox, z - oz) * 1.35 + 0.02 && this.ground) { x = ox; z = oz; gy = groundAt(x, z, p.y, 0.52).h; v.x *= 0.2; v.z *= 0.2; } this.surf = g.kind; p.x = x; p.z = z; p.y += v.y * dt;
+    const g = groundAt(x, z, p.y, this.ground ? 0.52 : 0.3); let gy = g.h; if (g.kind === 'land' && gy - p.y > 0.06 && gy - p.y > Math.hypot(x - ox, z - oz) * 1.35 + 0.02 && this.ground) { x = ox; z = oz; gy = groundAt(x, z, p.y, 0.52).h; v.x *= 0.2; v.z *= 0.2; } this.surf = g.kind; p.x = x; p.z = z; p.y += v.y * dt; if (v.y > 0 && !this.ground) { const top = ceilAt(x, z, p.y + h * 0.6) - 0.06; if (p.y + h > top) { p.y = top - h; v.y = Math.min(0, v.y); } }
     const depth = wl - gy; if (depth > 1.3 && p.y < wl - 1.0) { if (!this.swim) { if (v.y < -6) { this.g.fx.splash(p.x, wl, p.z, 1.6); this.g.sfx?.('splash', p); } this.swim = true; this.chute = 0; this.ground = false; this.fallV = 0; } if (p.y < gy) p.y = gy; return; } this.swim = false;
     if (p.y <= gy + (this.ground && v.y <= 0 ? 0.36 : 0.001)) { if (!this.ground) { const f = -v.y; if (f > 14.5 && depth < 0.8) this.fall(f); else if (f > 5) this.landed?.(f); this.chute = 0; } p.y = gy; v.y = Math.max(0, v.y); this.ground = true; this.air = 0; } else { this.ground = false; this.air = (this.air || 0) + dt; this.fallV = v.y; } this.alt = p.y - gy; if (this.v.y < -50 && this.p.y < -80) this.p.y = gy;
   }

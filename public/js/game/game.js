@@ -21,7 +21,7 @@ import { Actor } from './actor.js';
 import { Player } from './player.js';
 import { pairVehicles } from './phys.js';
 import { updateCombat, explode } from '../combat/combat.js';
-import { RNG, pickSpot, streetPaint } from './pick.js';
+import { RNG, pickSpot, streetPaint, AIRSPOT } from './pick.js';
 import { lookOf } from '../data/people.js';
 
 const V3 = THREE.Vector3, A = new V3(), LIST = [];
@@ -66,9 +66,9 @@ export class Game extends Bus {
   tileOn(t) { void t; this.parkT = 0; }
   tileOff(t) { for (const s of t.spots) { const v = this.parked.get(s.id); if (v) { this.parked.delete(s.id); if (!v.gone && v.isParked) this.dropVehicle(v); } } }
   park(dt) {
-    this.parkT = (this.parkT ?? 0) - dt; if (this.parkT > 0) return; this.parkT = 0.35; const p = this.camPos, R = this.q ? 150 : 110, max = TIER.parked[this.q], C = []; for (const [id, v] of this.parked) { if (v.gone || !v.isParked) { this.parked.delete(id); continue; } if (Math.hypot(v.p.x - p.x, v.p.z - p.z) > R * 1.35) { this.parked.delete(id); this.dropVehicle(v); } }
-    const near2 = [...this.curb(p.x, p.z, R)]; for (const t of this.world.live.values()) near2.push(...t.spots); for (const s of near2) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d > R || this.parked.has(s.id) || (this.usedSpots.get(s.id) || 0) > this.time) continue; const uid = 'p' + s.id; if (this.vehicles.has(uid)) continue; const f = s.k ?? (s.cls === 'any' || s.cls === 'house' ? 0.52 : s.cls === 'show' || s.cls === 'milheli' || s.cls === 'miljet' ? 1 : 0.72); if (rand2(s.id % 9973, (s.id / 9973) | 0, 31) > f) continue; C.push([d, s]); } if (!C.length || this.parked.size >= max) return; C.sort((a, b) => a[0] - b[0]); let n = 0;
-    for (const [d, s] of C) { if (n >= 3 || this.parked.size >= max) break; if (d < 26 && this.settled && this.seen(s.x, s.y + 1, s.z)) continue; if (!tileLoaded(s.x, s.z)) continue; const rs = this.vehNear(s.x, s.z, 1.2); if (rs.length) continue; this.parkOne(s); n++; } this.settled = true;
+    this.parkT = (this.parkT ?? 0) - dt; if (this.parkT > 0) return; this.parkT = 0.35; const p = this.camPos, R = this.q ? 150 : 110, RA = [240, 380, 520, 640][this.q], maxA = [12, 22, 34, 44][this.q], max = TIER.parked[this.q], C = []; let air = 0; for (const [id, v] of this.parked) { if (v.gone || !v.isParked) { this.parked.delete(id); continue; } const fly = AIRSPOT.has(v.spot.cls); if (fly) air++; if (Math.hypot(v.p.x - p.x, v.p.z - p.z) > (fly ? RA : R) * 1.25) { this.parked.delete(id); this.dropVehicle(v); } }
+    const near2 = [...this.curb(p.x, p.z, R)]; for (const t of this.world.live.values()) near2.push(...t.spots); for (const s of near2) { const d = Math.hypot(s.x - p.x, s.z - p.z), fly = AIRSPOT.has(s.cls); if (d > (fly ? RA : R) || this.parked.has(s.id) || (this.usedSpots.get(s.id) || 0) > this.time) continue; const uid = 'p' + s.id; if (this.vehicles.has(uid)) continue; const f = s.k ?? (s.cls === 'any' || s.cls === 'house' ? 0.52 : s.cls === 'show' || fly ? 1 : 0.72); if (rand2(s.id % 9973, (s.id / 9973) | 0, 31) > f) continue; C.push([d, s]); } if (!C.length) return; C.sort((a, b) => a[0] - b[0]); let n = 0;
+    for (const [d, s] of C) { const fly = AIRSPOT.has(s.cls); if (n >= 3) break; if (fly ? air >= maxA : this.parked.size - air >= max) continue; if (d < 26 && this.settled && this.seen(s.x, s.y + 1, s.z)) continue; if (!tileLoaded(s.x, s.z)) continue; const rs = this.vehNear(s.x, s.z, 1.2); if (rs.length) continue; this.parkOne(s); n++; if (fly) air++; } this.settled = true;
   }
   /** Kerbside spaces along ordinary streets, worked out once per street. */
   *curb(x, z, R) {

@@ -5,10 +5,10 @@ import { RNG, clamp, lerp, noise2, hash2, smooth } from '../core/util.js';
 import { HALF, CHUNK, NC, DISTRICTS, CIRCUIT, SEED, ROAD_TYPES } from './layout.js';
 import { terrainHeight, biome, waterLevel, districtAt, desertness, forestness, farmness, coastDist, riverDist, APRON } from './terrain.js';
 import { nodes, edges, features, circuit, nearestRoad } from './roads.js';
-import { FacadeBuf, SolidBuf, SignBuf, GroundBuf, Frame, WHITE } from './builders.js';
+import { FacadeBuf, SolidBuf, SignBuf, GroundBuf, RoomBuf, Frame, WHITE } from './builders.js';
 import { GID, GROUNDS } from '../render/textures.js';
 import { blockJobs, runBlock, TREE } from './city.js';
-import { makeBox, makeCirc, makeSurf, TN, TS } from './collide.js';
+import { makeBox, makeWedge, makeCirc, makeSurf, TN, TS } from './collide.js';
 import { buildFeature, buildPier, buildCircuitExtras, beachThings, PIER } from './roadside.js';
 import { COL, lin } from './buildings.js';
 
@@ -42,7 +42,7 @@ export function indexTiles() {
 export class Tile {
   constructor(def) {
     this.def = def; this.id = def.id; this.x0 = def.x0; this.z0 = def.z0; this.H = null; this.W = null;
-    this.boxes = []; this.circs = []; this.surfs = []; this.props = new Map(); this.meshes = []; this.spots = []; this.lamps = []; this.fx = []; this.signals = []; this.homes = []; this.live = false; this.y = 0;
+    this.boxes = []; this.circs = []; this.surfs = []; this.props = new Map(); this.meshes = []; this.spots = []; this.lamps = []; this.fx = []; this.signals = []; this.homes = []; this.rooms = []; this.live = false; this.y = 0;
   }
   /** Height on the tile's own mesh. */
   at(x, z) { const fx = (x - this.x0) / TS, fz = (z - this.z0) / TS, a = clamp(fx | 0, 0, 63), b = clamp(fz | 0, 0, 63), u = fx - a, v = fz - b, o = b * TN + a, H = this.H; return lerp(lerp(H[o], H[o + 1], u), lerp(H[o + TN], H[o + TN + 1], u), v); }
@@ -59,8 +59,14 @@ const PANEL_H = { fence: 2.3, picket: 0.95, hedge: 1.3 };
 const bulbC = lin('#ffcf94'), bulbW = lin('#dfeaff');
 
 export function makeContext(t) {
-  const C = { t, fb: new FacadeBuf(), pb: new SolidBuf(), gb: new SolidBuf(), sb: new SignBuf(), gr: new GroundBuf() };
+  const C = { t, fb: new FacadeBuf(), pb: new SolidBuf(), gb: new SolidBuf(), sb: new SignBuf(), gr: new GroundBuf(), rm: new RoomBuf(), gl: new SolidBuf() };
+  C.room = (r) => { t.rooms.push(r); return r; };
   C.box = (F, cx, cz, a, b, y0, y1, kind) => { const o = makeBox(F.X(cx, cz), F.Z(cx, cz), F.ang, a, b, F.y + y0, F.y + y1, kind); t.boxes.push(o); return o; };
+  /** Floors and flat roofs: walked on from above, bumped into from below. */
+  C.slab = (F, cx, cz, a, b, y0, y1, kind) => { const o = C.box(F, cx, cz, a, b, y0, y1, kind); o.slab = true; return o; };
+  C.wedge = (F, cx, cz, a, b, y0, y1, ta, tb, kind) => { const o = makeWedge(F.X(cx, cz), F.Z(cx, cz), F.ang, a, b, F.y + y0, F.y + y1, Math.max(0, ta), Math.max(0, tb), kind); t.boxes.push(o); return o; };
+  /** A ramp or tilted roof panel between two local points, half width hw. */
+  C.ramp = (F, x0, y0, z0, x1, y1, z1, hw, kind = 'roof', th = 0.3) => { const s = C.surf(F.X(x0, z0), F.y + y0, F.Z(x0, z0), F.X(x1, z1), F.y + y1, F.Z(x1, z1), hw, kind, true); s.th = th; return s; };
   C.circ = (F, cx, cz, r, y0, y1, kind) => { const o = makeCirc(F.X(cx, cz), F.Z(cx, cz), r, F.y + y0, F.y + y1, kind); t.circs.push(o); return o; };
   C.inst = (type, F, x, z, y, rot, scale = 1, col = null, r) => {
     const X = F.X(x, z), Z = F.Z(x, z), A = F.ang + rot, n = pushProp(t, type, X, F.y + y, Z, A, scale, col), bk = BREAK[type];
@@ -270,7 +276,7 @@ export function* buildTile(def) {
   if (def.pier) { buildPier(C); yield; }
   if (def.ring.length) buildCircuitExtras(C, def);
   if (!def.lot) { yield* plants(C, t); if (def.z1 > 5050 && def.z0 < 5400 && Math.abs(def.x0 + 728) < 1900) beachThings(C, t); }
-  out.facade = C.fb.geometry(); yield; out.prop = C.pb.geometry(); yield; out.ground = C.gr.geometry(); out.glow = C.gb.geometry(); out.sign = C.sb.geometry(); yield;
+  out.facade = C.fb.geometry(); yield; out.prop = C.pb.geometry(); yield; out.ground = C.gr.geometry(); out.glow = C.gb.geometry(); out.sign = C.sb.geometry(); out.room = C.rm.geometry(); out.glass = C.gl.geometry(); yield;
   for (const p of t.props.values()) { p.m = new Float32Array(p.m); p.c = new Float32Array(p.c); }
   t.geo = out; return t;
 }

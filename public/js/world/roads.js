@@ -421,7 +421,7 @@ function buildFeatures() {
   lm('lookout', JUNCTIONS.hillTop[0] - 40, JUNCTIONS.hillTop[1] + 44, 31, 'Belvedere Lookout', nodes[gates.get('hillTop')].y);
   lm('pineapple', JUNCTIONS.farmX[0] + 46, JUNCTIONS.farmX[1] - 44, 18, 'The Big Pineapple', nodes[gates.get('farmX')].y);
   lm('dish', JUNCTIONS.mesa[0] - 120, JUNCTIONS.mesa[1] - 90, 34, 'Long Ear Array', nodes[gates.get('mesa')].y + 1);
-  lm('grandstand', 2885, 1105, 0.1, 'Cinder Ring', CIRCUIT.elev);
+  lm('grandstand', 2846, 1113, 50, 'Cinder Ring', CIRCUIT.elev);
 
   for (const e of edges) {
     if (!e.rural || e.len < 420) continue;
