@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node server/server.js",
-    "map": "node tools/map-preview.mjs map.png 1600"
+    "map": "node tools/map-preview.mjs map.png 1600",
+    "pages": "node tools/pages.mjs"
   },
   "engines": { "node": ">=18" },
   "dependencies": { "ws": "^8.18.0" }

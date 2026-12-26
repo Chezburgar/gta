@@ -8,7 +8,9 @@ It is its own game: the island, the characters, the vehicles, the weapons, the s
 
 ## Play it
 
-You need [Node.js](https://nodejs.org) 18 or newer.
+**[Play it on GitHub Pages](https://chezburgar.github.io/gta/)**, with other people too. Nothing to install.
+
+To run it on your own computer, you need [Node.js](https://nodejs.org) 18 or newer.
 
 ```bash
 npm install
@@ -45,7 +47,13 @@ The server gives the password to everyone who joins, because their browser needs
 
 Any host that runs Node and allows WebSockets will do. The start command is `npm start`, and the port comes from `PORT`. Use an `https` address.
 
-It also works on plain web hosting such as GitHub Pages: publish the `public` folder. There is no server of your own then, so players find each other through the free public PeerJS service, and each player who needs the relay has to type its password under Settings.
+It also works on plain web hosting: publish the `public` folder. There is no server of your own then, so players find each other through the free public PeerJS service, and each player who needs the relay has to type its password under Settings.
+
+The GitHub Pages copy works like that. It is the `public` folder on the `gh-pages` branch. To update it, commit your changes and run:
+
+```bash
+npm run pages
+```
 
 | Setting | Meaning |
 | --- | --- |
@@ -78,7 +86,7 @@ The full list is under Controls on the title screen.
 - Your progress is saved in your browser, on that device.
 - Players are connected to each other directly and every computer runs its own surroundings. That keeps hosting cheap, but it also means a determined cheater can cheat. For fair fights, use a private room.
 - Automated tests have run with up to five players at once. Sixteen is the limit in the code, not something that has been tried.
-- The relay was tested with a local TURN server, not with Metered, because that needs your password. The route for plain web hosting was tested with a local stand-in for PeerJS, not the public service.
+- The relay was tested with a local TURN server, not with Metered, because that needs your password. The route for plain web hosting was tested with a local copy of the PeerJS server, not the public one.
 - The game lowers its own resolution when it runs slowly. Graphics quality is under Settings.
 
 ## Changing the game
