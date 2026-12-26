@@ -22,7 +22,7 @@ class Pool {
   constructor(geo, mat, shadow) { this.geo = geo; this.mat = mat; this.shadow = shadow; this.cap = 0; this.n = 0; this.mesh = null; }
   ensure(n, scene) {
     if (n <= this.cap) return; const cap = Math.max(64, Math.ceil(n * 1.5)), old = this.mesh, m = new THREE.InstancedMesh(this.geo, this.mat, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    if (old) { m.instanceMatrix.array.set(old.instanceMatrix.array); m.instanceColor.array.set(old.instanceColor.array); scene.remove(old); old.dispose(); } m.frustumCulled = false; m.castShadow = this.shadow; m.receiveShadow = this.mat !== M.pool && this.mat !== M.glow; m.matrixAutoUpdate = false; if (this.mat === M.pool) m.renderOrder = 2; scene.add(m); this.mesh = m; this.cap = cap;
+    if (old) { m.instanceMatrix.array.set(old.instanceMatrix.array); m.instanceColor.array.set(old.instanceColor.array); scene.remove(old); old.dispose(); } m.frustumCulled = false; m.castShadow = this.shadow; m.receiveShadow = this.mat !== M.pool && this.mat !== M.glow; m.matrixAutoUpdate = false; if (this.mat === M.pool) m.renderOrder = 2; if (this.mat === M.glass) m.renderOrder = 7; scene.add(m); this.mesh = m; this.cap = cap;
   }
   begin() { this.n = 0; }
   block(p, scene) { this.ensure(this.n + p.n, scene); this.mesh.instanceMatrix.array.set(p.m, this.n * 16); this.mesh.instanceColor.array.set(p.c, this.n * 3); this.n += p.n; }
@@ -53,8 +53,8 @@ export class World {
     yield 'shaping mountains';
   }
   *farCity() {
-    const nop = () => {}, buf = { quad: nop, tri: nop, wall: nop, walls: nop, flat: nop, slope: nop, gable: nop, gend: nop, hip: nop, box: nop, cyl: nop, beam: nop, quadP: nop, put: nop, rect: nop, strip: nop, kerb: nop, disc: nop, vert: () => 0, ix: { push: nop } }; let out = [], cell = 0;
-    const C = { t: { fx: [] }, fb: buf, pb: buf, gb: buf, sb: buf, gr: buf, box: nop, circ: nop, inst: nop, lamp: nop, spot: nop, surf: nop, tree: (a, b, c, d, e, r) => { r.next(); r.next(); r.next(); r.next(); r.next(); }, far: (F, cx, cz, a, b, y0, y1, name, tint, seed) => { const q = (v) => Math.round(Math.sqrt(clamp(v, 0, 1)) * 255); out.push(F.X(cx, cz), F.y + y0, F.Z(cx, cz), F.c, a, y1 - y0, b, F.s, FID[name] ?? 0, seed, q(tint[0]) * 65536 + q(tint[1]) * 256 + q(tint[2]), cell); } };
+    const nop = () => {}, buf = { quad: nop, tri: nop, wall: nop, walls: nop, flat: nop, slope: nop, gable: nop, gend: nop, hip: nop, box: nop, cyl: nop, beam: nop, quadP: nop, put: nop, rect: nop, strip: nop, kerb: nop, disc: nop, vert: () => 0, ix: { push: nop }, lit: nop, tex: nop, texq: nop, lamp: nop, lamp2: nop }; let out = [], cell = 0;
+    const C = { t: { fx: [] }, fb: buf, pb: buf, gb: buf, sb: buf, gr: buf, rm: buf, gl: buf, room: () => ({}), pane: nop, lid: nop, box: () => ({}), slab: () => ({}), wedge: nop, ramp: () => ({}), circ: nop, inst: nop, lamp: nop, spot: nop, surf: nop, tree: (a, b, c, d, e, r) => { r.next(); r.next(); r.next(); r.next(); r.next(); }, far: (F, cx, cz, a, b, y0, y1, name, tint, seed) => { const q = (v) => Math.round(Math.sqrt(clamp(v, 0, 1)) * 255); out.push(F.X(cx, cz), F.y + y0, F.Z(cx, cz), F.c, a, y1 - y0, b, F.s, FID[name] ?? 0, seed, q(tint[0]) * 65536 + q(tint[1]) * 256 + q(tint[2]), cell); } };
     const base = new THREE.BoxGeometry(1, 1, 1), flush = () => {
       if (!out.length) return; const n = out.length / 12, g = new THREE.InstancedBufferGeometry(); g.index = base.index; g.attributes.position = base.attributes.position; g.attributes.normal = base.attributes.normal; g.attributes.uv = base.attributes.uv; const A = new THREE.InstancedInterleavedBuffer(new Float32Array(out), 12); for (const [k, o] of [['iA', 0], ['iB', 4], ['iC', 8]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(A, 4, o)); g.instanceCount = n;
       const b = new THREE.Box3(); for (let i = 0; i < out.length; i += 12) { b.expandByPoint(V.set(out[i] - 30, out[i + 1], out[i + 2] - 30)); b.expandByPoint(V.set(out[i] + 30, out[i + 1] + out[i + 5], out[i + 2] + 30)); } g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(g, M.farBuild); m.matrixAutoUpdate = false; this.scene.add(m); this.farCount = (this.farCount || 0) + n; out = [];
@@ -81,7 +81,7 @@ export class World {
   setMask(d, v) { this.mask.image.data[maskCell(d)] = v; this.mask.needsUpdate = true; }
   show(t) {
     const add = (geo, mat, o = {}) => { if (!geo) return; const m = new THREE.Mesh(geo, mat); m.matrixAutoUpdate = false; m.castShadow = !!o.cast; m.receiveShadow = o.recv !== false; if (o.order) m.renderOrder = o.order; this.scene.add(m); t.meshes.push(m); return m; };
-    const g = t.geo; add(g.terrain, M.terrain, { cast: t.maxH - t.minH > 25 }); add(g.ground, M.ground, { order: 1 }); add(g.facade, M.facade, { cast: true }); add(g.prop, M.prop, { cast: true }); add(g.sign, M.sign); add(g.glow, M.glow, { recv: false }); add(g.water, this.seaNear, { recv: false, order: 5 }); t.geo = null;
+    const g = t.geo; add(g.terrain, M.terrain, { cast: t.maxH - t.minH > 25 }); add(g.ground, M.ground, { order: 1 }); add(g.facade, M.facade, { cast: true }); add(g.prop, M.prop, { cast: true }); add(g.sign, M.sign); add(g.glow, M.glow, { recv: false }); add(g.water, this.seaNear, { recv: false, order: 5 }); add(g.room, M.room, { cast: true }); add(g.glass, M.glass, { recv: false, order: 7 }); t.geo = null;
     t.objs = []; for (const f of t.fx) { let o = null; if (f.k === 'rotor') { o = new THREE.Mesh(this.blade, M.prop); o.position.set(f.x, f.y, f.z); o.rotation.y = f.yaw; o.castShadow = true; o.userData.spin = [2, 0.9 + (f.x % 1) * 0.3]; } else if (f.k === 'wheel') { o = new THREE.Group(); const w = new THREE.Mesh(this.wheel[0], M.prop), n = new THREE.Mesh(this.wheel[1], M.glow); w.castShadow = true; o.add(w, n); const cab = []; for (let k = 0; k < 16; k++) { const c = new THREE.Mesh(this.wheel[2][k % 4], M.prop); c.userData.a = k / 16 * 6.2832; o.add(c); cab.push(c); } o.userData.wheel = { w, n, cab, r: f.r }; o.position.set(f.x + (f.ox || 0), f.y, f.z); } else if (f.k === 'beam') { o = new THREE.Mesh(BEAM, this.beam); o.position.set(f.x, f.y, f.z); o.userData.spin = [1, 0.5]; o.renderOrder = 6; } if (o) { this.fx.add(o); t.objs.push(o); } }
     this.live.set(t.def, t); t.live = true; addTile(t); this.setMask(t.def, 255); this.dirty = true; this.onTile?.(t);
   }
@@ -116,6 +116,8 @@ export class World {
   }
   split(p, type, x, z, R) { const a = this.pool(type), m = p.m; for (let i = 0; i < p.n; i++) { const dx = m[i * 16 + 12] - x, dz = m[i * 16 + 14] - z; if (dx * dx + dz * dz < R * R) a.one(p, i, this.scene); } }
   /** Knocks out one prop. Returns its transform so the caller can throw debris. */
+  /** Puts something broken or taken back in its place. */
+  mend(c, o) { const p = c.prop.t.props?.get(c.prop.type); c.dead = false; if (p) { p.m.set(o.m, c.prop.n * 16); this.dirty = true; } }
   breakProp(c) { const r = c.prop; if (!r || c.dead) return null; c.dead = true; const p = r.t.props.get(r.type), m = p.m.slice(r.n * 16, r.n * 16 + 16), col = p.c.slice(r.n * 3, r.n * 3 + 3); p.m.fill(0, r.n * 16, r.n * 16 + 16); for (const [ty, n] of r.also || []) r.t.props.get(ty).m.fill(0, n * 16, n * 16 + 16); this.dirty = true; return { type: r.type, m, col }; }
 
   update(cam, yaw, fov, dt, time) {

@@ -19,7 +19,11 @@ const MIX = {
 const SPOT = {
   house: [['sedan', 5], ['compact', 4], ['suv', 4], ['pickup', 1.6], ['coupe', 1.4], ['moto', 1], ['muscle', 0.8], ['van', 1]], show: [['super', 3], ['sports', 4], ['lux', 2], ['classic', 1.6]], rich: [['super', 3], ['lux', 3], ['sports', 3], ['classic', 2]], truck: [['heavy', 6], ['van', 3]], farm: [['pickup', 5], ['offroad', 2], ['heavy', 0.7]], offroad: [['offroad', 6], ['pickup', 2], ['moto', 2]], race: [['race', 4], ['sports', 3], ['super', 2], ['muscle', 1]],
 };
-const FIX = { police: ['pursuit-sedan', 'pursuit-sedan', 'pursuit-suv', 'pursuit-interceptor'], military: ['halberd-scout', 'halberd-hauler', 'halberd-wardog', 'halberd-scout', 'basilisk-mbt'], milheli: ['osprey-utility', 'mantis'], miljet: ['shrike', 'shrike-delta'] };
+const FIX = { police: ['pursuit-sedan', 'pursuit-sedan', 'pursuit-suv', 'pursuit-interceptor'], military: ['halberd-scout', 'halberd-hauler', 'halberd-wardog', 'halberd-scout', 'basilisk-mbt'], milheli: ['osprey-utility', 'mantis'], miljet: ['shrike', 'shrike-delta', 'shrike', 'night-shift'],
+  liner: ['halcyon-clipper', 'halcyon-clipper', 'gannet-clipper', 'cinder-clipper', 'mirage-clipper'], jumbo: ['halcyon-leviathan'], cargo: ['packmule', 'packmule', 'fat-pelican'], milcargo: ['packmule-drab', 'fat-pelican'], bizjet: ['tax-haven', 'tax-haven-xl', 'tax-haven', 'silver-goose', 'puddle-jumper'], blimp: ['lava-java-blimp', 'taco-cinder-blimp'], rescue: ['blaze-engine'], medevac: ['osprey-medevac'],
+  toy: ['firecracker', 'tumbledry', 'old-glory-hog', 'wasp-waist', 'barnstormer'], flyboat: ['pelagia', 'sandpiper-floatplane'], ramp: ['forkful', 'courier', 'umi', 'plank', 'shuttle-12'] };
+/** Aircraft are seen from much further away than cars. */
+export const AIRSPOT = new Set(['plane', 'heli', 'milheli', 'miljet', 'liner', 'jumbo', 'cargo', 'milcargo', 'bizjet', 'blimp', 'medevac', 'toy', 'flyboat']);
 export const pickClass = (r, cls) => { const l = pool[cls]; return l?.length ? r.weighted(l.map((D) => [D, weight(D)])) : VEH.palmetto; };
 /** Definition for ordinary traffic in a district. */
 export function pickTraffic(r, did) { const m = MIX[did] || MIX.rural; return pickClass(r, r.weighted(m)); }

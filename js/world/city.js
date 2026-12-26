@@ -6,8 +6,10 @@ import { DISTRICT, toWorld } from './terrain.js';
 import { Frame, WHITE } from './builders.js';
 import * as B from './buildings.js';
 import { PAL, COL, lin } from './buildings.js';
-import { blockRect, poiByBlock, SHOP_SIZE, SIDEWALK as SW } from './pois.js';
+import { blockRect, poiByBlock, bayAt, SHOP_SIZE, SIDEWALK as SW } from './pois.js';
 import { signsOf } from '../render/textures.js';
+import { airport, lot } from './airport.js';
+import { shop } from './interiors.js';
 
 const CURB = 0.15;
 const LAWN = [0.95, 1, 0.85], G1 = lin('#7fae55');
@@ -27,15 +29,16 @@ function pavement(C, F, u0, v0, u1, v1, inner = 'concrete', tint = WHITE, sw = S
 function furnish(C, F, d, i, j, u0, v0, u1, v1, rng, o = {}) {
   const trees = o.trees ?? TREE[d.style], e = 0.75, lampType = o.lamp || (d.style === 'city' || d.style === 'casino' || d.style === 'beach' ? 'lamp' : 'lampS');
   const sides = [[u0, v1 - e, u1, v1 - e, 0], [u1, v0 + e, u0, v0 + e, Math.PI], [u1 - e, v1, u1 - e, v0, -Math.PI / 2], [u0 + e, v0, u0 + e, v1, Math.PI / 2]];
+  const pl = poiByBlock.get(`${d.id}:${i},${j}`) || [];
   sides.forEach(([ax, az, bx, bz, rot], s) => {
-    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 34)), at = (t) => [lerp(ax, bx, t), lerp(az, bz, t)];
-    for (let k = 0; k < n; k++) { const [x, z] = at((k + 0.5) / n + (s % 2 ? 0.08 : -0.08)); C.lamp(F, x, z, CURB, rot, lampType); }
-    if (trees.length && !o.noTrees) { const m = Math.floor(L / (d.style === 'city' ? 13 : 16)); for (let k = 1; k < m; k++) { if (rng.chance(o.treeGap ?? 0.28)) continue; const [x, z] = at(k / m); C.tree(rng.pick(trees), F, x, z, CURB, rng, d.style === 'city' ? 0.78 : 0.95); } }
+    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 34)), at = (t) => [lerp(ax, bx, t), lerp(az, bz, t)], shut = (x) => s < 2 && pl.some((p) => p.side === 'sn'[s] && bayAt(p, x)); // in front of a drive-in bay
+    for (let k = 0; k < n; k++) { const [x, z] = at((k + 0.5) / n + (s % 2 ? 0.08 : -0.08)); if (!shut(x)) C.lamp(F, x, z, CURB, rot, lampType); }
+    if (trees.length && !o.noTrees) { const m = Math.floor(L / (d.style === 'city' ? 13 : 16)); for (let k = 1; k < m; k++) { if (rng.chance(o.treeGap ?? 0.28)) continue; const [x, z] = at(k / m); if (shut(x)) continue; C.tree(rng.pick(trees), F, x, z, CURB, rng, d.style === 'city' ? 0.78 : 0.95); } }
     if (o.plain) return;
-    const put = (p, type, off = 0.2, r = 0.3) => { if (rng.chance(p)) { const [x, z] = at(rng.range(0.12, 0.88)); C.inst(type, F, x - Math.sin(rot) * -off * 0, z, CURB, rot, 1, null, r); } };
+    const put = (p, type, off = 0.2, r = 0.3) => { if (rng.chance(p)) { const [x, z] = at(rng.range(0.12, 0.88)); if (!shut(x)) C.inst(type, F, x - Math.sin(rot) * -off * 0, z, CURB, rot, 1, null, r); } };
     put(0.5, 'hydrant'); put(0.65, 'bin'); put(0.4, 'bench', 0.4, 0.5); put(0.22, 'mailbox'); put(0.25, 'newsbox');
-    if (rng.chance(0.14) && L > 60) { const [x, z] = at(0.3); C.inst('busstop', F, x, z, CURB, rot, 1, null, 0); C.box(F.child(x, z, rot), 0, -0.55, 1.9, 0.08, CURB, 2.5); }
-    if (o.meters) for (let k = 0; k < L / 7; k++) { if (rng.chance(0.4)) continue; const [x, z] = at((k * 7 + 5) / L); if ((k * 7 + 5) < L - 5) C.inst('meter', F, x, z, CURB, rot, 1, null, 0.12); }
+    if (rng.chance(0.14) && L > 60 && !shut(at(0.3)[0])) { const [x, z] = at(0.3); C.inst('busstop', F, x, z, CURB, rot, 1, null, 0); C.box(F.child(x, z, rot), 0, -0.55, 1.9, 0.08, CURB, 2.5); }
+    if (o.meters) for (let k = 0; k < L / 7; k++) { if (rng.chance(0.4)) continue; const [x, z] = at((k * 7 + 5) / L); if ((k * 7 + 5) < L - 5 && !shut(x)) C.inst('meter', F, x, z, CURB, rot, 1, null, 0.12); }
   });
 }
 /** Splits a frontage into lots. */
@@ -48,9 +51,8 @@ function rows(C, F, R, rng, lo, hi, alley, pl, make, set = 0) {
     let start = a0;
     for (const p of pl) if (p.side === side) { // reserved shop lot at the west end
       const [w, dd] = SHOP_SIZE[p.kind], f = F.child(p.cu, side === 's' ? b1 - dd / 2 - 0.2 : b0 + dd / 2 + 0.2, side === 's' ? 0 : Math.PI);
-      if (p.kind === 'home') { if (C.home) C.home(p); B.hotel(C, f, { w: 20, d: 16, floors: p.d.id === 'main' ? 9 : 2, seed: hash2(p.id, 5), tint: PAL.pastel[p.id % 8], sign: signsOf('hotel')[p.id % 4] }); } else B.specialShop(C, f, p.kind, hash2(p.id, 3));
+      if (p.kind === 'home') { if (C.home) C.home(p); B.hotel(C, f, { w: 20, d: 16, floors: p.d.id === 'main' ? 9 : 2, seed: hash2(p.id, 5), tint: PAL.pastel[p.id % 8], sign: signsOf('hotel')[p.id % 4] }); } else shop(C, f, p.kind, p);
       start = p.cu + w / 2 + 1; const back = dep - dd - 2; if (back > 5) C.inst('dumpster', F, p.cu, side === 's' ? b1 - dd - 2.4 : b0 + dd + 2.4, CURB, 0, 1, null, 0.9);
-      if (p.kind === 'cars') for (let k = 0; k < 4; k++) C.spot(F, p.cu - 9 + k * 6, side === 's' ? b1 + SW + 1.6 : b0 - SW - 1.6, Math.PI / 2, 'show');
       if (p.kind === 'police') for (let k = 0; k < 2; k++) C.spot(F, p.cu - 6 + k * 9, side === 's' ? b1 + SW + 1.5 : b0 - SW - 1.5, Math.PI / 2, 'police');
     }
     lots(start, a1, lo, hi, rng).forEach(([x0, x1], k) => make(F.child((x0 + x1) / 2, side === 's' ? b1 - dep / 2 - set : b0 + dep / 2 + set, side === 's' ? 0 : Math.PI), x1 - x0, dep, new RNG(rng.int(1e9)), side, k));
@@ -142,8 +144,8 @@ function townBlock(C, F, d, i, j, r, rng, pl) {
 function militaryBlock(C, F, d, i, j, r, rng) {
   const [u0, v0, u1, v1] = r, R = [u0 + 2, v0 + 2, u1 - 2, v1 - 2], cu = (u0 + u1) / 2, cv = (v0 + v1) / 2; C.gr.rect(F, u0, v0, u1, v1, 0.02, 'gravel', [0.86, 0.84, 0.76]);
   const ol = lin('#7f8560'), k = (i * 7 + j * 3) % 5;
-  if (k < 2) for (let a = -1; a <= 1; a++) for (const b of [-1, 1]) { const f = F.child(cu + a * 40, cv + b * 27, b > 0 ? 0 : Math.PI); C.fb.walls(f, 0, 0, 15, 7, 0, 4.2, 'panel', ol, rng.next()); C.fb.gable(f, 0, 0, 15, 7, 4.2, 2.2, 0.4, 'x', 'roofMetal', lin('#5d6349'), 'stuccoPlain', ol); C.box(f, 0, 0, 15, 7, 0, 5); C.far(f, 0, 0, 15, 7, 0, 5.4, 'panel', ol, 0.4); B.doorAt(C, f, 0, 7, ol); }
-  else if (k === 2) { B.hangar(C, F.child(cu - 26, cv), { w: 42, d: 52, tint: ol }); B.hangar(C, F.child(cu + 28, cv), { w: 42, d: 52, tint: ol }); }
+  if (k < 2) for (let a = -1; a <= 1; a++) for (const b of [-1, 1]) { const f = F.child(cu + a * 40, cv + b * 27, b > 0 ? 0 : Math.PI); C.fb.walls(f, 0, 0, 15, 7, 0, 4.2, 'panel', ol, rng.next()); C.fb.gable(f, 0, 0, 15, 7, 4.2, 2.2, 0.4, 'x', 'roofMetal', lin('#5d6349'), 'stuccoPlain', ol); C.box(f, 0, 0, 15, 7, 0, 4.2); B.gableC(C, f, 0, 0, 15, 7, 4.2, 2.2, 0.4, 'x'); C.far(f, 0, 0, 15, 7, 0, 5.4, 'panel', ol, 0.4); B.doorAt(C, f, 0, 7, ol); }
+  else if (k === 2) for (const [x, c] of [[-26, 'miljet'], [28, 'milheli']]) { const f = F.child(cu + x, cv); B.hangar(C, f, { w: 42, d: 52, tint: ol }); C.spot(f, 0, 4, 0, c); }
   else if (k === 3) { for (let q = 0; q < 8; q++) C.spot(F, cu - 42 + q * 12, cv + (q % 2 ? 16 : -16), 0, 'military'); for (let q = 0; q < 10; q++) C.inst('crate', F, cu + rng.range(-50, 50), cv + rng.range(-6, 6), 0.02, rng.range(0, 6), 1.3, ol, 0.8); B.containerStack(C, F, cu - 44, cv - 38, 2, rng); }
   else { for (let a = -1; a <= 1; a++) B.tank(C, F, cu + a * 28, cv - 18, 8, 8, ol); C.fb.walls(F.child(cu, cv + 28), 0, 0, 26, 9, 0, 7, 'office', ol, 0.4); C.fb.flat(F.child(cu, cv + 28), 0, 0, 26, 9, 7, 'roofGravel', COL.conc); C.box(F.child(cu, cv + 28), 0, 0, 26, 9, 0, 7); C.far(F.child(cu, cv + 28), 0, 0, 26, 9, 0, 7, 'office', ol, 0.3); }
   C.lamp(F, u0 + 1, v0 + 1, 0.02, 0, 'lamp'); C.lamp(F, u1 - 1, v1 - 1, 0.02, Math.PI, 'lamp');
@@ -167,28 +169,9 @@ function special(C, F, d, s, rng) {
   else if (s.type === 'casino') { pavement(C, F, u0, v0, u1, v1, 'plaza', lin('#f0dab4')); B.casinoBlock(C, F.child(cu, cv), { w: W - 10, d: D - 10, seed: 9 }); for (let k = 0; k < 16; k++) C.tree('palm', F, u0 + 10 + (k % 8) * (W - 20) / 7, k < 8 ? v1 - 9 : v1 - 20, CURB, rng, 1.15); for (let k = 0; k < 5; k++) C.spot(F, cu - 40 + k * 20, v1 - 30, 1.5708, 'rich'); }
   else if (s.type === 'refinery') { C.gr.rect(F, u0, v0, u1, v1, 0.03, 'dirtlot', [0.85, 0.84, 0.8]); for (let a = 0; a < 5; a++) for (let b = 0; b < 3; b++) B.tank(C, F, u0 + 28 + a * 38, v0 + 26 + b * 34, rng.range(9, 14), rng.range(9, 15), rng.pick([COL.white, COL.white, COL.steel])); for (let k = 0; k < 6; k++) { const x = u0 + 26 + k * 30, h = rng.range(26, 52), z = v1 - 46; C.pb.cyl(F, x, z, 2.6, 2.1, 0, h, 12, COL.steel); C.circ(F, x, z, 2.6, 0, h); for (let y = 6; y < h; y += 7) C.pb.cyl(F, x, z, 3.5, 3.5, y, y + 0.3, 12, COL.yellow); C.gb.box(F, x, z, 0.5, 0.5, h, h + 1, lin('#ff3a1a')); if (k < 5) C.pb.beam(F, x, h * 0.4, z, x + 30, h * 0.4, z, 0.5, COL.white); if (k % 2) C.smoke?.(F, x, z, h); C.far(F, x, z, 2, 2, 0, h, 'metal', COL.steel, 0.3); } for (let k = 0; k < 5; k++) C.pb.beam(F, u0 + 12, 3 + k * 0.7, v1 - 62 + k * 1.1, u1 - 12, 3 + k * 0.7, v1 - 62 + k * 1.1, 0.28, k % 2 ? COL.yellow : COL.steel); yardFence(C, F, u0 + 2, v0 + 2, u1 - 2, v1 - 2, 'sw'); }
   else if (s.type === 'containers') { C.gr.rect(F, u0, v0, u1, v1, 0.03, 'concrete', [0.92, 0.92, 0.9]); for (let a = u0 + 20; a < u1 - 14; a += 13.4) for (let b = v0 + 12; b < v1 - 78; b += 2.7) { if (((b - v0) / 2.7 | 0) % 9 > 5 || ((a - u0) / 13.4 | 0) % 6 === 5 || rng.chance(0.14)) continue; B.containerStack(C, F, a, b, 1 + rng.int(5), rng); } for (let k = 0; k < 5; k++) B.crane(C, F.child(u0 + 90 + k * 190, v1 - 26)); for (let k = 0; k < 8; k++) C.lamp(F, u0 + 40 + k * (W - 80) / 7, v1 - 60, 0.03, 0, 'lamp'); for (let k = 0; k < 5; k++) C.spot(F, u0 + 120 + k * 170, v1 - 64, 1.5708, 'truck'); }
-  else if (s.type === 'airstrip') { C.gr.rect(F, u0, v0, u1, v1, 0.02, 'grass', [0.95, 0.95, 0.75]); const f = F.child(u0, cv + 20); C.gr.strip(f.X(10, 0), f.y + 0.05, f.Z(10, 0), f.X(W - 10, 0), f.y + 0.05, f.Z(W - 10, 0), 40, 'runway'); C.gr.rect(F, u0 + 30, v0 + 12, u1 - 30, v0 + 72, 0.05, 'concrete'); for (let k = 0; k < 4; k++) { B.hangar(C, F.child(u0 + 110 + k * 190, v0 + 34, 0), { w: 44, d: 40, tint: lin('#7f8560') }); C.spot(F, u0 + 200 + k * 170, v0 + 62, 0, k % 2 ? 'milheli' : 'miljet'); } }
+  else if (s.type === 'airstrip') { C.gr.rect(F, u0, v0, u1, v1, 0.02, 'grass', [0.95, 0.95, 0.75]); const f = F.child(u0, cv + 20); C.gr.strip(f.X(10, 0), f.y + 0.05, f.Z(10, 0), f.X(W - 10, 0), f.y + 0.05, f.Z(W - 10, 0), 40, 'runway'); C.gr.rect(F, u0 + 30, v0 + 12, u1 - 30, v0 + 72, 0.05, 'concrete'); for (let k = 0; k < 4; k++) { const h = F.child(u0 + 110 + k * 190, v0 + 34, 0); B.hangar(C, h, { w: 44, d: 40, tint: lin('#7f8560') }); C.spot(h, 0, 2, 0, ['miljet', 'toy', 'milheli', 'miljet'][k]); C.spot(F, u0 + 200 + k * 170, v0 + 62, 0, k % 2 ? 'milheli' : 'miljet'); } C.spot(F, u1 - 62, v0 + 44, 0, 'milcargo'); }
 }
 
-function airport(C, d) {
-  const F = new Frame(d.cx, d.cz, d.ang, d.elev), rng = new RNG(31), y = 0.04;
-  C.gr.rect(F, -1150, -470, 1000, -60, y - 0.02, 'concrete', [0.95, 0.95, 0.93]);
-  const run = (z, w, x0, x1, n) => C.gr.strip(F.X(x0, z), F.y + y, F.Z(x0, z), F.X(x1, z), F.y + y, F.Z(x1, z), w, n);
-  run(290, 52, -1110, 1110, 'runway'); C.gr.rect(F, -1110, 95, 1110, 125, y, 'asphalt'); for (const x of [-1080, -420, 260, 1080]) C.gr.rect(F, x - 14, 125, x + 14, 266, y, 'asphalt'); C.gr.rect(F, -900, -60, 900, 95, y, 'concrete', [0.9, 0.9, 0.9]);
-  for (let k = 0; k < 10; k++) for (const e of [-1, 1]) C.pb.box(F, e * 1090, 290 - 20 + k * 4.4, 12, 1, y, y + 0.03, COL.white);
-  for (let x = -1100; x <= 1100; x += 50) for (const z of [262, 318]) C.gb.box(F, x, z, 0.18, 0.18, 0, 0.35, lin(Math.abs(x) > 1000 ? '#ff5030' : '#ffe9b0'));
-  // terminal: long glass hall, concourses and tower
-  const t = COL.white; C.fb.walls(F, 0, -225, 210, 26, 0, 17, 'lobby', lin('#e9eef0'), 0.3); C.pb.box(F, 0, -225, 218, 33, 17, 18.6, COL.white, true); C.fb.flat(F, 0, -225, 218, 33, 18.7, 'roofMetal', t); C.box(F, 0, -225, 210, 26, 0, 18.6); C.far(F, 0, -225, 210, 26, 0, 18, 'lobby', t, 0.4);
-  C.pb.box(F, 0, -256, 180, 7, 7, 7.6, COL.white, true); C.sb.put(F.child(0, -258, Math.PI), 0, 13, 0.6, 60, 6, [0, 0.97, 0.001, 0.971]);
-  for (const x of [-150, -50, 50, 150]) { C.fb.walls(F, x, -150, 9, 50, 4.5, 11, 'ribbon', t, 0.4); C.fb.flat(F, x, -150, 9, 50, 11, 'roofMetal', t); C.pb.box(F, x, -150, 9, 50, 4.2, 4.5, COL.steel, true); C.box(F, x, -150, 9, 50, 4.2, 11); C.far(F, x, -150, 9, 50, 4, 11, 'ribbon', t, 0.5); for (let z = -190; z < -100; z += 22) { C.pb.box(F, x, z, 0.8, 0.8, 0, 4.4, COL.conc); C.circ(F, x, z, 1, 0, 4.4); } }
-  C.pb.cyl(F, 330, -190, 5.5, 4, 0, 42, 14, COL.conc); C.fb.walls(F, 330, -190, 8, 8, 42, 48, 'glassGrid', PAL.glass[0], 0.4); C.pb.box(F, 330, -190, 9, 9, 48, 49, COL.white, true); C.pb.box(F, 330, -190, 9, 9, 41.4, 42, COL.white, true); C.gb.box(F, 330, -190, 0.4, 0.4, 49, 54, lin('#ff2a1a')); C.circ(F, 330, -190, 5.5, 0, 48); C.far(F, 330, -190, 6, 6, 0, 48, 'glassGrid', PAL.glass[0], 0.4);
-  for (let k = 0; k < 6; k++) B.hangar(C, F.child(560 + (k % 3) * 95, k < 3 ? -190 : -300, k < 3 ? 0 : Math.PI), { w: 70, d: 58, tint: rng.pick(PAL.metal) });
-  for (let k = 0; k < 9; k++) C.spot(F, -700 + k * 58, 30, k % 2 ? 0.2 : -0.2, k % 3 === 2 ? 'heli' : 'plane'); C.spot(F, 560, 20, 0, 'plane'); C.spot(F, 660, 20, 0, 'heli'); C.spot(F, 760, 20, 0, 'plane');
-  C.gr.rect(F, -380, -385, 380, -300, y + 0.01, 'parking'); for (let k = 0; k < 60; k++) if (rng.chance(0.55)) C.spot(F, -370 + (k % 30) * 25.4, k < 30 ? -376 : -310, 0, 'any');
-  for (let k = 0; k < 14; k++) C.lamp(F, -390 + k * 60, -342, y, 0, 'lamp'); for (let k = 0; k < 12; k++) C.tree('palm', F, -400 + k * 72, -296, y, rng, 1);
-  for (let x = -640; x < -300; x += 28) for (let z = -230; z < -160; z += 22) { if (rng.chance(0.5)) B.containerStack(C, F, x, z, 1 + rng.int(2), rng); }
-  B.warehouse(C, F.child(-780, -210), { w: 90, d: 46, h: 11, seed: 4 }); B.warehouse(C, F.child(-960, -210), { w: 90, d: 46, h: 11, seed: 6 });
-}
 
 const STYLE = { city: cityBlock, beach: beachBlock, docks: docksBlock, industrial: industrialBlock, suburb: suburbBlock, casino: casinoTown, town: townBlock, harbor: townBlock, alpine: townBlock, military: militaryBlock, luxury: luxuryBlock };
 export const insideSpecial = (d, i, j) => d.special.find((s) => i >= s.i0 && i < s.i1 && j >= s.j0 && j < s.j1);

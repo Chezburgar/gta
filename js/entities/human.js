@@ -3,7 +3,7 @@
 // small verlet ragdoll. Bones are sent as quaternion + position pairs.
 import * as THREE from 'three';
 import { clamp, lerp, damp, smooth, wrapAngle, RNG } from '../core/util.js';
-import { G, patch } from '../render/materials.js';
+import { G, INDOOR, patch } from '../render/materials.js';
 import { lin } from '../world/buildings.js';
 
 export const HIPS = 0, SPINE = 1, CHEST = 2, HEAD = 3, LUA = 4, LFA = 5, LH = 6, RUA = 7, RFA = 8, RH = 9, LT = 10, LS = 11, LF = 12, RT = 13, RS = 14, RF = 15;
@@ -113,9 +113,9 @@ export function humanMaterial() {
   const u = { uBq: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 1)) }, uBp: { value: Array.from({ length: 16 }, (_, i) => new THREE.Vector4(...BIND[i], 0)) }, uBb: { value: bindV }, uPal: { value: Array.from({ length: 9 }, () => new THREE.Color(1, 1, 1)) }, uPat: { value: new THREE.Vector4(0, 0, 0, 0) }, uFace: { value: new THREE.Vector4(0, 0, 0, 0) }, uNoiseV: G.uNoise, uWetV: G.uWet };
   const m = new THREE.MeshStandardMaterial({ envMapIntensity: 0.75 });
   patch(m, {
-    key: 'human', uniforms: u, vp: SKIN_VP + ' varying vec3 vB; varying float vSl; varying float vHd;',
+    key: 'human', uniforms: { ...u, ...INDOOR.uniforms }, vp: SKIN_VP + ' varying vec3 vB; varying float vSl; varying float vHd;' + INDOOR.vp, vm: INDOOR.vm,
     vert: [['#include <beginnormal_vertex>', 'int n0 = int( aB.x + 0.5 ), n1 = int( aB.y + 0.5 ); float nw = aB.z / 255.0; vec3 objectNormal = normalize( qr( uBq[ n0 ], normal ) * nw + qr( uBq[ n1 ], normal ) * ( 1.0 - nw ) );'], ['#include <begin_vertex>', SKIN_POS + ' vB = position; vSl = aB.w; vHd = float( n0 == 3 );']],
-    fp: /* glsl */`varying vec3 vB; varying float vSl; varying float vHd; uniform vec3 uPal[ 9 ]; uniform vec4 uPat; uniform vec4 uFace; uniform sampler2D uNoiseV; uniform float uWetV; float hR; float hM;
+    fp: INDOOR.fp + /* glsl */`varying vec3 vB; varying float vSl; varying float vHd; uniform vec3 uPal[ 9 ]; uniform vec4 uPat; uniform vec4 uFace; uniform sampler2D uNoiseV; uniform float uWetV; float hR; float hM;
       float hh( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) + uPat.z ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
       vec3 flower( vec2 p, vec3 a, vec3 b, vec3 c ) { vec3 o = a; for ( int k = 0; k < 2; k ++ ) { vec2 q = p * ( k == 0 ? 1.0 : 1.6 ) + float( k ) * 7.3, i = floor( q ), f = fract( q ) - 0.5; float h = hh( i + float( k ) * 17.0 ); f += ( vec2( h, fract( h * 7.7 ) ) - 0.5 ) * 0.4; float an = atan( f.y, f.x ) + h * 6.28, r = length( f ); if ( k == 0 ) { float lf = abs( sin( an * 1.5 ) ); o = mix( o, c, smoothstep( 0.03, 0.0, r - 0.46 * lf * lf ) ); } else { float pt = 0.2 + 0.13 * cos( an * 5.0 ); o = mix( o, b, smoothstep( 0.03, 0.0, r - pt ) ); o = mix( o, vec3( 0.95, 0.75, 0.2 ), smoothstep( 0.02, 0.0, r - 0.07 ) ); } } return o; }`,
     frag: [['#include <color_fragment>', /* glsl */`
@@ -131,7 +131,7 @@ export function humanMaterial() {
       else if ( sl == 2 ) { hc *= 0.88 + 0.2 * texture2D( uNoiseV, vec2( vB.x + vB.z, vB.y ) * 1.7 ).r; if ( uFace.w > 0.5 && uFace.w < 1.5 ) { hc *= 1.0 + 0.22 * smoothstep( 0.05, 0.0, abs( abs( vB.x ) - 0.1 ) ) * step( vB.y, 0.8 ); } else if ( uFace.w > 1.5 && uFace.w < 2.5 ) hc = flower( vec2( vB.x + vB.z, vB.y ) * 7.5, hc, uPal[ 5 ], uPal[ 8 ] ); else if ( uFace.w > 2.5 ) { float n1 = texture2D( uNoiseV, vec2( vB.x + vB.z, vB.y ) * 1.9 + uPat.z ).r; hc = mix( hc, uPal[ 5 ], step( 0.52, n1 ) ); } }
       else if ( sl == 4 ) { hR = 0.55; hc *= 0.72 + 0.5 * texture2D( uNoiseV, vec2( atan( vB.x, vB.z ) * 1.5, vB.y * 0.35 ) ).r; } else if ( sl == 6 ) hR = 0.25; else if ( sl == 3 ) hR = 0.55;
       float occ = smoothstep( 0.0, 0.05, vB.y ); diffuseColor.rgb = hc * ( 0.75 + 0.25 * occ );`],
-    ['#include <roughnessmap_fragment>', 'float roughnessFactor = hR * ( 1.0 - uWetV * 0.25 );'], ['#include <metalnessmap_fragment>', 'float metalnessFactor = hM;']],
+    ['#include <roughnessmap_fragment>', 'float roughnessFactor = hR * ( 1.0 - uWetV * 0.25 );'], ['#include <metalnessmap_fragment>', 'float metalnessFactor = hM;'], ['#include <emissivemap_fragment>', INDOOR.glow], ['#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + INDOOR.dim]],
   });
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); patch(d, { key: 'humanD', uniforms: u, vp: SKIN_VP, vert: [['#include <begin_vertex>', SKIN_POS]] });
   m.userData.u = u; m.userData.depth = d; return m;
@@ -262,10 +262,10 @@ export class Human {
   bone(i, out) { const p = this.P[i]; return out.set(p[0], p[1], p[2]).applyMatrix4(this.mesh.matrix); }
 
   // -------------------------------------------------------------- ragdoll
-  /** Starts a ragdoll from the current pose. vel: [x,y,z]; hit: optional {x,y,z,ix,iy,iz}; ground(x,z,y) -> height */
-  ragdoll(vel, hit, ground) {
+  /** Starts a ragdoll from the current pose. vel: [x,y,z]; hit: optional {x,y,z,ix,iy,iz}; ground(x,z,y) -> height; wall(x,z,y) -> free spot {x,z,hit}; roof(x,z,y) -> height */
+  ragdoll(vel, hit, ground, wall, roof) {
     const m = this.mesh.matrix, W = (i, dx = 0, dy = 0, dz = 0) => { qrot(v1, this.Q[i], [dx, dy, dz]); return V1.set(this.P[i][0] + v1[0], this.P[i][1] + v1[1], this.P[i][2] + v1[2]).applyMatrix4(m).toArray(); };
-    const pt = [W(LT), W(RT), W(LUA), W(RUA), W(HEAD, 0, 0.17, 0.01), W(LFA), W(LH, 0, -0.07, 0), W(RFA), W(RH, 0, -0.07, 0), W(LS), W(LF, 0, -0.05, 0.03), W(RS), W(RF, 0, -0.05, 0.03)], r = this.rag = { p: pt, o: null, t: 0, acc: 0, still: 0, ground, C: [], sleep: false }; const h = 1 / 60;
+    const pt = [W(LT), W(RT), W(LUA), W(RUA), W(HEAD, 0, 0.17, 0.01), W(LFA), W(LH, 0, -0.07, 0), W(RFA), W(RH, 0, -0.07, 0), W(LS), W(LF, 0, -0.05, 0.03), W(RS), W(RF, 0, -0.05, 0.03)], r = this.rag = { p: pt, o: null, t: 0, acc: 0, still: 0, ground, wall, roof, at: null, C: [], sleep: false }; const h = 1 / 60;
     r.o = pt.map((p, i) => { const k = 0.7 + ((i * 7919) % 13) / 13 * 0.6; let vx = vel[0] * k, vy = vel[1] * k, vz = vel[2] * k; if (hit) { const d = Math.hypot(p[0] - hit.x, p[1] - hit.y, p[2] - hit.z), q = Math.exp(-d * 3.2); vx += hit.ix * q; vy += hit.iy * q; vz += hit.iz * q; } return [p[0] - vx * h, p[1] - vy * h, p[2] - vz * h]; });
     const D = (a, b) => Math.hypot(pt[a][0] - pt[b][0], pt[a][1] - pt[b][1], pt[a][2] - pt[b][2]), sc = this.scale; for (const [a, b] of [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2], [2, 4], [3, 4]]) r.C.push([a, b, [0, 1].includes(a) && [2, 3].includes(b) ? Math.max(0.42 * sc, Math.min(D(a, b), 0.68 * sc)) : Math.max(0.12, D(a, b)), 0]); for (const [a, b, l] of [[2, 5, ARM_A], [5, 6, ARM_B + 0.05], [3, 7, ARM_A], [7, 8, ARM_B + 0.05], [0, 9, LEG_A], [9, 10, LEG_B + 0.04], [1, 11, LEG_A], [11, 12, LEG_B + 0.04]]) r.C.push([a, b, l * sc, 0]); for (const [a, b, l] of [[0, 10, 0.42], [1, 12, 0.42], [2, 6, 0.24], [3, 8, 0.24], [9, 11, 0.13], [10, 12, 0.12], [4, 0, 0.6], [4, 1, 0.6], [6, 0, 0.2], [8, 1, 0.2], [9, 2, 0.35], [11, 3, 0.35], [5, 4, 0.2], [7, 4, 0.2]]) r.C.push([a, b, l * sc, 1]);
     if (this.gunMesh) { this.dropGun = this.gun; this.setGun(null); }
@@ -275,7 +275,14 @@ export class Human {
     const r = this.rag, h = 1 / 60; r.t += dt; if (!r.sleep) { r.acc = Math.min(r.acc + dt, 0.1); while (r.acc >= h) {
       r.acc -= h; let mv = 0; const wl = r.water; for (let i = 0; i < 13; i++) { const p = r.p[i], o = r.o[i], dm = wl !== undefined && p[1] < wl ? 0.94 : 0.992; for (let k = 0; k < 3; k++) { const v = (p[k] - o[k]) * dm; o[k] = p[k]; p[k] += v; mv += v * v; } p[1] -= wl !== undefined && p[1] < wl - 0.1 ? -0.0006 : 9.8 * h * h * 1.15; }
       for (let it = 0; it < 7; it++) { for (const [a, b, l, min] of r.C) { const p = r.p[a], q = r.p[b], dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], d = Math.hypot(dx, dy, dz) || 1e-5; if (min && d >= l) continue; const f = (d - l) / d * 0.5; p[0] += dx * f; p[1] += dy * f; p[2] += dz * f; q[0] -= dx * f; q[1] -= dy * f; q[2] -= dz * f; } if (it % 3 === 2 || it === 6) for (let i = 0; i < 13; i++) { const p = r.p[i], o = r.o[i], R = i === 4 ? 0.1 : i < 4 ? 0.11 : 0.045, g = r.ground(p[0], p[2], p[1]) + R; if (p[1] < g) { const dp = g - p[1]; p[1] = g; const fr = 0.42; o[0] += (p[0] - o[0]) * fr; o[2] += (p[2] - o[2]) * fr; if (o[1] < p[1] - dp) o[1] = p[1] + (p[1] - o[1]) * 0; } } }
+      if (r.wall) this.ragWalls(r);
       r.still = mv < 0.00006 ? r.still + h : 0; if (r.still > 0.6 || r.t > 9) r.sleep = true; } this.fromRag(); }
+  }
+  /** Walls and ceilings stop the body as a whole. The path is walked in small steps, so nothing is thrown through. */
+  ragWalls(r) {
+    const p = r.p, x = (p[0][0] + p[1][0] + p[2][0] + p[3][0]) / 4, y = (p[0][1] + p[1][1] + p[2][1] + p[3][1]) / 4, z = (p[0][2] + p[1][2] + p[2][2] + p[3][2]) / 4, A = (r.at ||= [x, y, z]); let dx = x - A[0], dz = z - A[2], bang = false; const go = Math.hypot(dx, dz), n = Math.min(16, Math.max(1, Math.ceil(go / 0.13))); dx /= n; dz /= n;
+    for (let k = 0; k < n; k++) { const c = r.wall(A[0] + dx, A[2] + dz, y); A[0] = c.x; A[2] = c.z; if (c.hit) bang = true; } if (bang) { const ex = A[0] - x, ez = A[2] - z, m = Math.hypot(ex, ez), over = m > 1e-6 ? Math.max(0, m - go - 0.01) / m : 0; for (let i = 0; i < 13; i++) { p[i][0] += ex; p[i][2] += ez; r.o[i][0] += ex * over; r.o[i][2] += ez * over; } }
+    const top = r.roof(A[0], A[2], Math.min(A[1], y)) - 0.3, e = top - y; A[1] = y; if (e < 0) { for (let i = 0; i < 13; i++) p[i][1] += e; A[1] = top; }
   }
   fromRag() {
     const p = this.rag.p, Q = this.Q, P = this.P, sc = this.scale, mid = (a, b) => [(p[a][0] + p[b][0]) / 2, (p[a][1] + p[b][1]) / 2, (p[a][2] + p[b][2]) / 2], pel = mid(0, 1), sh = mid(2, 3); this.pos.set(pel[0], pel[1], pel[2]); const L = (v) => [(v[0] - pel[0]) / sc, (v[1] - pel[1]) / sc, (v[2] - pel[2]) / sc], up = nrm([sh[0] - pel[0], sh[1] - pel[1], sh[2] - pel[2]]);

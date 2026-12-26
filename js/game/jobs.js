@@ -48,11 +48,9 @@ export class Jobs {
   }
   // ------------------------------------------------------------ the list
   def(id) { return JOBS.find((j) => j.id === id); }
-  open(j) { return !!j && (this.g.rules.sandbox || this.g.prof.rank >= j.rank); }
   pay(j) { return Math.round(j.pay * (1 + Math.min(40, this.g.prof.rank) * 0.02) / 50) * 50; }
   groups() { const O = [], by = new Map(); for (const j of JOBS) { if (j.broken) continue; if (!by.has(j.group)) { by.set(j.group, []); O.push([j.group, by.get(j.group)]); } by.get(j.group).push(j); } return O; }
   fmtBest(j) { const b = this.g.prof.stats.best[j.id]; return j.waves ? `wave ${b}` : j.score ? `${b} knockouts` : fmtTime(b); }
-  vaultAt(q) { return JOBS.find((j) => j.bank && nearestPoi(j.x, j.z, ['bank']) === q); }
   rumour() { const g = this.g, r = RARE[Math.floor(R() * RARE.length)]; if (this.rare && !this.rare.gone && this.rare.driver !== g.player) g.dropVehicle(this.rare); const q = r.at(), s = g.life.spotFor(VEH[r.id], { x: q.x, z: q.z, y: groundAt(q.x, q.z, 1e9).h }); if (!s) return null; const v = g.addVehicle(r.id, s.x, s.z, s.yaw, { y: s.y, sleep: true, locked: R() < 0.5, owner: g.myId }); v.keep = true; this.rare = v; g.maps.setWay(s.x, s.z); return `“${r.say}” It’s on your map.`; }
 
   // ------------------------------------------------------------ start and stop

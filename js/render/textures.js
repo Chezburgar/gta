@@ -1,6 +1,7 @@
 // Every texture in the game is painted here at load time. No image files.
 import * as THREE from 'three';
 import { RNG, clamp, lerp, noise2, smooth } from '../core/util.js';
+import { insideAtlas } from './inside.js';
 
 const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const rgb = (r, g, b) => `rgb(${r | 0},${g | 0},${b | 0})`;
@@ -116,6 +117,7 @@ function toArrayTexture(layers, S, srgb, aniso) {
 /** name -> metres covered along the road (roads) or per tile (surfaces) */
 export const GROUNDS = {
   street: 16, avenue: 16, highway: 16, road: 16, dirt: 14, asphalt: 9, sidewalk: 6, plaza: 8, grass: 9, parking: 10, concrete: 10, gravel: 7, boardwalk: 5, crosswalk: 4, runway: 60, sand: 9, tiles: 6, track: 16, field: 40, dirtlot: 12,
+  floor: 10, lino: 4, carpet: 5, marble: 6, parquet: 4, dance: 8, // indoors: these stay dry and lit
 };
 export const GID = Object.fromEntries(Object.keys(GROUNDS).map((k, i) => [k, i]));
 
@@ -153,6 +155,12 @@ function groundLayers(S, rng) {
   mk('track', [62, 62, 66], (c) => { wear(c, [150, 256, 362], 60); for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#e8e4dc' : '#d2412f'; c.fillRect(0, i * 128, 26, 128); c.fillRect(486, i * 128, 26, 128); } line(c, 34, 4, W); line(c, 478, 4, W); }, 16, 8);
   mk('field', [92, 138, 58], (c) => { for (let i = 0; i < 8; i++) if (i % 2) { c.fillStyle = 'rgba(255,255,200,.08)'; c.fillRect(0, i * 64, 512, 64); } }, 18, 10);
   mk('dirtlot', [152, 128, 98], (c) => { cracks(c, 14, 0.2); }, 30, 28);
+  mk('floor', [150, 152, 154], (c) => { c.fillStyle = 'rgba(40,40,44,.35)'; c.fillRect(0, 0, 2, 512); c.fillRect(0, 0, 512, 2); for (let k = 0; k < 16; k++) { c.fillStyle = 'rgba(40,36,32,.1)'; c.beginPath(); c.ellipse(rng.range(0, 512), rng.range(0, 512), rng.range(8, 46), rng.range(6, 26), rng.range(0, 3), 0, 7); c.fill(); } }, 7, 9);
+  mk('lino', [226, 226, 218], (c) => { for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) if ((i + j) % 2) { c.fillStyle = 'rgba(74,120,96,.55)'; c.fillRect(i * 64, j * 64, 64, 64); } c.fillStyle = 'rgba(60,60,60,.25)'; for (let i = 0; i < 8; i++) { c.fillRect(i * 64, 0, 1.5, 512); c.fillRect(0, i * 64, 512, 1.5); } }, 6, 4);
+  mk('carpet', [112, 42, 52], (c) => { for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { c.fillStyle = 'rgba(232,176,75,.3)'; c.beginPath(); c.moveTo(i * 64 + 32, j * 64 + 12); c.lineTo(i * 64 + 50, j * 64 + 32); c.lineTo(i * 64 + 32, j * 64 + 52); c.lineTo(i * 64 + 14, j * 64 + 32); c.fill(); } }, 24, 6);
+  mk('marble', [228, 222, 210], (c) => { for (let k = 0; k < 26; k++) { c.strokeStyle = `rgba(120,108,92,${rng.range(0.08, 0.28)})`; c.lineWidth = rng.range(0.8, 3); let x = rng.range(0, 512), y = rng.range(0, 512); c.beginPath(); c.moveTo(x, y); for (let i = 0; i < 7; i++) { x += rng.range(-60, 60); y += rng.range(-60, 60); c.lineTo(x, y); } c.stroke(); } c.fillStyle = 'rgba(90,80,64,.5)'; for (let i = 0; i < 4; i++) { c.fillRect(i * 128, 0, 1.6, 512); c.fillRect(0, i * 128, 512, 1.6); } for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { c.fillStyle = 'rgba(40,58,48,.8)'; c.save(); c.translate(i * 128, j * 128); c.rotate(0.785); c.fillRect(-11, -11, 22, 22); c.restore(); } }, 5, 6);
+  mk('parquet', [170, 122, 76], (c) => { for (let y = 0; y < 16; y++) for (let x = -1; x < 5; x++) { c.fillStyle = `rgba(${rng.chance(0.5) ? '255,220,170' : '60,30,10'},${rng.range(0.03, 0.2)})`; c.fillRect(x * 128 + (y % 2) * 64, y * 32, 127, 31); c.fillStyle = 'rgba(40,22,8,.5)'; c.fillRect(x * 128 + (y % 2) * 64, y * 32, 1.5, 32); } c.fillStyle = 'rgba(40,22,8,.45)'; for (let y = 0; y < 16; y++) c.fillRect(0, y * 32, 512, 1.5); }, 10, 5);
+  mk('dance', [40, 30, 60], (c) => { const P = ['#ff3d81', '#26e0ff', '#ffb02e', '#8dff5a', '#b06bff']; for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { c.fillStyle = P[(i * 3 + j * 5 + (i * j) % 3) % 5]; c.globalAlpha = rng.range(0.35, 1); c.fillRect(i * 64 + 3, j * 64 + 3, 58, 58); } c.globalAlpha = 1; }, 4, 0);
   return out;
 }
 
@@ -276,5 +284,5 @@ export function* buildTextures(quality = 2) {
   const g = groundLayers(gs, rng); yield 'streets';
   TEX.ground = toArrayTexture(g, gs, true, an); yield 'streets';
   TEX.detail = detailTexture(quality > 0 ? 512 : 256, rng); yield 'ground';
-  TEX.noise = noiseTexture(256); TEX.signs = signAtlas(); TEX.particles = particleAtlas(); TEX.pool = poolTexture(); TEX.leaf = leafAtlas(quality > 0 ? 1024 : 512); yield 'signs';
+  TEX.noise = noiseTexture(256); TEX.signs = signAtlas(); TEX.inside = insideAtlas(quality); TEX.particles = particleAtlas(); TEX.pool = poolTexture(); TEX.leaf = leafAtlas(quality > 0 ? 1024 : 512); yield 'signs';
 }

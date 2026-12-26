@@ -13,6 +13,11 @@ const tiles = new Map();                 // chunk index -> Float32Array heights
 const cellAt = (i, j) => { const k = key(i, j); let c = cells.get(k); if (!c) cells.set(k, (c = { b: [], c: [], s: [] })); return c; };
 
 export function makeBox(x, z, ang, a, b, y0, y1, kind) { return { x, z, c: Math.cos(ang), s: Math.sin(ang), a, b, y0, y1, kind, r: Math.hypot(a, b), prop: null, dead: false }; }
+/** A box whose top is smaller than its base: pitched roofs, domes, embankments. */
+export function makeWedge(x, z, ang, a, b, y0, y1, ta, tb, kind) { const o = makeBox(x, z, ang, a, b, y0, y1, kind); o.ta = ta; o.tb = tb; return o; }
+const SZ = [0, 0];
+/** Half sizes of a box at height y. Shared result. */
+export function sizeAt(b, y) { if (b.ta === undefined) { SZ[0] = b.a; SZ[1] = b.b; } else { const t = Math.min(1, Math.max(0, (y - b.y0) / (b.y1 - b.y0))); SZ[0] = b.a + (b.ta - b.a) * t; SZ[1] = b.b + (b.tb - b.b) * t; } return SZ; }
 export function makeCirc(x, z, r, y0, y1, kind) { return { x, z, r, y0, y1, kind, prop: null, dead: false }; }
 export function makeSurf(x0, y0, z0, x1, y1, z1, hw, kind) { const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1; return { x0, y0, z0, y1, dx: dx / l, dz: dz / l, l, hw, kind }; }
 
@@ -71,24 +76,34 @@ export function gridGround(x, z) {
 
 const hit = { h: 0, kind: 'land', box: null, dhx: 0, dhz: 0 };
 /** Highest walkable surface at or below y + step. */
+// Asked "from the sky" (y left at 1e9) it looks past canopies and the like, so what gets put somewhere stands under them; anything with a real height lands on top.
 export function groundAt(x, z, y = 1e9, step = 0.7) {
+  const sky = y > 1e8;
   const g = gridGround(x, z);
   hit.box = null; hit.surf = null;
   if (g) { hit.h = g.h; hit.kind = g.walk ? 'walk' : 'road'; } else { hit.h = tileHeight(x, z); hit.kind = 'land'; }
   const c = cells.get(key(ci(x), ci(z)));
   if (c) {
     for (const s of c.s) {
-      const px = x - s.x0, pz = z - s.z0, t = px * s.dx + pz * s.dz; if (t < -0.6 || t > s.l + 0.6) continue;
+      const px = x - s.x0, pz = z - s.z0, t = px * s.dx + pz * s.dz; if (t < -0.6 || t > s.l + 0.6 || (sky && s.over)) continue;
       const q = pz * s.dx - px * s.dz; if (q > s.hw || q < -s.hw) continue;
       const h = s.y0 + (s.y1 - s.y0) * Math.min(1, Math.max(0, t / s.l)); if (h <= y + step && h > hit.h) { hit.h = h; hit.kind = s.kind; hit.surf = s; }
     }
     for (const b of c.b) {
-      if (b.dead || b.y1 > y + step || b.y1 <= hit.h) continue; const dx = x - b.x, dz = z - b.z;
-      if (Math.abs(dx * b.c + dz * b.s) <= b.a && Math.abs(-dx * b.s + dz * b.c) <= b.b) { hit.h = b.y1; hit.kind = 'roof'; hit.box = b; hit.surf = null; }
+      if (b.dead || (sky && b.over) || (b.ta === undefined ? b.y1 : b.y0) > y + step || b.y1 <= hit.h) continue; const dx = x - b.x, dz = z - b.z, u = Math.abs(dx * b.c + dz * b.s), v = Math.abs(-dx * b.s + dz * b.c); if (u > b.a || v > b.b) continue;
+      let h = b.y1; if (b.ta !== undefined) { h = b.y0 + (b.y1 - b.y0) * Math.min(1, b.a > b.ta ? (b.a - u) / (b.a - b.ta) : 1, b.b > b.tb ? (b.b - v) / (b.b - b.tb) : 1); if (h > y + step || h <= hit.h) continue; }
+      hit.h = h; hit.kind = b.floor || 'roof'; hit.box = b; hit.surf = null;
     }
     for (const q of c.c) { if (q.dead || q.r < 0.7 || q.y1 > y + step || q.y1 <= hit.h) continue; const dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz <= q.r * q.r) { hit.h = q.y1; hit.kind = 'roof'; hit.box = q; hit.surf = null; } }
   }
   return hit;
+}
+/** Underside of the lowest roof, floor or bridge above height y; Infinity in the open. */
+export function ceilAt(x, z, y) {
+  let m = Infinity; const c = cells.get(key(ci(x), ci(z))); if (!c) return m;
+  for (const b of c.b) { if (!b.slab || b.dead || b.y0 < y || b.y0 >= m) continue; const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c + dz * b.s) <= b.a && Math.abs(-dx * b.s + dz * b.c) <= b.b) m = b.y0; }
+  for (const s of c.s) { if (!s.deck) continue; const px = x - s.x0, pz = z - s.z0, t = px * s.dx + pz * s.dz; if (t < 0 || t > s.l || Math.abs(pz * s.dx - px * s.dz) > s.hw) continue; const h = s.y0 + (s.y1 - s.y0) * t / s.l - (s.th ?? 0.3); if (h >= y && h < m) m = h; }
+  return m;
 }
 /** Ground kind as a tyre or a foot would feel it: road, walk, grass, sand, dirt, rock, roof, water */
 export function surfaceKind(x, z, kind) {
@@ -116,10 +131,10 @@ export function pushCircle(x, z, r, y0, y1, step = 0.45) {
   for (let it = 0; it < 3; it++) {
     let moved = false;
     near(x, z, r + 0.1, (b) => {
-      if (b.y1 <= y0 + step || b.y0 >= y1) return;
-      const dx = x - b.x, dz = z - b.z, u = dx * b.c + dz * b.s, v = -dx * b.s + dz * b.c, cu = Math.max(-b.a, Math.min(b.a, u)), cv = Math.max(-b.b, Math.min(b.b, v));
+      if (b.y1 <= y0 + step || b.y0 >= y1 || (b.slab && b.y0 > y0 + (y1 - y0) * 0.55)) return;
+      const [A, B] = sizeAt(b, y0 + step), dx = x - b.x, dz = z - b.z, u = dx * b.c + dz * b.s, v = -dx * b.s + dz * b.c, cu = Math.max(-A, Math.min(A, u)), cv = Math.max(-B, Math.min(B, v));
       let nu = u - cu, nv = v - cv, d2 = nu * nu + nv * nv; if (d2 >= r * r) return; let pen;
-      if (d2 > 1e-9) { const d = Math.sqrt(d2); nu /= d; nv /= d; pen = r - d; } else { const pu = b.a - Math.abs(u), pv = b.b - Math.abs(v); if (pu < pv) { nu = u < 0 ? -1 : 1; nv = 0; pen = pu + r; } else { nu = 0; nv = v < 0 ? -1 : 1; pen = pv + r; } }
+      if (d2 > 1e-9) { const d = Math.sqrt(d2); nu /= d; nv /= d; pen = r - d; } else { const pu = A - Math.abs(u), pv = B - Math.abs(v); if (pu < pv) { nu = u < 0 ? -1 : 1; nv = 0; pen = pu + r; } else { nu = 0; nv = v < 0 ? -1 : 1; pen = pv + r; } }
       x += (nu * b.c - nv * b.s) * pen; z += (nu * b.s + nv * b.c) * pen; push.hit = b; moved = true;
     }, (q) => {
       if (q.y1 <= y0 + step || q.y0 >= y1) return;
@@ -128,6 +143,18 @@ export function pushCircle(x, z, r, y0, y1, step = 0.45) {
     if (!moved) break;
   }
   push.x = x; push.z = z; return push;
+}
+
+const WN = [0, 1, 0];
+/** Ray against a wedge in its own frame. Returns the entry distance or -1, normal in WN. */
+function wedgeRay(b, u, y, v, du, dy, dv, best) {
+  const h = b.y1 - b.y0, ku = (b.a - b.ta) / h, kv = (b.b - b.tb) / h; let t0 = 0, t1 = best, on = false;
+  for (let i = 0; i < 6; i++) {
+    const nu = i === 0 ? 1 : i === 1 ? -1 : 0, nv = i === 2 ? 1 : i === 3 ? -1 : 0, nY = i < 2 ? ku : i < 4 ? kv : i === 4 ? 1 : -1, D = i < 2 ? b.a + ku * b.y0 : i < 4 ? b.b + kv * b.y0 : i === 4 ? b.y1 : -b.y0;
+    const den = nu * du + nY * dy + nv * dv, dist = D - (nu * u + nY * y + nv * v); if (Math.abs(den) < 1e-9) { if (dist < 0) return -1; continue; }
+    const t = dist / den; if (den < 0) { if (t > t0) { t0 = t; on = true; const l = Math.hypot(nu, nY, nv); WN[0] = nu / l; WN[1] = nY / l; WN[2] = nv / l; } } else if (t < t1) t1 = t; if (t0 > t1) return -1;
+  }
+  return on && t0 < best ? t0 : -1;
 }
 
 export const ray = { t: 0, x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, kind: '', col: null };
@@ -142,7 +169,8 @@ export function raycast(ox, oy, oz, dx, dy, dz, max, skipSmall = false) {
     const c = cells.get(key(i, j));
     if (c) {
       for (const b of c.b) {
-        if (b.dead) continue; const px = ox - b.x, pz = oz - b.z, lu = px * b.c + pz * b.s, lv = -px * b.s + pz * b.c, du = dx * b.c + dz * b.s, dv = -dx * b.s + dz * b.c;
+        if (b.dead || (skipSmall && b.kind === 'glass')) continue; const px = ox - b.x, pz = oz - b.z, lu = px * b.c + pz * b.s, lv = -px * b.s + pz * b.c, du = dx * b.c + dz * b.s, dv = -dx * b.s + dz * b.c;
+        if (b.ta !== undefined) { const t = wedgeRay(b, lu, oy, lv, du, dy, dv, best); if (t < 0) continue; best = t; col = b; kind = b.kind || 'wall'; nx = WN[0] * b.c - WN[2] * b.s; ny = WN[1]; nz = WN[0] * b.s + WN[2] * b.c; continue; }
         let t0 = 0, t1 = best, ax = 0, sg = 0;
         if (Math.abs(du) < 1e-9) { if (Math.abs(lu) > b.a) continue; } else { let a = (-b.a - lu) / du, e = (b.a - lu) / du, s = -1; if (a > e) { const q = a; a = e; e = q; s = 1; } if (a > t0) { t0 = a; ax = 1; sg = s; } if (e < t1) t1 = e; if (t0 > t1) continue; }
         if (Math.abs(dv) < 1e-9) { if (Math.abs(lv) > b.b) continue; } else { let a = (-b.b - lv) / dv, e = (b.b - lv) / dv, s = -1; if (a > e) { const q = a; a = e; e = q; s = 1; } if (a > t0) { t0 = a; ax = 2; sg = s; } if (e < t1) t1 = e; if (t0 > t1) continue; }

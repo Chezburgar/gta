@@ -123,6 +123,26 @@ export class SolidBuf {
   geometry() { return geo(this, [['color', this.t, 3]]); }
 }
 
+/** Everything indoors: colours times a picture atlas, lit by the room's own lamps. g: how much lamp light a surface shows. */
+export class RoomBuf extends SolidBuf {
+  constructor() { super(); this.u = []; this.gl = []; this.g = 0.62; }
+  pad() { while (this.gl.length < this.v) { this.gl.push(this.g); this.u.push(0.984, 0.985); } }
+  quadP(P, col) { this.pad(); super.quadP(P, col); this.pad(); }
+  /** Runs f with another lamp level. */
+  lit(g, f) { this.pad(); const o = this.g; this.g = g; f(this); this.pad(); this.g = o; }
+  /** Quad with a picture: four local corners from bottom left as seen from the front. */
+  texq(F, q, uv, col = WHITE, g = this.g) { this.pad(); const n = this.gl.length, o = this.g; this.g = g; this.quad(F, q, col); this.g = o; const U = [uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]]; for (let i = 0; i < 8; i++) this.u[n * 2 + i] = U[i]; }
+  /** Upright picture facing the frame's +z. */
+  tex(F, cx, cy, z, w, h, uv, col, g) { this.texq(F, [cx - w / 2, cy - h / 2, z, cx + w / 2, cy - h / 2, z, cx + w / 2, cy + h / 2, z, cx - w / 2, cy + h / 2, z], uv, col, g); }
+  /** Wall from (ax,az) to (bx,bz), left to right as seen from inside, a little darker towards the floor. */
+  wall(F, ax, az, bx, bz, y0, y1, col) { const c0 = this.t.length; this.quad(F, [ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y1, az], col); if (y0 < 0.6) for (let i = 0; i < 6; i++) this.t[c0 + i] *= 0.7; }
+  /** Glowing panel facing down, and a lit window facing +z. */
+  lamp(F, cx, cz, a, b, y, col = LAMP) { this.lit(3.2, () => this.quad(F, [cx - a, y, cz + b, cx - a, y, cz - b, cx + a, y, cz - b, cx + a, y, cz + b], col)); }
+  lamp2(F, cx, z, w, h, y0, y1 = y0 + h, col = LAMP) { this.lit(1.7, () => this.quad(F, [cx - w / 2, y0, z, cx + w / 2, y0, z, cx + w / 2, y1, z, cx - w / 2, y1, z], col)); }
+  geometry() { this.pad(); return geo(this, [['color', this.t, 3], ['aG', this.gl, 1]]); }
+}
+const LAMP = [1, 0.93, 0.8];
+
 /** Atlas-textured quads for shop signs and billboards. */
 export class SignBuf {
   constructor() { this.p = []; this.n = []; this.u = []; this.ix = []; this.v = 0; }
