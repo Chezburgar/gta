@@ -78,6 +78,7 @@ The full list is under Controls on the title screen.
 - Your progress is saved in your browser, on that device.
 - Players are connected to each other directly and every computer runs its own surroundings. That keeps hosting cheap, but it also means a determined cheater can cheat. For fair fights, use a private room.
 - Automated tests have run with up to five players at once. Sixteen is the limit in the code, not something that has been tried.
+- The relay was tested with a local TURN server, not with Metered, because that needs your password. The route for plain web hosting was tested with a local stand-in for PeerJS, not the public service.
 - The game lowers its own resolution when it runs slowly. Graphics quality is under Settings.
 
 ## Changing the game
@@ -93,6 +94,7 @@ There is no build step: edit a file, reload the page.
 | Shops and their screens | `public/js/ui/shops.js` |
 | Radio stations | `public/js/audio/radio.js` |
 | Network | `public/js/net/`, `server/server.js` |
+| A copy without multiplayer | add `data-online="off"` to the `<html>` tag in `public/index.html` |
 
 If you change the shape of the island, paint the two map images again. This needs Playwright with Chromium:
 
