@@ -9,7 +9,8 @@ import { buildRoads, edges, edgesInBox, edgePoint } from '../world/roads.js';
 import { SPAWN } from '../world/layout.js';
 import { districtAt } from '../world/terrain.js';
 import { World } from '../world/world.js';
-import { groundAt, near, tileLoaded } from '../world/collide.js';
+import { groundAt, near, tileLoaded, waterLevel } from '../world/collide.js';
+import { VEH } from '../data/vehicles.js';
 import { Sky, DAY } from '../render/sky.js';
 import { Post } from '../render/post.js';
 import { FX } from '../render/fx.js';
@@ -51,7 +52,7 @@ export class Game extends Bus {
   newId() { return this.myId + '-' + (this.nid++).toString(36); }
   now() { return Date.now() / 1000 + this.clockOff; }
   // -------------------------------------------------------------- entities
-  addVehicle(id, x, z, yaw, o = {}) { const y = o.y ?? groundAt(x, z, 1e9).h; const v = new Vehicle(this, id, { ...o, x, y, z, yaw }); this.vehicles.set(v.uid, v); return v; }
+  addVehicle(id, x, z, yaw, o = {}) { const y = o.y ?? Math.max(groundAt(x, z, 1e9).h, VEH[id]?.kind === 'boat' ? waterLevel(x, z) ?? -99 : -99); const v = new Vehicle(this, id, { ...o, x, y, z, yaw }); this.vehicles.set(v.uid, v); return v; }
   dropVehicle(v) { if (v.gone) return; for (const a of [...v.seats]) if (a) a.leave(true); this.vehicles.delete(v.uid); this.emit('dropVehicle', v); v.dispose(); }
   addActor(a) { this.actors.set(a.uid, a); return a; }
   addPed(kind, x, z, o = {}) { const a = new Actor(this, o.look || lookOf(kind, o.seed ?? (Math.random() * 1e6) | 0), { ...o, x, z, y: o.y ?? groundAt(x, z, 1e9).h }); a.sort = kind; this.actors.set(a.uid, a); return a; }
@@ -109,7 +110,7 @@ export class Game extends Bus {
     this.frame++; const T = this.now(); this.time = T; G.uTime.value = T % 3600; G.uClock.value = T % 2800; const p = this.player, inp = this.input, t0 = performance.now(); inp.driving = !!p?.veh; inp.frame(dt); this.emit('pre', dt); if (p) p.control(dt); for (const s of this.systems) s.update(dt); this.physics(dt); for (const a of this.actors.values()) if (a.mode !== 'remote') a.step(dt); updateCombat(this, dt); this.emit('post', dt); this.stats.sim = performance.now() - t0;
   }
   draw(dt) {
-    const p = this.player, t = this.time, fx = this.fx, cam = this.cam, W = this.world; if (this.studio?.on) { this.studio.render(dt); return; } fx.begin(); const look = this.input.look(); if (p) this.rig.update(dt, p, look, { back: !!p.veh && this.input.held('roll') }); else this.rig.path?.(dt, this.rig); A.copy(cam.position); if (this.camPos.lengthSq()) this.camVel.lerp(A.clone().sub(this.camPos).divideScalar(Math.max(dt, 1e-3)).clampLength(0, 90), Math.min(1, dt * 8)); this.camPos.copy(cam.position); W.stream(this.camPos.x, this.camPos.z, this.q > 1 ? 4 : 5); this.park(dt); const focus = p ? (p.veh ? p.veh.p : p.p) : A.copy(this.camPos).addScaledVector(this.rig.dir, 60); const alt = Math.max(0, this.camPos.y - 40); this.sky.update(t, dt, focus, cam.position, alt); this.night = this.sky.night; this.wet = this.sky.wet; const yaw = Math.atan2(this.rig.dir.x, this.rig.dir.z), hf = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect); W.update(this.camPos, yaw, hf, dt, G.uTime.value);
+    const p = this.player, t = this.time, fx = this.fx, cam = this.cam, W = this.world; if (this.studio?.on) { this.studio.render(dt); return; } fx.begin(); const look = this.input.look(); if (p) this.rig.update(dt, p, look, { back: !!p.veh && this.input.held('roll') }); else this.rig.path?.(dt, this.rig); A.copy(cam.position); if (this.camPos.lengthSq()) this.camVel.lerp(A.clone().sub(this.camPos).divideScalar(Math.max(dt, 1e-3)).clampLength(0, 90), Math.min(1, dt * 8)); this.camPos.copy(cam.position); W.stream(this.camPos.x, this.camPos.z, this.q > 1 ? 4 : 5); this.park(dt); const focus = p ? (p.veh ? p.veh.p : p.p) : A.copy(this.camPos).addScaledVector(this.rig.dir, 60); const alt = Math.max(0, this.camPos.y - 40); this.sky.sea = p ? this.rig.sea : 0; this.sky.update(t, dt, focus, cam.position, alt); this.night = this.sky.night; this.wet = this.sky.wet; const yaw = Math.atan2(this.rig.dir.x, this.rig.dir.z), hf = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect); W.update(this.camPos, yaw, hf, dt, G.uTime.value);
     this.wheels.begin(); for (const v of this.vehicles.values()) v.sync(dt); this.wheels.end(); for (const a of this.actors.values()) a.sync(dt); const mv = p?.veh; fx.headlights(mv && p.seat === 0 ? mv : null, mv?.lit ? this.night * 0.8 + 0.2 : 0); this.emit('fx', dt); fx.update(dt, cam); const u = this.post.u; u.time.value = t % 100; const sp = mv ? clamp((mv.speed - 26) / 60, 0, 1) : 0; u.speed.value = damp(u.speed.value, this.q > 0 ? sp * 0.9 + (mv?.ctl.boost ? 0.5 : 0) : 0, 4, dt); u.hurt.value = damp(u.hurt.value, p ? (p.dead ? 0.5 : clamp(1 - p.hp / (p.maxHp * 0.42), 0, 1) * 0.55 + Math.max(0, 0.35 - (t - (p.hurtT || -9))) * 1.4) : 0, 8, dt); u.grey.value = damp(u.grey.value, p?.dead ? 0.85 : 0, 3, dt); u.expo.value = damp(u.expo.value, 1 + this.night * 0.22, 2, dt); this.r.info.reset(); this.post.render(this.scene, cam);
   }
   /** Runs the loop; dt is capped so a stall never explodes the physics. */

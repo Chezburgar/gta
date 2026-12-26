@@ -10,14 +10,14 @@ const C = (h) => new THREE.Color(h);
 const K = [
   [0, '#070b1c', '#141c33', '#7d9be0', 0.42, '#3a4a78', '#1a1c28', 0.62, 1, '#121a2e'],
   [4.8, '#0b1230', '#2a2646', '#7d9be0', 0.36, '#3d4a78', '#1c1c28', 0.62, 1, '#1a1c36'],
-  [5.9, '#33467f', '#e88a63', '#ff8f52', 0.9, '#7f7fae', '#3f342f', 0.85, 0.62, '#a8707c'],
+  [5.9, '#33467f', '#e88a63', '#ff8f52', 0.9, '#8f8fbe', '#5a4a44', 1.1, 0.62, '#a8707c'],
   [7.1, '#3b78bf', '#f7cb9b', '#ffc48a', 2.7, '#a7bfe0', '#6b5a48', 1.0, 0.08, '#e3c3a6'],
   [9.5, '#2468bd', '#b4d8ec', '#fff0d8', 3.7, '#b7d2f0', '#7d705a', 1.1, 0, '#b7d3e2'],
   [14, '#1f62b8', '#b2d6ea', '#fff4e2', 3.9, '#b7d2f0', '#80735c', 1.12, 0, '#b5d2e2'],
   [17.4, '#2f6db4', '#f2d3a0', '#ffd79a', 3.3, '#b4c6e2', '#7f6b52', 1.05, 0, '#dfc7a4'],
-  [19.1, '#45508f', '#ff9450', '#ff8640', 2.2, '#a48fb4', '#5d4438', 0.95, 0.22, '#dd8d68'],
-  [20.1, '#2a285f', '#d9577c', '#ff5f6a', 0.7, '#6d5f98', '#33283a', 0.8, 0.72, '#8d4a70'],
-  [21.2, '#0f1436', '#38305c', '#7d9be0', 0.36, '#41487c', '#1e1c2a', 0.66, 0.98, '#262546'],
+  [19.1, '#45508f', '#ff9450', '#ff8640', 2.4, '#bba6c6', '#7d6050', 1.42, 0.22, '#dd8d68'],
+  [20.1, '#2a285f', '#d9577c', '#ff5f6a', 0.8, '#8676b0', '#4a3b50', 1.22, 0.72, '#8d4a70'],
+  [21.2, '#0f1436', '#38305c', '#7d9be0', 0.38, '#4a5288', '#24222f', 0.78, 0.98, '#262546'],
   [24, '#070b1c', '#141c33', '#7d9be0', 0.42, '#3a4a78', '#1a1c28', 0.62, 1, '#121a2e'],
 ].map((k) => ({ h: k[0], z: C(k[1]), o: C(k[2]), s: C(k[3]), p: k[4], a: C(k[5]), g: C(k[6]), i: k[7], n: k[8], f: C(k[9]) }));
 
@@ -49,6 +49,7 @@ export class Sky {
     if (this.rain > 0.6) { this.nextBolt -= dt; if (this.nextBolt < 0) { this.flash = 1; this.nextBolt = 9 + Math.random() * 26; this.onThunder?.(0.5 + Math.random() * 2.5); } } this.flash = Math.max(0, this.flash - dt * 3.2); const fl = this.flash * (0.6 + 0.4 * Math.sin(this.flash * 40)); this.hemi.intensity += fl * 2.2; G.uFlash.value = fl * 0.7;
     G.uNight.value = Math.max(this.night, gr * 0.25); G.uWet.value = this.wet; G.uCloud.value = w.cloud; G.uZenith.value.copy(c.z); G.uHorizon.value.copy(c.o); G.uSunCol.value.copy(c.s).multiplyScalar(day ? clamp(pw / 3, 0, 1.2) : 0.12);
     this.fog.color.copy(c.f).lerp(c.o, 0.35); this.fog.density = lerp(0.000155, 0.00042, smooth(0.6, 1, w.cloud)) * lerp(1, 1.25, this.night) * lerp(1, 0.75, smooth(100, 700, alt)); this.dome.position.copy(camPos); this.dome.updateMatrix(); this.dome.matrixWorld.copy(this.dome.matrix);
+    const sea = this.sea; this.dome.visible = !sea; if (sea) { const l = clamp(c.z.r * 0.4 + c.z.g + c.z.b * 0.5, 0.06, 1); this.fog.color.setRGB(0.012 * l, 0.2 * l, 0.25 * l).multiplyScalar(lerp(1.25, 0.45, smooth(1, 12, sea))); this.fog.density = 0.05; } this.r.setClearColor(this.fog.color, 1);
     // shadow box follows the player in whole texels to stop shimmering
     const L = this.sun, R = this.R, px = (2 * R) / L.shadow.mapSize.x; L.target.position.set(0, 0, 0); L.position.copy(d).multiplyScalar(300); L.updateMatrixWorld(); L.target.updateMatrixWorld(); VM.lookAt(L.position, L.target.position, UP); IV.copy(VM).invert(); const f = TV2.copy(focus).applyMatrix4(IV); f.x = Math.round(f.x / px) * px; f.y = Math.round(f.y / px) * px; f.applyMatrix4(VM); L.target.position.copy(f); L.position.copy(f).addScaledVector(d, 300); L.updateMatrixWorld(); L.target.updateMatrixWorld();
     G.uFocus.value.copy(focus);

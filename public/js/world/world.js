@@ -64,7 +64,7 @@ export class World {
     for (const t of tileDefs) { cell = maskCell(t); for (const f of t.feats) buildFeature(C, f); if (t.pier) buildPier(C); } flush(); yield 'raising towers';
   }
   farSea() {
-    this.seaNear = buildWaterMaterial(false); this.seaFar = buildWaterMaterial(true); const S = 26000, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-S, 0, -S, -S, 0, S, S, 0, S, S, 0, -S], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const m = new THREE.Mesh(g, this.seaFar); m.frustumCulled = false; m.matrixAutoUpdate = false; this.scene.add(m);
+    this.seaNear = buildWaterMaterial(false); this.seaFar = buildWaterMaterial(true); const g = new THREE.BufferGeometry(), P = [0, 0, 0], I = [], N = 48, D = [40, 100, 220, 450, 900, 1800, 3600, 7200, 14000, 27000]; D.forEach((r, k) => { for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, c = 1 + k * N, n = (i + 1) % N; P.push(Math.cos(a) * r, 0, Math.sin(a) * r); if (k) I.push(c + i - N, c + n - N, c + i, c + i, c + n - N, c + n); else I.push(0, c + n, c + i); } }); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const m = (this.ocean = new THREE.Mesh(g, this.seaFar)); m.frustumCulled = false; m.matrixAutoUpdate = false; this.scene.add(m); // rings around the camera: one huge sheet loses precision up close
     for (const l of LAKES) { const c = new THREE.CircleGeometry(l.r * 1.22, 40); c.rotateX(-Math.PI / 2); c.translate(l.x, l.level, l.z); const k = new THREE.Mesh(c, this.seaFar); k.matrixAutoUpdate = false; this.scene.add(k); }
   }
 
@@ -122,7 +122,7 @@ export class World {
     const l = this.last, x = cam.x, z = cam.z; l.t += dt; const turned = Math.abs(Math.atan2(Math.sin(yaw - l.yaw), Math.cos(yaw - l.yaw)));
     if (this.dirty || turned > 0.16 || Math.hypot(x - l.x, z - l.z) > 7 || l.t > 2) { this.dirty = false; l.x = x; l.z = z; l.yaw = yaw; l.t = 0; this.gather(x, z, yaw, fov / 2 + 0.3); }
     for (const o of this.fx.children) { const u = o.userData; if (u.spin) { if (u.spin[0] === 2) o.rotation.z = time * u.spin[1]; else o.rotation.y = time * u.spin[1]; } else if (u.wheel) { const w = u.wheel, a = time * 0.09; w.w.rotation.z = w.n.rotation.z = a; for (const c of w.cab) { const q = c.userData.a + a; c.position.set(Math.cos(q) * w.r, Math.sin(q) * w.r - 1.2, 0); } } }
-    this.beam.uniforms.k.value = G.uNight.value; const f = this.scene.fog; for (const m of [this.seaNear, this.seaFar]) { m.uniforms.fogColor.value.copy(f.color); m.uniforms.fogDensity.value = f.density; }
+    const oc = this.ocean; oc.position.set(Math.round(cam.x / 32) * 32, 0, Math.round(cam.z / 32) * 32); oc.updateMatrix(); oc.matrixWorld.copy(oc.matrix); this.beam.uniforms.k.value = G.uNight.value; const f = this.scene.fog; for (const m of [this.seaNear, this.seaFar]) { m.uniforms.fogColor.value.copy(f.color); m.uniforms.fogDensity.value = f.density; }
   }
 }
 const V = new THREE.Vector3(), O = new Frame(0, 0, 0, 0);

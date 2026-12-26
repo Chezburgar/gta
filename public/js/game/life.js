@@ -13,7 +13,7 @@ import { rankOf, rankName, RANKS } from './profile.js';
 
 const V3 = THREE.Vector3, A = new V3(), R = Math.random, box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 /** Fixed places where aircraft are kept for you. */
-export const HANGARS = [{ x: 3500, z: 3985, yaw: Math.PI / 2, label: 'Halcyon International' }];
+export const HANGARS = [{ x: 3700, z: 4190, yaw: Math.PI / 2, label: 'Halcyon International' }];
 export const storeKey = (p) => 's' + p.id;
 export class Life {
   constructor(g) {

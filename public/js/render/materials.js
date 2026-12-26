@@ -2,6 +2,7 @@
 // day/night cycle and weather are changed in exactly one place.
 import * as THREE from 'three';
 import { TEX, FACADES } from './textures.js';
+import { WAKE, WAKE_C, WAKE_SIZE } from './wake.js';
 
 export const G = {
   uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uClock: { value: 0 },
@@ -292,7 +293,7 @@ export function buildSkyMaterial(simple = false) {
 
 export function buildWaterMaterial(far = false) {
   const m = new THREE.ShaderMaterial({
-    transparent: !far, depthWrite: far, uniforms: { ...skyUniforms(), uMask: G.uMask, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 }, uWet: G.uWet }, side: THREE.DoubleSide,
+    transparent: !far, depthWrite: far, uniforms: { ...skyUniforms(), uMask: G.uMask, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 }, uWet: G.uWet, ...(far ? {} : { uWake: WAKE, uWakeC: WAKE_C }) }, side: THREE.DoubleSide,
     vertexShader: /* glsl */`
       ${far ? '' : 'attribute float aD; varying float vDp;'} varying vec3 vW; uniform float uTime;
       void main() {
@@ -301,12 +302,17 @@ export function buildWaterMaterial(far = false) {
         vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: SKY_GLSL + /* glsl */`
-      ${far ? 'uniform sampler2D uMask;' : 'varying float vDp;'} varying vec3 vW; uniform vec3 fogColor; uniform float fogDensity; uniform float uWet;
+      ${far ? 'uniform sampler2D uMask;' : 'varying float vDp; uniform sampler2D uWake; uniform vec2 uWakeC;'} varying vec3 vW; uniform vec3 fogColor; uniform float fogDensity; uniform float uWet;
       void main() {
         ${far ? 'vec2 mu = ( vW.xz + 6144.0 ) / 12288.0; if ( mu.x > 0.0 && mu.y > 0.0 && mu.x < 1.0 && mu.y < 1.0 && texture2D( uMask, mu * 0.75 ).r > 0.5 ) discard; float dp = 30.0;' : 'float dp = vDp; if ( dp < -0.35 ) discard;'}
         vec3 V = vW - cameraPosition; float dist = length( V ); V /= dist;
         vec2 p = vW.xz; float t = uTime;
         vec2 n = ( texture2D( uNoise, p * 0.022 + vec2( t * 0.011, t * 0.007 ) ).gb - 0.5 ) * 0.62 + ( texture2D( uNoise, p * 0.081 + vec2( - t * 0.021, t * 0.017 ) ).gb - 0.5 ) * 0.42 + ( texture2D( uNoise, p * 0.31 + vec2( t * 0.05, - t * 0.04 ) ).gb - 0.5 ) * ( 0.26 + uWet * 0.5 );
+        ${far ? '' : /* glsl */`if ( cameraPosition.y < vW.y ) { // seen from below: a bright window straight up, the reef colour around it
+          float up = V.y + ( n.x + n.y ) * 0.35, win = smoothstep( 0.52, 0.8, up ), dy = clamp( dot( uZenith, vec3( 0.5 ) ) + 0.06, 0.05, 1.0 );
+          vec3 u = mix( fogColor * 1.25, skyBase( vec3( V.x * 0.6, max( V.y, 0.25 ), V.z * 0.6 ) ) * 0.9 + vec3( 0.05, 0.16, 0.16 ) * dy, win ); u += vec3( 0.5, 0.7, 0.65 ) * dy * smoothstep( 0.1, 0.36, n.x - n.y ) * 0.35;
+          float uf = 1.0 - exp( - pow( dist * fogDensity, 1.3 ) ); gl_FragColor = vec4( mix( u, fogColor, clamp( uf, 0.0, 1.0 ) ), 0.96 ); return;
+        }`}
         float flat_ = 1.0 / ( 1.0 + dist * 0.0032 );
         vec3 N = normalize( vec3( n.x * 0.62 * flat_, 1.0, n.y * 0.62 * flat_ ) );
         vec3 R = reflect( V, N ); R.y = abs( R.y );
@@ -319,7 +325,7 @@ export function buildWaterMaterial(far = false) {
         vec3 c = mix( body, sky, fr * 0.92 );
         float sp = pow( max( dot( normalize( R ), uSunDir ), 0.0 ), 420.0 ); c += uSunCol * sp * 5.0;
         float foam = 0.0;
-        ${far ? '' : /* glsl */`{ float w = sin( dp * 5.2 - t * 1.15 + texture2D( uNoise, p * 0.04 ).r * 9.0 ) * 0.5 + 0.5; float fz = smoothstep( 1.15, 0.0, dp ); foam = fz * smoothstep( 0.55, 0.86, w * 0.55 + texture2D( uNoise, p * 0.17 + t * 0.012 ).a * 0.7 ); foam = max( foam, smoothstep( 0.2, 0.0, dp ) * 0.75 ); }
+        ${far ? '' : /* glsl */`{ float w = sin( dp * 5.2 - t * 1.15 + texture2D( uNoise, p * 0.04 ).r * 9.0 ) * 0.5 + 0.5; float fz = smoothstep( 1.15, 0.0, dp ); foam = fz * smoothstep( 0.55, 0.86, w * 0.55 + texture2D( uNoise, p * 0.17 + t * 0.012 ).a * 0.7 ); foam = max( foam, smoothstep( 0.2, 0.0, dp ) * 0.75 ); vec2 wd = abs( p - uWakeC ); float we = smoothstep( ${(WAKE_SIZE * 0.5).toFixed(1)}, ${(WAKE_SIZE * 0.4).toFixed(1)}, max( wd.x, wd.y ) ); if ( we > 0.0 ) { float wk = texture2D( uWake, p / ${WAKE_SIZE.toFixed(1)} ).r * we, ns = texture2D( uNoise, p * 0.23 + t * 0.01 ).a * 0.6 + texture2D( uNoise, p * 0.71 - t * 0.02 ).b * 0.4; foam = max( foam, smoothstep( 0.34, 0.86, wk * 0.95 + ( ns - 0.5 ) * 0.9 * smoothstep( 0.0, 0.25, wk ) ) * min( 1.0, wk * 2.2 ) ); } }
         c = mix( c, vec3( 0.92, 0.96, 0.95 ) * ( day * 1.25 + 0.03 ), foam * 0.85 );`}
         float ff = 1.0 - exp( - pow( dist * fogDensity * ( 0.28 + 0.72 * exp( - max( cameraPosition.y, 0.0 ) * 0.002 ) ), 1.45 ) );
         float sun = max( dot( V, uSunDir ), 0.0 );
