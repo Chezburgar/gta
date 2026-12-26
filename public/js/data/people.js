@@ -43,3 +43,7 @@ export const WARDROBE = {
 };
 export const WARDCOLS = ['#f1f1ee', '#c9c2b2', '#8d99ae', '#495057', '#22262e', '#141318', '#a4161a', '#e63946', '#ff2e63', '#ff99c8', '#ff6b35', '#f4a261', '#ffb52e', '#ffd23f', '#d5e03a', '#8ac926', '#2a6b46', '#0d8a93', '#2ec4b6', '#7fd1c7', '#4cc9f0', '#2b59c3', '#16345c', '#7b2d8b', '#5b2a86', '#7f5539', '#b9a27a', '#ede0d4'];
 export const START_LOOK = { body: 'm', h: 1, hair: 'side', beard: 'short', glasses: null, hat: null, top: 'shirt', pat: 1, bot: 'chinos', shoe: 'sneakers', seed: 0.37, cols: { skin: '#c08050', hair: '#2c1a11', top: '#0d6e75', acc: '#ff6b35', inner: '#0a4a3f', bot: '#d5c7a3', shoe: '#f1f1ee' } };
+/** A first character for a new player, so that not everyone looks alike. */
+export function firstLook() {
+  const r = new RNG((Math.random() * 4294967295) >>> 0 || 1), body = r.weighted([['m', 5], ['f', 5], ['big', 1.5], ['buff', 1.5]]), f = body === 'f', t = r.pick(TROPIC), L = structuredClone(START_LOOK), c = L.cols; L.body = body; L.h = f ? 0.96 : 1; L.seed = r.next(); L.hair = r.pick(f ? FH : MH); L.beard = !f && r.chance(0.5) ? 'short' : null; L.glasses = r.chance(0.35) ? r.pick(['shades', 'aviator']) : null; L.hat = r.chance(0.2) ? r.pick(['straw', 'cap', 'visor']) : null; c.skin = r.pick(SKINS); c.hair = r.chance(0.12) ? r.pick(DYES) : r.pick(HAIRS.slice(0, 8)); c.top = t[0]; c.acc = t[1]; c.inner = t[2]; L.bot = r.pick(['chinos', 'shorts', 'jeans']); c.bot = r.pick(L.bot === 'jeans' ? DENIM : KHAKI); c.shoe = r.pick(['#f1f1ee', '#ff6b35', '#22262e', '#0d8a93']); return L;
+}

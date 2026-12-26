@@ -1,12 +1,12 @@
 // What you own and who you are. Saved in the browser.
-import { START_LOOK } from '../data/people.js';
+import { firstLook } from '../data/people.js';
 import { clamp } from '../core/util.js';
 
 const KEY = 'heat-island-1';
 const store = (() => { try { const t = '__hi'; localStorage.setItem(t, '1'); localStorage.removeItem(t); return localStorage; } catch { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), fake: true }; } })();
 export const savesWork = !store.fake;
 const rid = () => Array.from({ length: 8 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
-const fresh = () => ({ v: 1, id: rid(), name: '', cash: 2500, xp: 0, guns: { 'deacon-45': {} }, ammo: { light: 96, heavy: 48 }, thrown: {}, cars: [], homes: [], look: structuredClone(START_LOOK), wardrobe: {}, stats: { kills: 0, deaths: 0, jobs: 0, busted: 0, driven: 0, stolen: 0, earned: 0, best: {}, time: 0 }, done: {}, seen: {}, way: null, view: 1, set: { q: null, auto: true, sens: 1, invert: false, vol: 0.8, music: 0.6, radio: 0, mph: false, names: true, blood: true, fov: 62, touch: 1 } });
+const fresh = () => ({ v: 1, id: rid(), name: '', cash: 2500, xp: 0, guns: { 'deacon-45': {} }, ammo: { light: 96, heavy: 48 }, thrown: {}, cars: [], homes: [], look: firstLook(), wardrobe: {}, stats: { kills: 0, deaths: 0, jobs: 0, busted: 0, driven: 0, stolen: 0, earned: 0, best: {}, time: 0 }, done: {}, seen: {}, way: null, view: 1, set: { q: null, auto: true, sens: 1, invert: false, vol: 0.8, music: 0.6, radio: 0, mph: false, names: true, blood: true, fov: 62, touch: 1 } });
 /** Experience needed to reach a rank. */
 export const xpFor = (rank) => Math.round(650 * Math.pow(rank - 1, 1.42));
 export const rankOf = (xp) => { let r = 1; while (r < 200 && xp >= xpFor(r + 1)) r++; return r; };
