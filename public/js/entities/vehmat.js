@@ -36,13 +36,13 @@ export function buildLiveries() { if (!atlas) atlas = buildAtlas(); return atlas
 
 const COMMON_FP = /* glsl */`
   varying vec4 vCc; varying vec4 vCm; varying vec2 vLuv; varying vec3 vOp;
-  uniform sampler2D uLiv; uniform vec3 uP2; uniform vec4 uFin; uniform vec4 uPearl; uniform float uLt[ 16 ]; uniform float uBurn; uniform float uDirt; uniform float uWetV; uniform sampler2D uNoiseV;
+  uniform sampler2D uLiv; uniform vec3 uP2; uniform vec4 uFin; uniform vec4 uPearl; uniform float uLt[ 16 ]; uniform float uBurn; uniform float uDirt; uniform float uWetV; uniform float uPlain; uniform sampler2D uNoiseV;
   float vPaint; float vRgh; float vMtl;`;
 /** Material with its own paint, lamps and damage. inst: per-instance paint for wheels and other pooled parts. */
 export function machineMaterial(inst = false) {
   const u = {
     uP1: { value: new THREE.Color(0.6, 0.02, 0.02) }, uP2: { value: new THREE.Color(0.02, 0.02, 0.025) }, uFin: { value: new THREE.Vector4(0.34, 0.45, 0.34, 0.45) }, uPearl: { value: new THREE.Vector4(1, 1, 1, 0) },
-    uLt: { value: new Float32Array(16) }, uDent: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uBurn: { value: 0 }, uDirt: { value: 0 }, uLiv: { value: atlas }, uWetV: G.uWet, uNoiseV: G.uNoise, uNightV: G.uNight,
+    uLt: { value: new Float32Array(16) }, uDent: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uBurn: { value: 0 }, uDirt: { value: 0 }, uLiv: { value: atlas }, uPlain: { value: 0 }, uWetV: G.uWet, uNoiseV: G.uNoise, uNightV: G.uNight,
   };
   const m = new THREE.MeshStandardMaterial({ envMapIntensity: 1.1 });
   patch(m, {
@@ -59,7 +59,7 @@ export function machineMaterial(inst = false) {
         vec3 mb = vCc.rgb * vCc.rgb; vRgh = vCm.x; vMtl = vCm.y; vPaint = 0.0;
         if ( vCc.a > 0.2 && vCc.a < 0.5 ) { mb *= vP1; vRgh = uFin.x; vMtl = uFin.y; vPaint = 1.0; } else if ( vCc.a >= 0.5 && vCc.a < 0.85 ) { mb *= uP2; vRgh = uFin.z; vMtl = uFin.w; vPaint = 1.0; }
         if ( vPaint > 0.5 && uPearl.w > 0.0 ) { float f = pow( 1.0 - abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ), 1.6 ); mb = mix( mb, uPearl.rgb, clamp( f * uPearl.w * 1.3, 0.0, 1.0 ) ); }
-        if ( vCm.w > 0.5 ) { vec4 lv = texture2D( uLiv, vLuv ); mb = mix( mb, lv.rgb, lv.a ); vPaint *= 1.0 - lv.a * 0.6; vMtl *= 1.0 - lv.a; }
+        if ( vCm.w > 0.5 && ( uPlain < 0.5 || ( vLuv.x > 0.624 && vLuv.y > 0.111 && vLuv.y < 0.334 ) ) ) { /* painted over, all but the number plates */ vec4 lv = texture2D( uLiv, vLuv ); mb = mix( mb, lv.rgb, lv.a ); vPaint *= 1.0 - lv.a * 0.6; vMtl *= 1.0 - lv.a; }
         ${inst ? '' : `{ float nz = texture2D( uNoiseV, vOp.xz * 0.22 + vOp.y * 0.31 ).r; float d = uDirt * smoothstep( 1.15, 0.15, vOp.y + ( nz - 0.5 ) * 0.9 ) * 0.85; mb = mix( mb, vec3( 0.16, 0.105, 0.06 ), d ); vRgh = mix( vRgh, 0.95, d ); vMtl *= 1.0 - d; vPaint *= 1.0 - d;
           float bn = uBurn * ( 0.75 + 0.35 * nz ); mb = mix( mb, vec3( 0.012, 0.011, 0.01 ) + nz * vec3( 0.05, 0.03, 0.02 ), clamp( bn, 0.0, 1.0 ) ); vRgh = mix( vRgh, 1.0, uBurn ); vMtl *= 1.0 - uBurn; vPaint *= 1.0 - uBurn; }`}
         diffuseColor.rgb = mb;`],

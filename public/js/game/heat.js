@@ -16,7 +16,7 @@ import { GUN } from '../data/guns.js';
 const V3 = THREE.Vector3, A = new V3(), B = new V3(), P = [0, 0, 0, 0, 0], R = Math.random;
 export const HEATNAMES = ['', 'Warm', 'Toasty', 'Hot', 'Scorching', 'Meltdown'];
 const STEP = [0, 12, 45, 110, 220, 380, 1e9], CARS = [0, 2, 3, 5, 6, 7], HELIS = [0, 0, 0, 1, 1, 2], CREW = [0, 4, 6, 10, 14, 18], GAP = [9, 5, 4, 3.2, 2.6, 2.1], HIDE = [0, 13, 21, 30, 42, 55], ACC = [0.1, 0.12, 0.2, 0.3, 0.4, 0.5];
-const POINTS = { theft: 9, jack: 15, assault: 7, shots: 3, kill: 27, hitcop: 16, copkill: 46, runover: 16, blast: 20, rob: 52, bank: 124, mug: 13, wreck: 9, bumpcop: 13, vault: 115, player: 12 };
+const POINTS = { theft: 9, jack: 15, assault: 7, shots: 3, kill: 27, hitcop: 16, copkill: 46, runover: 16, blast: 20, rob: 52, bank: 124, mug: 13, wreck: 9, bumpcop: 13, vault: 115, van: 70, player: 12 };
 const QUIET = new Set(['theft', 'assault', 'mug', 'runover', 'kill', 'jack', 'wreck']);
 export class Heat {
   constructor(g) {

@@ -25,7 +25,7 @@ const num = (x, lo, hi, d = 0) => { x = +x; return Number.isFinite(x) ? clamp(x,
 /** Only plain values of a sensible size survive. */
 const plain = (o, n = 24, deep = 2) => { if (!o || typeof o !== 'object') return null; const r = {}; for (const k of Object.keys(o).slice(0, n)) { const v = o[k]; if (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean') r[k] = v; else if (typeof v === 'string') r[k] = v.slice(0, 24); else if (v && typeof v === 'object' && deep) r[k] = plain(v, n, deep - 1); } return r; };
 const lookFix = (l) => { const q = plain(l) || structuredClone(START_LOOK), c = { ...START_LOOK.cols }; for (const k in q.cols || {}) c[k] = hex(q.cols[k], c[k] || '#888888'); q.cols = c; q.h = num(q.h ?? 1, 0.8, 1.2, 1); return q; };
-const paintFix = (p, D) => (Array.isArray(p) ? [hex(p[0], D.cols[0]), hex(p[1], D.cols[1] || D.cols[0]), FINISH[p[2]] ? p[2] : 'metal', FINISH[p[3]] ? p[3] : 'gloss', p[4] ? hex(p[4], null) : null] : null);
+const paintFix = (p, D) => (Array.isArray(p) ? [hex(p[0], D.cols[0]), hex(p[1], D.cols[1] || D.cols[0]), FINISH[p[2]] ? p[2] : 'metal', FINISH[p[3]] ? p[3] : 'gloss', p[4] ? hex(p[4], null) : null, p[5] ? 1 : 0] : null);
 const tuneFix = (t) => { t = plain(t); if (!t) return null; if (t.neon) t.neon = hex(t.neon, null); t.armor = num(t.armor || 1, 1, 3, 1); return t; };
 
 export class Net {
@@ -174,7 +174,7 @@ export class Net {
       case 'up': if (Number.isFinite(m.i)) this.used(m.i); return;
       case 'fw': if (/^f\d+_\d+$/.test(m.u)) g.flights?.taken(String(m.u), P); return;
       case 'pb': { const x = num(m.x, -7000, 7000), z = num(m.z, -7000, 7000), L2 = []; near(x, z, 0.6, (b) => b.prop && L2.push(b), (c) => c.prop && L2.push(c)); const c = L2.find((q) => !q.dead && Math.hypot(q.x - x, q.z - z) < 0.4); if (c) { this.echo = true; g.breakProp(c, m.v ? new V3(num(m.v[0], -60, 60), 0, num(m.v[1], -60, 60)) : null, null); this.echo = false; } return; }
-      case 'vn': case 'vb': case 'vx': g.venues?.net(m, P); return;
+      case 'vn': case 'vb': case 'vx': g.venues?.net(m, P); return; case 'cv': g.cash?.net(m); return;
       default: this.crew.msg(P, m);
     }
   }
