@@ -7,6 +7,7 @@ import { castShot, useWeapon, startReload } from '../combat/combat.js';
 import { armsOf, useArms, aimTurret } from '../combat/vehguns.js';
 import { basis, FWD, UP, LEFT, waterY } from './phys.js';
 import { groundAt, raycast } from '../world/collide.js';
+import { flies } from './board.js';
 
 const V3 = THREE.Vector3, A = new V3(), B = new V3(), DIR = new V3();
 export const SEATGUNS = new Set(['pistol', 'cannon', 'mpistol', 'smg']);
@@ -48,7 +49,7 @@ export class Player extends Actor {
     if (inp.hit('enter')) this.tryEnter(false); if (inp.hit('ride')) this.tryEnter(true);
   }
   // ------------------------------------------------------------ getting in and out
-  nearest(max = 4.2) { let best = null, bd = max; for (const v of this.g.vehNear(this.p.x, this.p.z, 14)) { if (v.dead || v.noEnter) continue; basis(v.q); const l = Math.hypot(FWD[0], FWD[2]) || 1, fx = FWD[0] / l, fz = FWD[2] / l, dx = this.p.x - v.p.x, dz = this.p.z - v.p.z, a = Math.max(0, Math.abs(dx * fx + dz * fz) - v.body.L / 2), b = Math.max(0, Math.abs(dx * fz - dz * fx) - v.body.W / 2), d = Math.hypot(a, b) + Math.max(0, Math.abs(this.p.y - (v.p.y - v.body.cg)) - 2.4); if (d < bd) { bd = d; best = v; } } return best; }
+  nearest(max = 4.2) { let best = null, bd = max; for (const v of this.g.vehNear(this.p.x, this.p.z, 14)) { if (v.dead || v.noEnter) continue; basis(v.q); const l = Math.hypot(FWD[0], FWD[2]) || 1, fx = FWD[0] / l, fz = FWD[2] / l, dx = this.p.x - v.p.x, dz = this.p.z - v.p.z, a = Math.max(0, Math.abs(dx * fx + dz * fz) - v.body.L / 2), b = Math.max(0, Math.abs(dx * fz - dz * fx) - (flies(v) ? v.M.doorX || 1.4 : v.body.W / 2)), d = Math.hypot(a, b) + Math.max(0, Math.abs(this.p.y - (v.p.y - v.body.cg)) - 2.4); if (d < bd) { bd = d; best = v; } } return best; }
   tryEnter(pass) {
     const v = this.nearest(); if (!v) return false; const g = this.g; if (v.speed > 9 && v.driver) return false; let seat = 0; if (pass || (v.driver && (v.driver.friend || v.driver.kind === 'player') && v.driver !== this)) { seat = v.seats.findIndex((s, i) => i > 0 && !s); if (seat < 1) { if (v.driver?.kind === 'player') return false; seat = 0; } } if (v.seats[seat] && v.seats[seat].kind === 'player') return false; if (g.canEnter && !g.canEnter(v, seat)) return false; v.wake(); if (UP) { basis(v.q); if (UP[1] < 0.3) { v.v.y += 2.4; v.w.x += FWD[0] * 3.2; v.w.z += FWD[2] * 3.2; g.sfx?.('thump', v.p, 0.5); return false; } } this.entering = { v, seat, t: 0, ph: 0 }; this.aim = this.ads = false; this.crouch = false; this.emote = null; return true;
   }

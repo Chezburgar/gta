@@ -6,6 +6,7 @@ import { modelOf } from '../entities/models.js';
 import { machineMaterial } from '../entities/vehmat.js';
 import { bodyOf, stepVehicle, basis, FWD, UP, LEFT, GRAV } from './phys.js';
 import { groundAt } from '../world/collide.js';
+import { byDoor, flies } from './board.js';
 
 const V3 = THREE.Vector3, M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), Q1 = new THREE.Quaternion(), E1 = new THREE.Euler(), A = new V3(), B = new V3(), X = new V3(1, 0, 0), Y = new V3(0, 1, 0), Z = new V3(0, 0, 1);
 export const GEARS = { car: 6, bike: 6, tank: 4 };
@@ -33,6 +34,8 @@ export class Vehicle {
   fwd() { basis(this.q); return this.v.x * FWD[0] + this.v.y * FWD[1] + this.v.z * FWD[2]; }
   setPose(x, y, z, yaw) { this.p.set(x, y + this.body.cg, z); this.q.setFromAxisAngle(Y, yaw); this.v.set(0, 0, 0); this.w.set(0, 0, 0); }
   wake() { this.sleep = 0; if (this.mode === 'lane') { this.mode = 'phys'; if (this.flight) this.g.flights.woke(this); else this.g.traffic?.onWake(this); } }
+  /** Brings the matrix up to date with where the body is right now. */
+  pose() { const m = this.mtx, b = this.body; m.compose(this.p, this.q, A.set(1, 1, 1)).multiply(M1.makeTranslation(0, -b.cg, -b.cz)); if (this.type === 'bike') m.multiply(M2.makeRotationZ(this.leanV)); return m; }
   /** Model space point to world. */
   at(x, y, z, out = new V3()) { return out.set(x, y, z).applyMatrix4(this.mtx); }
 
@@ -55,7 +58,7 @@ export class Vehicle {
 
   /** Lamps, wheels, smoke and matrices for this frame. */
   sync(dt, force) {
-    const g = this.g, m = this.mtx, C = this.ctl, k = this.type, b = this.body; this.age += dt; m.compose(this.p, this.q, A.set(1, 1, 1)); if (k === 'bike') { this.leanV = damp(this.leanV, this.driver ? this.lean : this.fell ? 1.2 : 0.16, 12, dt); m.multiply(M1.makeTranslation(0, -b.cg, -b.cz)).multiply(M2.makeRotationZ(this.leanV)); } else m.multiply(M1.makeTranslation(0, -b.cg, -b.cz)); const wm = this.mesh.matrixWorld; wm.copy(m); this.mesh.matrixWorldNeedsUpdate = false;
+    const g = this.g, m = this.mtx, C = this.ctl, k = this.type, b = this.body; this.age += dt; if (k === 'bike') this.leanV = damp(this.leanV, this.driver ? this.lean : this.fell ? 1.2 : 0.16, 12, dt); this.pose(); const wm = this.mesh.matrixWorld; wm.copy(m); this.mesh.matrixWorldNeedsUpdate = false;
     const cp = g.camPos, d = cp ? Math.hypot(this.p.x - cp.x, this.p.y - cp.y, this.p.z - cp.z) : 0; this.dist = d; const show = d < g.vehDraw * (this.big ??= k === 'plane' || k === 'heli' ? clamp(b.L / 9, 1.3, 4) : k === 'boat' ? clamp(b.L / 9, 1, 2.5) : 1) || force; if (show !== this.vis) { this.vis = show; this.mesh.visible = show; for (const p of this.parts) p.mesh.visible = show; } if (this.dead) { this.deadT += dt; if (this.deadT < 16 && show) g.fx.wreck(this, dt); } else if (this.burn) { this.burn += dt; if (show) g.fx.engineFire(this, dt); if (this.burn > 6.5 && this.mode !== 'remote') this.explode(); } else if (this.hp < this.maxHp * 0.42 && show) g.fx.engineSmoke(this, dt, 1 - this.hp / (this.maxHp * 0.42));
     if (!show) return; this.setLod(d > g.vehLod * Math.min(2, this.big));
     // engine revs, gears and spinning parts
@@ -70,6 +73,6 @@ export class Vehicle {
   /** Seat frame for an occupant: feeds Human.update. */
   seatPose(i) { const s = this.M.seats[i], M = this.M, st = this.steer, r = { mat: this.mtx, at: [s[0], s[1], s[2]], seat: s[3] || true, lean: 0 }; if (i === 0) { if (M.bars) { const c = Math.cos(st * 0.9), n = Math.sin(st * 0.9), hz = this.parts[0]?.kind === 'steer' ? this.parts[0].at[2] : M.bars[2], f = (x) => { const dz = M.bars[2] - hz; return [x * c + dz * n - s[0], M.bars[1] - s[1] + 0.03, hz + dz * c - x * n - s[2]]; }; r.hands = [f(M.bars[0]), f(-M.bars[0])]; } else { const a = st * 2.2, q = 0.17; r.hands = [[Math.cos(a) * q, 0.36 + Math.sin(a) * q, 0.44], [-Math.cos(a) * q, 0.36 - Math.sin(a) * q, 0.44]]; } } if (M.pegs) r.feet = [M.pegs[0], M.pegs[1] - s[1], M.pegs[2] - s[2]]; return r; }
   /** Where someone standing next to this door would be. */
-  door(i, out = new V3(), near = null) { const s = this.M.seats[i] || [0.5, 0.5, 0]; let side = s[0] >= -0.01 ? 1 : -1; if (near) { basis(this.q); side = (near.x - this.p.x) * LEFT[0] + (near.z - this.p.z) * LEFT[2] >= 0 ? 1 : -1; } const x = side * (this.type === 'plane' || this.type === 'heli' ? this.M.doorX || 1.4 : this.body.W / 2 + 0.55); return this.at(x, 0.2, i < 2 && this.M.doorZ !== undefined ? this.M.doorZ : s[2], out); }
+  door(i, out = new V3(), near = null) { const s = this.M.seats[i] || [0.5, 0.5, 0]; let side = s[0] >= -0.01 ? 1 : -1; if (near) { basis(this.q); side = (near.x - this.p.x) * LEFT[0] + (near.z - this.p.z) * LEFT[2] >= 0 ? 1 : -1; } if (flies(this)) { const d = byDoor(this.M, side); return this.at(d[0], 0.2, d[1], out); } const x = side * (this.body.W / 2 + 0.55); return this.at(x, 0.2, i < 2 && this.M.doorZ !== undefined ? this.M.doorZ : s[2], out); }
 }
 const RY = new THREE.Matrix4().makeRotationY(Math.PI); void B; void X; void Z; void Q1; void LEFT; void GRAV; void groundAt;

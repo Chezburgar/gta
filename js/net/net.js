@@ -195,7 +195,7 @@ export class Net {
   }
   /** Puts a remote person into the seat they say they are in, once that vehicle is here. */
   seat(a) { const g = this.g, v = a.sv ? g.vehicles.get(a.sv) : null; if (!a.sv || a.dead) { if (a.veh) { a.leave(true); } a.hidden = false; return; } if (!v || v.dead) { if (a.veh) a.leave(true); a.hidden = a.kind === 'player' || true; return; } if (a.veh === v && a.seat === a.ss) { a.hidden = false; return; } if (a.ss < 0 || a.ss >= v.seats.length) return; const o = v.seats[a.ss]; if (o && o !== a) { if (o === g.player) { if (a.uid > g.player.uid && a.kind === 'player') return; g.player.exit(); } else o.leave(true); } a.hidden = false; const s = v.mode; a.enter(v, a.ss); v.mode = s; }
-  fall(a, v = [0, 1, 0], hit = null) { if (a.human.rag || a.veh) return; a.human.ragdoll(v, hit, (x, z, y) => groundAt(x, z, y + 0.4, 0.3).h); }
+  fall(a, v = [0, 1, 0], hit = null) { if (a.human.rag || a.veh) return; a.fresh(); a.human.ragdoll(v, hit, (x, z, y) => groundAt(x, z, y + 0.4, 0.3).h); }
   /** Another player's vehicle has exploded. */
   blown(v, by) { if (v.dead) return; const g = this.g; v.dead = true; v.hp = 0; v.burn = 0; v.engine = false; v.siren = false; v.u.uBurn.value = 1; v.deadT = 0; for (const a of [...v.seats]) if (a && a.mode !== 'remote') { a.leave(true); a.p.y += 0.8; a.knock([v.v.x, 9, v.v.z], null, 1e3); a.hurt(999, by, 'blast'); } g.emit('explode', v, by); }
 
