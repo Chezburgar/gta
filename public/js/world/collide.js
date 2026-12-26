@@ -167,7 +167,7 @@ export function raycast(ox, oy, oz, dx, dy, dz, max, skipSmall = false) {
     const c = cells.get(key(i, j));
     if (c) {
       for (const b of c.b) {
-        if (b.dead) continue; const px = ox - b.x, pz = oz - b.z, lu = px * b.c + pz * b.s, lv = -px * b.s + pz * b.c, du = dx * b.c + dz * b.s, dv = -dx * b.s + dz * b.c;
+        if (b.dead || (skipSmall && b.kind === 'glass')) continue; const px = ox - b.x, pz = oz - b.z, lu = px * b.c + pz * b.s, lv = -px * b.s + pz * b.c, du = dx * b.c + dz * b.s, dv = -dx * b.s + dz * b.c;
         if (b.ta !== undefined) { const t = wedgeRay(b, lu, oy, lv, du, dy, dv, best); if (t < 0) continue; best = t; col = b; kind = b.kind || 'wall'; nx = WN[0] * b.c - WN[2] * b.s; ny = WN[1]; nz = WN[0] * b.s + WN[2] * b.c; continue; }
         let t0 = 0, t1 = best, ax = 0, sg = 0;
         if (Math.abs(du) < 1e-9) { if (Math.abs(lu) > b.a) continue; } else { let a = (-b.a - lu) / du, e = (b.a - lu) / du, s = -1; if (a > e) { const q = a; a = e; e = q; s = 1; } if (a > t0) { t0 = a; ax = 1; sg = s; } if (e < t1) t1 = e; if (t0 > t1) continue; }

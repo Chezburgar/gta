@@ -9,7 +9,7 @@ import { lookOf } from '../data/people.js';
 import { Actor } from './actor.js';
 import { at, s0 } from './traffic.js';
 import { steerTo, hoverTo, fight, walkTo, sees } from './npc.js';
-import { castShot, onBullet } from '../combat/combat.js';
+import { castShot, castThrough, onBullet } from '../combat/combat.js';
 import { GUN } from '../data/guns.js';
 
 const V3 = THREE.Vector3, A = new V3(), B = new V3(), P = [0, 0, 0, 0, 0], R = Math.random;
@@ -69,7 +69,7 @@ export class Heat {
   }
   shootFrom(a, p, dt) { const m = a.ai; m.gt = (m.gt ?? 1 + R()) - dt; if (m.gt > 0) return; m.gt = 0.32 + R() * 0.5 + (R() < 0.2 ? 1.6 : 0); this.shot(a, a.veh, a.veh.at((R() < 0.5 ? 1 : -1) * (a.veh.body.W / 2 + 0.15), a.veh.body.H * 0.66, 0.3, new V3()), p, GUN['deacon-45'], 1.1); }
   gunner(v, p, dt, d) { const m = v.ai2, g = this.g; if (g.night > 0.3 && this.seen) { const y = groundAt(p.p.x, p.p.z, p.p.y + 1).h + 0.06; g.fx.pool(p.p.x - 5, y, p.p.z, p.p.x + 5, y, p.p.z, 10, 0.9, 0.95, 1.1, 0.9 * g.night, 4); v.at(0, 0.2, v.body.L * 0.3, A); g.fx.glow(A.x, A.y, A.z, 3.4, 1.6, 1.8, 2.2, 0.9); B.copy(p.p); g.fx.beam(A, B, [0.05, 0.055, 0.07], 2.2, 0.03); } if (this.level < 4 || !this.seen || d > 120) return; m.gt = (m.gt ?? 2) - dt; if (m.gt > 0) return; m.bn = (m.bn || 0) + 1; m.gt = m.bn % 7 ? 0.13 : 2.2 + R(); const a = v.seats[1] || v.driver; if (a) this.shot(a, v, v.at((R() < 0.5 ? 1 : -1) * 1.2, 0.8, 0.4, new V3()), p, GUN['grackle-standard-cqb'], 1.7); }
-  shot(a, v, o, p, G, er) { const g = this.g, d = o.distanceTo(p.p); B.copy(p.p); B.y += p.veh ? 0.8 : 1.1; const e = er * (0.5 + d * 0.035) * (1 + clamp(Math.hypot(p.v.x, p.v.z) / 20, 0, 1.3)); B.x += (R() - 0.5) * 2 * e; B.y += (R() - 0.5) * e; B.z += (R() - 0.5) * 2 * e; const dir = B.sub(o).normalize().clone(), h = castShot(g, o, dir, 160, a, v), end = h ? new V3(h.x, h.y, h.z) : o.clone().addScaledVector(dir, 90); if (h && h.ent !== v) onBullet(g, a, G, h, dir, G.dmg); g.fx.tracer(o, end); g.fx.muzzle(o, dir, 0.9); g.sfx?.('gun', o, G, a); g.onShot(a, G, o, [end], null); }
+  shot(a, v, o, p, G, er) { const g = this.g, d = o.distanceTo(p.p); B.copy(p.p); B.y += p.veh ? 0.8 : 1.1; const e = er * (0.5 + d * 0.035) * (1 + clamp(Math.hypot(p.v.x, p.v.z) / 20, 0, 1.3)); B.x += (R() - 0.5) * 2 * e; B.y += (R() - 0.5) * e; B.z += (R() - 0.5) * 2 * e; const dir = B.sub(o).normalize().clone(), h = castThrough(g, o, dir, 160, a, v), end = h ? new V3(h.x, h.y, h.z) : o.clone().addScaledVector(dir, 90); if (h && h.ent !== v) onBullet(g, a, G, h, dir, G.dmg); g.fx.tracer(o, end); g.fx.muzzle(o, dir, 0.9); g.sfx?.('gun', o, G, a); g.onShot(a, G, o, [end], null); }
 
   // ---------------------------------------------------------------- officers on foot
   officer(a, p, dt) {

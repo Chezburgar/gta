@@ -6,6 +6,7 @@ import * as B from './buildings.js';
 import { PAL, COL, lin } from './buildings.js';
 import { signUV, adUV, signsOf, AD_COUNT } from '../render/textures.js';
 import { circuit } from './roads.js';
+import { shop } from './interiors.js';
 
 export const PIER = { x: -60, z0: 5028, z1: 5585, deck: 6.06, w: 9, head: 5470 };
 const GRAVEL = lin('#e8dcc4');
@@ -13,11 +14,11 @@ const slab = (C, F, x0, z0, x1, z1, tex = 'asphalt', tint = WHITE, y = 0.06) => 
 const pole = (C, F, x, z, h, r = 0.12, c = COL.dark) => { C.pb.cyl(F, x, z, r, r, 0, h, 7, c, false); C.circ(F, x, z, r + 0.05, 0, h); };
 
 const KIND = {
-  gas(C, F, rng) {
-    slab(C, F, -22, -19, 22, 29); slab(C, F, -10, -6, 10, -3.4, 'sidewalk', WHITE, 0.1); B.specialShop(C, F.child(0, -11), 'store', rng.int(1e9)); B.canopy(C, F.child(0, 6)); pole(C, F, 17, 20, 9, 0.2, COL.white);
+  gas(C, F, rng, f) {
+    slab(C, F, -22, -19, 22, 29); slab(C, F, -10, -6, 10, -3.4, 'sidewalk', WHITE, 0.1); rng.int(1e9); shop(C, F.child(0, -11), 'gas', f.poi); B.canopy(C, F.child(0, 6)); pole(C, F, 17, 20, 9, 0.2, COL.white);
     C.pb.box(F, 17, 20, 2.7, 0.2, 5.6, 9.2, COL.black); C.sb.put(F, 17, 8.2, 20.24, 5, 1.25, signUV(5)); C.sb.put(F, 17, 8.2, 19.76, 5, 1.25, signUV(5), true); C.gb.box(F, 17, 20, 1.9, 0.26, 6.1, 6.9, lin('#ffb347')); C.spot(F, -15, -8, Math.PI, 'any'); C.spot(F, 13.5, -9, Math.PI, 'any'); C.lamp(F, -18, 18, 0.06, 0, 'lamp'); C.inst('dumpster', F, 12, -15, 0.06, 0, 1, null, 0.9);
   },
-  store(C, F, rng) { slab(C, F, -15, -12, 15, 21); slab(C, F, -8, 6.5, 8, 9, 'sidewalk', WHITE, 0.1); B.specialShop(C, F, 'store', rng.int(1e9)); C.spot(F, -10, 13, Math.PI, 'any'); C.spot(F, 10, 13, Math.PI, 'any'); C.lamp(F, 13, 17, 0.06, 0, 'lamp'); C.inst('bin', F, 6.5, 8, 0.1, 0, 1, null, 0.3); },
+  store(C, F, rng, f) { slab(C, F, -15, -12, 15, 21); slab(C, F, -8, 6.5, 8, 9, 'sidewalk', WHITE, 0.1); rng.int(1e9); shop(C, F, 'store', f.poi); C.spot(F, -10, 13, Math.PI, 'any'); C.spot(F, 10, 13, Math.PI, 'any'); C.lamp(F, 13, 17, 0.06, 0, 'lamp'); C.inst('bin', F, 6.5, 8, 0.1, 0, 1, null, 0.3); },
   motel(C, F, rng) {
     slab(C, F, -26, -16, 26, 33); const t = rng.pick(PAL.pastel), a = 22, b = 4.4, dk = rng.pick(PAL.awning), f = F.child(0, -10); C.fb.walls(f, 0, 0, a, b, 0, 6.4, 'stuccoPlain', t, 0.3); C.fb.flat(f, 0, 0, a, b, 6.4, 'roofGravel', COL.conc); C.pb.box(f, 0, 0.8, a + 0.4, b + 1.4, 6.4, 6.7, COL.white, true); C.pb.box(f, 0, b + 0.95, a, 1, 3.05, 3.25, COL.conc, true); C.pb.box(f, 0, b + 1.9, a, 0.05, 4.1, 4.2, dk);
     for (let i = 0; i < 8; i++) { const x = -a + 2.75 + i * 5.5; for (const y of [0.05, 3.3]) { B.doorAt(C, f, x - 1.2, b, dk, 1.1, 2.3, 'door', y); B.win(C, f, 0, 0, a, b, 's', x + 0.9, y + 0.8, 1.7, 1.4, rng.next()); } C.pb.box(f, x + 2.6, b + 1.85, 0.07, 0.07, 0, 6.4, COL.white); if (rng.chance(0.4)) C.spot(F, x, 1.6, Math.PI, 'any'); }

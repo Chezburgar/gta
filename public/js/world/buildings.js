@@ -28,7 +28,7 @@ export const gableC = (C, F, cx, cz, a, b, y, h, over, axis) => (axis === 'x' ? 
 export const hipC = (C, F, cx, cz, a, b, y, h, over) => C.wedge(F, cx, cz, a + over, b + over, y - over * h / Math.min(a, b), y + h, a - b, b - a, 'roof');
 
 // ---------------------------------------------------------------- shared bits
-function roofBits(C, F, cx, cz, a, b, y, rng, n) {
+export function roofBits(C, F, cx, cz, a, b, y, rng, n) {
   C.pb.box(F, cx, cz + b - 0.15, a, 0.15, y, y + 0.7, C_.conc); C.pb.box(F, cx, cz - b + 0.15, a, 0.15, y, y + 0.7, C_.conc);
   C.pb.box(F, cx + a - 0.15, cz, 0.15, b, y, y + 0.7, C_.conc); C.pb.box(F, cx - a + 0.15, cz, 0.15, b, y, y + 0.7, C_.conc);
   if (a < 3 || b < 3) return;
@@ -258,37 +258,7 @@ export function hangar(C, F, s) {
 }
 
 // ---------------------------------------------------------------- shops with a purpose
-export function specialShop(C, F, kind, seed) {
-  const rng = new RNG(seed), sign = signsOf(kind)[0] ?? 0, big = { hospital: [34, 20], police: [26, 17], bank: [20, 17], cars: [26, 14], club: [22, 18], mods: [20, 14] }[kind] || [15, 13], a = big[0] / 2, b = big[1] / 2;
-  const put = (w, y, z = b + 0.3) => { C.pb.box(F, 0, z - 0.12, w / 2 + 0.15, 0.12, y - w / 8.6, y + w / 8.6, C_.black); C.sb.put(F, 0, y, z + 0.03, w, w / 4.4, signUV(sign)); };
-  let H = 5.6;
-  if (kind === 'guns') {
-    const t = lin('#8f8a80'); C.fb.walls(F, 0, 0, a, b, 0, H, 'brickPlain', t, 0.3, 's'); C.fb.wall(F, -a, b, a, b, 0, 4.4, 'shopA', t, 0.4); C.fb.wall(F, -a, b, a, b, 4.4, H, 'brickPlain', t); C.fb.flat(F, 0, 0, a, b, H, 'roofGravel', C_.conc); roofBits(C, F, 0, 0, a, b, H, rng, 2); put(12, 5.7);
-    for (let i = -3; i <= 3; i++) C.pb.beam(F, i * 1.9, 0.6, b + 0.12, i * 1.9, 3.9, b + 0.12, 0.035, C_.dark);
-    C.pb.box(F, 0, -1, 1.4, 1.4, H, H + 0.6, C_.dark); C.pb.cyl(F, 0, -1, 1.1, 1.1, H + 0.6, H + 5.2, 14, lin('#d9a441')); C.pb.cyl(F, 0, -1, 1.0, 0.15, H + 5.2, H + 7.6, 14, lin('#b5633a')); // roof-top cartridge
-  } else if (kind === 'clothes') {
-    const t = lin('#f3b8c0'); C.fb.walls(F, 0, 0, a, b, 0, H, 'stuccoPlain', t, 0.3, 's'); C.fb.wall(F, -a, b, a, b, 0, 4.4, 'lobby', t, 0.4); C.fb.wall(F, -a, b, a, b, 4.4, H, 'stuccoPlain', t); C.fb.flat(F, 0, 0, a, b, H, 'roofGravel', C_.conc); put(12, 5.8); C.gb.box(F, 0, b + 0.1, a, 0.06, 4.3, 4.42, lin('#ff4f8b')); C.gb.box(F, 0, b + 0.1, a, 0.06, H - 0.12, H, lin('#ff4f8b'));
-  } else if (kind === 'mods') {
-    const t = lin('#4c5257'); C.fb.walls(F, 0, 0, a, b, 0, H, 'metal', t, 0.3); C.fb.flat(F, 0, 0, a, b, H, 'roofMetal', C_.steel); put(12, 5.9); for (const x of [-5.4, 0.6]) { C.pb.box(F, x, b + 0.03, 2.5, 0.04, 0, 3.7, C_.black); C.gb.box(F, x, b + 0.09, 2.6, 0.04, 3.7, 3.85, lin('#ff7a1a')); C.pb.box(F, x, b + 0.08, 2.5, 0.04, 2.7, 3.7, C_.steel); }
-    for (let i = 0; i < 5; i++) C.pb.cyl(F, 7.6 + (i % 2) * 1, b + 1 + (i >> 1) * 0.9, 0.42, 0.42, 0, 0.9 + (i % 3) * 0.3, 10, C_.black); doorAt(C, F, 6, b, t);
-  } else if (kind === 'cars') {
-    const t = C_.white; H = 6.4; C.fb.walls(F, 0, 0, a, b, 0, H, 'lobby', t, 0.35); C.pb.box(F, 0, 0.6, a + 1.4, b + 2, H, H + 0.5, C_.white, true); C.fb.flat(F, 0, 0, a, b, H + 0.52, 'roofGravel', C_.conc); put(15, H + 1.9, b); C.gb.box(F, 0, b + 2.62, a + 1.3, 0.04, H + 0.1, H + 0.35, lin('#ffe2b8')); for (const k of [-1, 1]) C.pb.cyl(F, k * a, b + 1.9, 0.2, 0.2, 0, H, 8, C_.white, false);
-  } else if (kind === 'store' || kind === 'gas') {
-    const t = lin('#e9efe2'); H = 4.8; C.fb.walls(F, 0, 0, a, b, 0, H, 'stuccoPlain', t, 0.3, 's'); C.fb.wall(F, -a, b, a, b, 0, 4.2, 'shopA', t, 0.4); C.fb.wall(F, -a, b, a, b, 4.2, H, 'stuccoPlain', t); C.fb.flat(F, 0, 0, a, b, H, 'roofGravel', C_.conc); roofBits(C, F, 0, 0, a, b, H, rng, 2); put(12, 4.9); const k = kind === 'gas' ? lin('#ff3a26') : lin('#9dff3a'); C.gb.box(F, 0, b + 0.12, a + 0.02, 0.05, 3.55, 3.72, k);
-  } else if (kind === 'hospital') {
-    const t = C_.white; H = 19; C.fb.walls(F, 0, 0, a, b, 0, 5, 'lobby', t, 0.3); C.fb.walls(F, 0, 0, a, b, 5, H, 'ribbon', t, 0.35); C.fb.flat(F, 0, 0, a, b, H, 'roofGravel', C_.conc); C.pb.box(F, 0, b + 3, 7, 3.2, 4.2, 4.7, C_.white, true); for (const k of [-6, 6]) C.pb.cyl(F, k, b + 5.6, 0.25, 0.25, 0, 4.2, 8, C_.white, false); put(16, H - 2.4); const r = lin('#ff3340'); C.gb.box(F, a - 4, b + 0.25, 0.7, 0.1, H - 9, H - 4.6, r); C.gb.box(F, a - 4, b + 0.25, 2.2, 0.1, H - 7.5, H - 6.1, r); C.gr.disc(F.X(-6, 0), F.y + H + 0.3, F.Z(-6, 0), 7, 18, 'concrete'); C.pb.cyl(F, -6, 0, 7.2, 7.2, H, H + 0.26, 18, C_.dark);
-  } else if (kind === 'police') {
-    const t = lin('#c8ccd0'); H = 11.5; C.fb.walls(F, 0, 0, a, b, 0, H, 'panel', t, 0.3); C.fb.flat(F, 0, 0, a, b, H, 'roofGravel', C_.conc); roofBits(C, F, 0, 0, a, b, H, rng, 3); C.pb.box(F, 0, b + 0.2, a + 0.1, 0.2, 3.9, 5.5, lin('#1c3f7a')); put(13, 4.7, b + 0.5); doorAt(C, F, 0, b, t, 3, 2.9, 'lobby'); C.gb.box(F, -a + 1, b + 0.5, 0.25, 0.25, 6, 6.7, lin('#2f6bff')); C.gb.box(F, a - 1, b + 0.5, 0.25, 0.25, 6, 6.7, lin('#ff2a2a'));
-  } else if (kind === 'bank') {
-    const t = lin('#d9cfb8'); H = 10.5; C.fb.walls(F, 0, -1, a, b - 1, 0, H, 'stone', t, 0.3); C.fb.flat(F, 0, -1, a, b - 1, H, 'roofGravel', C_.conc); for (let i = 0; i < 6; i++) C.pb.cyl(F, -a + 1.4 + i * (2 * a - 2.8) / 5, b, 0.62, 0.55, 0.6, 8, 12, t); C.pb.box(F, 0, b - 0.6, a, 1.6, 0, 0.6, t); C.pb.box(F, 0, b - 0.6, a + 0.3, 1.7, 8, 9.4, t, true); C.fb.gend(F, [-a - 0.3, b + 1.1, a + 0.3, b + 1.1, 0, b + 1.1], 9.4, 2.6, 'stone', t); put(13, 8.75, b + 1.35); doorAt(C, F, 0, b - 2, t, 2.6, 3.6, 'door', 0.6);
-  } else if (kind === 'club') {
-    const t = lin('#2a2430'), n = PAL.neon[rng.int(PAL.neon.length)], n2 = PAL.neon[rng.int(PAL.neon.length)]; H = 8.5; C.fb.walls(F, 0, 0, a, b, 0, H, 'stuccoPlain', t, 0.3); C.fb.flat(F, 0, 0, a, b, H, 'roofGravel', C_.conc); for (let i = 0; i < 6; i++) C.gb.box(F, 0, b + 0.12, a, 0.05, 1 + i * 1.25, 1.09 + i * 1.25, i % 2 ? n : n2); C.sb.put(F, 0, 6.4, b + 0.5, 13, 3, signUV(signsOf('club')[rng.int(2)])); C.pb.box(F, 0, b + 0.3, 6.7, 0.18, 4.7, 8.1, C_.black); C.pb.box(F, 0, b + 1.4, 2.2, 1.4, 3.2, 3.5, C_.black, true); doorAt(C, F, 0, b + 0.06, t, 2.6, 2.8); for (const k of [-2.2, 2.2]) C.gb.box(F, k, b + 1.4, 0.05, 1.4, 3.3, 3.42, n);
-  }
-  C.box(F, 0, 0, a, b, 0, H); C.far(F, 0, 0, a, b, 0, H, { hospital: 'ribbon', police: 'panel', cars: 'lobby' }[kind] || 'stuccoPlain', C_.white, 0.3);
-  return { w: big[0], d: big[1], door: b + 2.4 };
-}
-
-/** Fuel canopy with pumps; the kiosk is a separate specialShop. */
+/** Fuel canopy with pumps; the kiosk is a separate shop. */
 export function canopy(C, F) {
   C.pb.box(F, 0, 0, 9, 5, 5, 5.9, C_.white, true); C.pb.box(F, 0, 0, 9.06, 5.06, 5.2, 5.6, lin('#d1301f')); C.gb.box(F, 0, 0, 8.4, 4.4, 4.94, 4.99, lin('#fff1d6'));
   for (const x of [-5.4, 5.4]) { C.pb.box(F, x, 0, 0.3, 0.3, 0, 5, C_.white); C.pb.box(F, x, 0, 0.9, 2.6, 0, 0.18, C_.conc); C.circ(F, x, 0, 0.4, 0, 5); for (const z of [-1.5, 1.5]) { C.pb.box(F, x, z, 0.35, 0.5, 0.18, 1.9, lin('#d1301f')); C.gb.box(F, x + 0.36, z, 0.01, 0.35, 1.2, 1.6, lin('#cfe8ff')); C.box(F, x, z, 0.35, 0.5, 0, 1.9, 'pump'); } }

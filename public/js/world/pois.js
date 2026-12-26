@@ -4,7 +4,7 @@ import { DISTRICT, toWorld } from './terrain.js';
 import { nodes, features } from './roads.js';
 
 export const SIDEWALK = 3.4;
-export const SHOP_SIZE = { guns: [15, 13], clothes: [15, 13], mods: [20, 14], cars: [26, 14], store: [15, 13], hospital: [34, 20], police: [26, 17], bank: [20, 17], club: [22, 18], home: [20, 16] };
+export const SHOP_SIZE = { guns: [15, 13], clothes: [15, 13], mods: [20, 14], cars: [26, 14], store: [15, 13], spray: [20, 14], jewel: [15, 13], hospital: [34, 20], police: [26, 17], bank: [20, 17], club: [22, 18], home: [20, 16] };
 
 // [district, block i, block j, side, kind, label]
 const PLAN = [
@@ -20,8 +20,12 @@ const PLAN = [
   ['main', 13, 3, 's', 'bank'], ['mirage', 6, 4, 'n', 'bank'],
   ['main', 5, 5, 's', 'club'], ['main', 7, 4, 'n', 'club'], ['beach', 16, 0, 's', 'club'],
   ['main', 7, 9, 's', 'home', 'Tinsel Heights flat'], ['beach', 20, 1, 's', 'home', 'Coral Strand condo'], ['main', 11, 6, 'n', 'home', 'Crown penthouse'], ['key', 3, 1, 's', 'home', 'Palisade Key villa'], ['mirage', 1, 3, 's', 'home', 'Mirage Wells motel'], ['gannet', 6, 1, 's', 'home', 'Gannet Point cottage'], ['pine', 3, 0, 's', 'home', 'Highpine lodge'], ['ember', 2, 3, 's', 'home', 'Emberton bungalow'],
+  // saved games remember homes by their place in this list, so newer places go at the end
+  ['main', 8, 3, 's', 'spray'], ['main', 17, 6, 'n', 'spray'], ['main', 3, 10, 's', 'spray'], ['beach', 11, 1, 'n', 'spray'], ['docks', 4, 3, 's', 'spray'], ['foundry', 4, 1, 's', 'spray'], ['maple', 7, 3, 's', 'spray'], ['orchard', 4, 7, 'n', 'spray'], ['mirage', 4, 2, 's', 'spray'], ['cane', 2, 2, 's', 'spray'], ['ember', 1, 1, 's', 'spray'], ['gannet', 3, 1, 's', 'spray'], ['pine', 2, 1, 's', 'spray'],
+  ['main', 12, 5, 's', 'jewel'], ['beach', 12, 0, 's', 'jewel'], ['mirage', 7, 4, 'n', 'jewel'], ['key', 4, 1, 's', 'jewel'],
+  ['main', 18, 9, 's', 'bank', 'First Bank of Probably'], ['beach', 7, 1, 'n', 'bank', 'First Bank of Probably'], ['maple', 6, 1, 's', 'bank', 'First Bank of Probably'], ['orchard', 5, 6, 's', 'bank', 'First Bank of Probably'], ['cane', 1, 1, 's', 'bank', 'First Bank of Probably'], ['gannet', 2, 2, 's', 'bank', 'First Bank of Probably'],
 ];
-export const LABEL = { guns: 'Loud Hardware', clothes: 'Second Skin', mods: 'Wrench & Flame', cars: 'Halcyon Motor Haus', store: 'Nite Owl Mart', hospital: 'Mercy Point Hospital', police: 'Island Police', bank: 'Bellwether Bank', club: 'Nightclub', home: 'Safehouse', gas: 'Zip Fuel', race: 'Cinder Ring' };
+export const LABEL = { guns: 'Loud Hardware', clothes: 'Second Skin', mods: 'Wrench & Flame', spray: 'Second Coat', jewel: 'Vanderglint', cars: 'Halcyon Motor Haus', store: 'Nite Owl Mart', hospital: 'Mercy Point Hospital', police: 'Island Police', bank: 'Bellwether Bank', club: 'Nightclub', home: 'Safehouse', gas: 'Zip Fuel', race: 'Cinder Ring' };
 
 export const pois = [];
 export const poiByBlock = new Map();

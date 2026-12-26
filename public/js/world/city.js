@@ -9,6 +9,7 @@ import { PAL, COL, lin } from './buildings.js';
 import { blockRect, poiByBlock, SHOP_SIZE, SIDEWALK as SW } from './pois.js';
 import { signsOf } from '../render/textures.js';
 import { airport, lot } from './airport.js';
+import { shop } from './interiors.js';
 
 const CURB = 0.15;
 const LAWN = [0.95, 1, 0.85], G1 = lin('#7fae55');
@@ -49,9 +50,8 @@ function rows(C, F, R, rng, lo, hi, alley, pl, make, set = 0) {
     let start = a0;
     for (const p of pl) if (p.side === side) { // reserved shop lot at the west end
       const [w, dd] = SHOP_SIZE[p.kind], f = F.child(p.cu, side === 's' ? b1 - dd / 2 - 0.2 : b0 + dd / 2 + 0.2, side === 's' ? 0 : Math.PI);
-      if (p.kind === 'home') { if (C.home) C.home(p); B.hotel(C, f, { w: 20, d: 16, floors: p.d.id === 'main' ? 9 : 2, seed: hash2(p.id, 5), tint: PAL.pastel[p.id % 8], sign: signsOf('hotel')[p.id % 4] }); } else B.specialShop(C, f, p.kind, hash2(p.id, 3));
+      if (p.kind === 'home') { if (C.home) C.home(p); B.hotel(C, f, { w: 20, d: 16, floors: p.d.id === 'main' ? 9 : 2, seed: hash2(p.id, 5), tint: PAL.pastel[p.id % 8], sign: signsOf('hotel')[p.id % 4] }); } else shop(C, f, p.kind, p);
       start = p.cu + w / 2 + 1; const back = dep - dd - 2; if (back > 5) C.inst('dumpster', F, p.cu, side === 's' ? b1 - dd - 2.4 : b0 + dd + 2.4, CURB, 0, 1, null, 0.9);
-      if (p.kind === 'cars') for (let k = 0; k < 4; k++) C.spot(F, p.cu - 9 + k * 6, side === 's' ? b1 + SW + 1.6 : b0 - SW - 1.6, Math.PI / 2, 'show');
       if (p.kind === 'police') for (let k = 0; k < 2; k++) C.spot(F, p.cu - 6 + k * 9, side === 's' ? b1 + SW + 1.5 : b0 - SW - 1.5, Math.PI / 2, 'police');
     }
     lots(start, a1, lo, hi, rng).forEach(([x0, x1], k) => make(F.child((x0 + x1) / 2, side === 's' ? b1 - dep / 2 - set : b0 + dep / 2 + set, side === 's' ? 0 : Math.PI), x1 - x0, dep, new RNG(rng.int(1e9)), side, k));

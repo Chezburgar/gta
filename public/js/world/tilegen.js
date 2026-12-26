@@ -75,6 +75,10 @@ export function makeContext(t) {
     if (o && bk) { o.prop = { t, type, n }; o.brk = bk; }
     return n;
   };
+  /** Something that shatters: a sheet of glass or the lid of a display case, stretched to size. */
+  const brittle = (type, F, x, z, a, b, y0, y1, sx, sy, sz) => { const X = F.X(x, z), Z = F.Z(x, z), n = pushProp(t, type, X, F.y + y0, Z, F.ang, 1, null), m = t.props.get(type).m, k = n * 16; m[k] *= sx; m[k + 2] *= sx; m[k + 5] *= sy; m[k + 8] *= sz; m[k + 10] *= sz; const o = makeBox(X, Z, F.ang, a, b, F.y + y0, F.y + y1, 'glass'); o.prop = { t, type, n }; o.brk = 2.2; t.boxes.push(o); return o; };
+  C.pane = (F, x, z, w, y0, y1) => brittle('pane', F, x, z, w / 2, 0.05, y0, y1, w, y1 - y0, 1);
+  C.lid = (F, x, z, a, b, y0, y1) => brittle('lid', F, x, z, a, b, y0, y1, a * 2, y1 - y0, b * 2);
   C.far = () => {};
   C.lamp = (F, x, z, y, rot, type) => {
     const A = F.ang + rot, X = F.X(x, z), Z = F.Z(x, z), Y = F.y + y, tall = type === 'lamp', n = pushProp(t, type, X, Y, Z, A, 1, null), o = makeCirc(X, Z, 0.16, Y, Y + (tall ? 7.6 : 4.4), 'pole');
