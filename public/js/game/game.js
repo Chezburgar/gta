@@ -98,7 +98,7 @@ export class Game extends Bus {
   onEnter(v, seat) { this.unpark(v); this.emit('enter', v, seat); }
   onLeave(v) { this.emit('leave', v); }
   onCrime(k, by, v) { this.emit('crime', k, by, v); }
-  evict(v, seat, by) { const o = v.seats[seat]; if (!o) return; const y = v.yaw; o.leave(true); const d = v.door(seat, A), s = Math.sign((d.x - v.p.x) * Math.cos(y) - (d.z - v.p.z) * Math.sin(y)) || 1; o.p.set(d.x, groundAt(d.x, d.z, v.p.y + 0.5, 0.4).h, d.z); o.yaw = y; o.knock([Math.cos(y) * s * 3 + v.v.x, 1.2, -Math.sin(y) * s * 3 + v.v.z], null, 1.1); this.emit('jacked', v, o, by); }
+  evict(v, seat, by) { const o = v.seats[seat]; if (!o) return; const y = v.yaw; o.leave(true); const d = v.door(seat, A), s = Math.sign((d.x - v.p.x) * Math.cos(y) - (d.z - v.p.z) * Math.sin(y)) || 1; o.p.set(d.x, groundAt(d.x, d.z, v.p.y + 0.5, 0.4).h, d.z); o.yaw = y; o.knock([Math.cos(y) * s * 3.4 + v.v.x, 1.5, -Math.sin(y) * s * 3.4 + v.v.z], null, 1.1); this.emit('jacked', v, o, by); }
   detonate() { let n = 0; for (const s of this.shots) if (s.type === 'stick' && s.by === this.player && s.stuck) { s.go = true; n++; } if (n) this.emit('detonate'); return n > 0; }
 
   // -------------------------------------------------------------- one frame
