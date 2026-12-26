@@ -363,7 +363,7 @@ export function gpsRoute(x0, z0, x1, z1) {
   const A = nearestRoad(x0, z0, 500), B = nearestRoad(x1, z1, 700);
   if (!A || !B) return [[x0, z0], [x1, z1]];
   const line = [], p = [0, 0, 0, 0, 0];
-  const add = (e, s0, s1) => { const st = Math.max(1, Math.round(Math.abs(s1 - s0) / 24)); for (let i = 0; i <= st; i++) { edgePoint(e, lerp(s0, s1, i / st), p); line.push([p[0], p[2]]); } };
+  const add = (e, s0, s1) => { const st = Math.max(1, Math.round(Math.abs(s1 - s0) / 24)); for (let i = 0; i <= st; i++) { edgePoint(e, lerp(s0, s1, i / st), p); line.push([p[0], p[2], p[1]]); } };
   if (A.e === B.e) { add(A.e, A.s, B.s); return line; }
   let best = null, bl = Infinity;
   for (const sa of [0, 1]) for (const sb of [0, 1]) {

@@ -22,7 +22,7 @@ export class Peds {
     g.on('bump', (a, b, sp) => { if (sp > 4) for (const v of [a, b]) { const d = v.driver; if (d && this.owns(d) && R() < 0.5) this.say(d, 'crash'); } });
   }
   owns(a) { return a.ai && a.mode !== 'remote' && a.kind !== 'player'; }
-  say(a, k) { if (a.dist > 34 || (a.sayT || 0) > this.g.time) return; a.sayT = this.g.time + 5; const L = SAY[k]; this.g.emit('say', a, L[Math.floor(R() * L.length)]); }
+  say(a, k) { if (a.dist > 34 || (a.sayT || 0) > this.g.time) return; a.sayT = this.g.time + 5; const L = SAY[k]; if (L) this.g.emit('say', a, L[Math.floor(R() * L.length)]); }
   adopt(a, mode, x, z, by) { a.ai = { mode, x, z, t: 14, foe: by, brave: 0.5 }; a.team = a.team || null; this.list.add(a); }
   provoke(a, by) { if (!a.ai || a.ai.fixed) return; const m = a.ai, tough = a.sort === 'gang' || a.sort === 'army' || a.sort === 'guard' || m.brave > 0.86; if (by && tough) { if (m.mode !== 'fight') this.say(a, 'fight'); m.mode = 'fight'; m.foe = by; m.t = 30; a.hostile = by.isMe; } else { m.mode = 'flee'; m.x = by ? by.p.x : a.p.x + R() - 0.5; m.z = by ? by.p.z : a.p.z; m.t = 12 + R() * 6; m.fT = 0; } }
   alarm(x, z, r, by) { for (const a of this.list) { if (a.dead || a.veh || !a.ai || a.ai.mode === 'fight' || a.ai.fixed || a === by) continue; const d = Math.hypot(a.p.x - x, a.p.z - z); if (d > r) continue; if (a.sort === 'gang' && by?.isMe && d < 24 && R() < 0.35) { this.provoke(a, by); continue; } const m = a.ai; if (m.mode !== 'flee' && m.mode !== 'cower') { if (R() < 0.35) this.say(a, 'gun'); m.mode = R() < 0.18 ? 'cower' : 'flee'; } m.x = x; m.z = z; m.t = 9 + R() * 8; m.fT = 0; } for (const v of this.g.traffic?.cars || []) if (v.ai && v.mode === 'lane' && Math.hypot(v.p.x - x, v.p.z - z) < r * 0.8) v.ai.rush = 9; }
