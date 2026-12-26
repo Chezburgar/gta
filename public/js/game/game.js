@@ -48,7 +48,7 @@ export class Game extends Bus {
   }
   /** Streams the surroundings of a point completely. */
   async preload(x, z, report, a = 0.8, b = 1) { this.loading = (this.loading || 0) + 1; try { await this.fill(x, z, report, a, b); } finally { this.loading--; } }
-  async fill(x, z, report, a, b) { const w = this.world; w.planAt = null; let n0 = 0, last = performance.now(); for (let i = 0; i < 4000; i++) { const left = w.stream(x, z, 24); if (left <= 0) break; n0 = Math.max(n0, left); if (performance.now() - last > 30) { report?.(a + (b - a) * (1 - left / n0), 'Building the neighbourhood'); await new Promise((f) => setTimeout(f)); last = performance.now(); } } report?.(b, 'Ready'); }
+  async fill(x, z, report, a, b) { const w = this.world, id = (this.fillId = (this.fillId || 0) + 1); w.planAt = null; let n0 = 0, last = performance.now(); for (let i = 0; i < 4000; i++) { if (id !== this.fillId) return; const left = w.stream(x, z, 24); if (left <= 0) break; n0 = Math.max(n0, left); if (performance.now() - last > 30) { report?.(a + (b - a) * (1 - left / n0), 'Building the neighbourhood'); await new Promise((f) => setTimeout(f)); last = performance.now(); } } report?.(b, 'Ready'); }
 
   newId() { return this.myId + '-' + (this.nid++).toString(36); }
   now() { return Date.now() / 1000 + this.clockOff; }
@@ -60,8 +60,8 @@ export class Game extends Bus {
   dropActor(a) { if (a.gone) return; this.actors.delete(a.uid); this.emit('dropActor', a); a.dispose(); }
   vehNear(x, z, r) { LIST.length = 0; for (const v of this.vehicles.values()) { const dx = v.p.x - x, dz = v.p.z - z, q = r + v.body.reach; if (dx * dx + dz * dz < q * q) LIST.push(v); } return LIST; }
   spawnPlayer(look, at) { if (this.player) { this.actors.delete(this.player.uid); this.player.dispose(); } const p = (this.player = new Player(this, look, { uid: this.myId, x: at.x, y: at.y ?? groundAt(at.x, at.z, 1e9).h, z: at.z, yaw: at.yaw || 0 })); this.actors.set(p.uid, p); this.rig.yaw = at.yaw || 0; this.rig.pitch = -0.1; this.rig.snap = true; this.rig.view = this.prof.view ?? 1; return p; }
-  /** Moves the player anywhere, streaming the place in first. */
-  async teleport(x, z, yaw = 0, y) { const p = this.player; p.leave(true); p.human.rag && p.human.endRag(); p.climb = null; p.entering = null; this.emit('fade', true); await this.preload(x, z); p.p.set(x, y ?? groundAt(x, z, 1e9).h, z); this.cam.position.set(x, p.p.y + 2, z); this.settled = false; this.parkT = 0; if (this.traffic) this.traffic.fresh = this.peds.fresh = 3; p.v.set(0, 0, 0); p.yaw = yaw; p.ground = true; p.swim = false; p.chute = 0; this.rig.yaw = yaw; this.rig.pitch = -0.1; this.rig.snap = true; this.emit('fade', false); }
+  /** Moves the player anywhere, streaming the place in first. If two of these overlap, the later one counts. */
+  async teleport(x, z, yaw = 0, y) { const p = this.player; p.leave(true); p.endOut(); p.human.rag && p.human.endRag(); p.climb = null; p.entering = null; this.emit('fade', true); const id = (this.moveId = (this.moveId || 0) + 1); await this.preload(x, z); if (id !== this.moveId) return; p.p.set(x, y ?? groundAt(x, z, 1e9).h, z); this.cam.position.set(x, p.p.y + 2, z); this.settled = false; this.parkT = 0; if (this.traffic) this.traffic.fresh = this.peds.fresh = 3; p.v.set(0, 0, 0); p.yaw = yaw; p.ground = true; p.swim = false; p.chute = 0; this.rig.yaw = yaw; this.rig.pitch = -0.1; this.rig.snap = true; this.emit('fade', false); }
 
   // -------------------------------------------------------------- parked cars
   tileOn(t) { void t; this.parkT = 0; }
@@ -98,7 +98,7 @@ export class Game extends Bus {
   onEnter(v, seat) { this.unpark(v); this.emit('enter', v, seat); }
   onLeave(v) { this.emit('leave', v); }
   onCrime(k, by, v) { this.emit('crime', k, by, v); }
-  evict(v, seat, by) { const o = v.seats[seat]; if (!o) return; const y = v.yaw; o.leave(true); const d = v.door(seat, A), s = Math.sign((d.x - v.p.x) * Math.cos(y) - (d.z - v.p.z) * Math.sin(y)) || 1; o.p.set(d.x, groundAt(d.x, d.z, v.p.y + 0.5, 0.4).h, d.z); o.yaw = y; o.knock([Math.cos(y) * s * 3.4 + v.v.x, 1.5, -Math.sin(y) * s * 3.4 + v.v.z], null, 1.1); this.emit('jacked', v, o, by); }
+  evict(v, seat, by) { const o = v.seats[seat]; if (!o) return; const y = v.yaw; o.leave(true); const d = v.door(seat, A), s = Math.sign((d.x - v.p.x) * Math.cos(y) - (d.z - v.p.z) * Math.sin(y)) || 1; if (v.M.doors) v.swing(v.M.doors.length > 2 && seat > 1 ? 1 : 0, s, 1.08); o.p.set(d.x, groundAt(d.x, d.z, v.p.y + 0.5, 0.4).h, d.z); o.yaw = y; o.knock([Math.cos(y) * s * 3.4 + v.v.x, 1.5, -Math.sin(y) * s * 3.4 + v.v.z], null, 1.1); this.emit('jacked', v, o, by); }
   detonate() { let n = 0; for (const s of this.shots) if (s.type === 'stick' && s.by === this.player && s.stuck) { s.go = true; n++; } if (n) this.emit('detonate'); return n > 0; }
 
   // -------------------------------------------------------------- one frame

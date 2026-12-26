@@ -1,7 +1,7 @@
 // Builds everything that stands inside one 256 m tile (or one oversized lot):
 // ground mesh, streets, bridges, buildings, plants, water and colliders.
 import * as THREE from 'three';
-import { RNG, clamp, lerp, noise2, hash2, smooth } from '../core/util.js';
+import { RNG, clamp, lerp, noise2, hash2, smooth, wrapAngle } from '../core/util.js';
 import { HALF, CHUNK, NC, DISTRICTS, CIRCUIT, SEED, ROAD_TYPES } from './layout.js';
 import { terrainHeight, biome, waterLevel, districtAt, desertness, forestness, farmness, coastDist, riverDist, APRON } from './terrain.js';
 import { nodes, edges, features, circuit, nearestRoad } from './roads.js';
@@ -210,6 +210,10 @@ function* countryRoads(C, def) {
     for (let i = i0; i < i1; i++) {
       const a = P[i - i0], b = P[i - i0 + 1], n0 = N[i - i0], n1 = N[i - i0 + 1], br = e.bridge[i] || e.bridge[i + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), ang = Math.atan2(b[2] - a[2], b[0] - a[0]), ym = (a[1] + b[1]) / 2;
       C.surf(a[0], a[1] + 0.05, a[2], b[0], b[1] + 0.05, b[2], hw + (br ? 0.2 : 0.6), e.type === 'dirt' ? 'dirt' : 'road', br);
+      if (i > 0 && (br || e.bridge[i - 1])) { // the outside of a bend on a bridge: two straight pieces leave a wedge open there
+        const f0 = Math.atan2(p[i * 3 + 2] - p[i * 3 - 1], p[i * 3] - p[i * 3 - 3]), w = wrapAngle(Math.atan2(p[i * 3 + 5] - p[i * 3 + 2], p[i * 3 + 3] - p[i * 3]) - f0), m = Math.ceil(Math.abs(w) / 0.22);
+        if (0.6 / Math.sin(Math.abs(w) / 2) < hw + 0.2) for (let k = 0; k < m; k++) { const f = f0 + w * (k + 0.5) / m - Math.sign(w) * Math.PI / 2, r = hw - 0.3; C.surf(p[i * 3], p[i * 3 + 1] + 0.05, p[i * 3 + 2], p[i * 3] + Math.cos(f) * r, p[i * 3 + 1] + 0.05, p[i * 3 + 2] + Math.sin(f) * r, (hw + 0.3) * Math.sin(Math.abs(w) / m / 2) + 0.05, e.type === 'dirt' ? 'dirt' : 'road', true); }
+      }
       const F = new Frame((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, ang, 0);
       if (br) {
         const c = COL.conc, W = hw + 0.35, corner = (P0, n, s, y) => [P0[0] + n[0] * s, P0[1] + y, P0[2] + n[1] * s];
