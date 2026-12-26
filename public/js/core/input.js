@@ -9,6 +9,7 @@ for (let i = 0; i < 10; i++) BINDS['slot' + i] = ['Digit' + i];
 const PAD = { jump: 0, roll: 1, reload: 2, enter: 3, wheel: 4, ride: 5, aim: 6, fire: 7, map: 8, menu: 9, sprint: 10, crouch: 11, phone: 12, emote: 13, radio: 14, use: 15 };
 const PAD_CAR = { jump: 5, aim: 4, fire: 1, enter: 3, horn: 10, roll: 11, sprint: 0, map: 8, menu: 9, phone: 12, lights: 13, radio: 14, use: 15, cam: 2 };
 export const KEYNAME = (c) => ({ Space: 'Space', ShiftLeft: 'Shift', Tab: 'Tab', Escape: 'Esc', Enter: 'Enter', Mouse0: 'LMB', Mouse2: 'RMB', ArrowUp: '↑', ArrowDown: '↓' }[c] || c.replace(/^Key|^Digit/, ''));
+const TOUCHNAME = { use: 'Use', enter: 'Car button', ride: 'Car button', jump: 'Jump', roll: 'Roll', crouch: 'Duck', fire: 'Fire', aim: 'Aim', reload: 'Load', wheel: 'Guns', swap: 'Next', phone: 'Phone', jobs: 'Phone', map: 'Minimap', sprint: 'Boost', horn: 'Honk', radio: 'Radio', menu: 'Menu', cam: 'Camera', chat: 'Chat', emote: 'Phone', fwd: 'Stick', back: 'Stick', left: 'Stick', right: 'Stick', lights: 'Lights', scores: 'Menu' };
 const PADNAME = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: 'Back', 9: 'Start', 10: 'L3', 11: 'R3', 12: '↑', 13: '↓', 14: '←', 15: '→' };
 
 export class Input {
@@ -18,7 +19,7 @@ export class Input {
     const typing = (e) => { const t = e.target; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT'); };
     addEventListener('keydown', (e) => { if (typing(e)) return; if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow') || (e.code === 'KeyF' && !e.ctrlKey && !e.metaKey)) e.preventDefault(); if (e.ctrlKey || e.metaKey || e.altKey) return; if (this.onKey && this.onKey(e) === true) { e.preventDefault(); return; } if (!e.repeat) this.press(e.code); this.mode = 'mouse'; });
     addEventListener('keyup', (e) => this.lift(e.code)); addEventListener('blur', () => this.clear()); el.addEventListener('contextmenu', (e) => e.preventDefault());
-    el.addEventListener('mousedown', (e) => { this.mode = 'mouse'; if (this.want && !this.locked && !this.noLock) { this.lock(); return; } if (this.noLock) el.classList.add('hidecur'); this.press('Mouse' + e.button); }); addEventListener('mouseup', (e) => this.lift('Mouse' + e.button));
+    el.addEventListener('mousedown', (e) => { if (performance.now() - (this.lastTouch ?? -1e9) < 900) return; this.mode = 'mouse'; if (this.want && !this.locked && !this.noLock) { this.lock(); return; } if (this.noLock) el.classList.add('hidecur'); this.press('Mouse' + e.button); }); addEventListener('mouseup', (e) => this.lift('Mouse' + e.button));
     addEventListener('mousemove', (e) => { if (!this.want || this.blocked) return; if (!this.locked && !this.noLock) return; const mx = clamp(e.movementX || 0, -260, 260), my = clamp(e.movementY || 0, -260, 260); this.lx += mx * 0.0021; this.ly += my * 0.0021; if (mx || my) this.lastMove = performance.now(); if (this.noLock) this.edge = e.clientX < 6 ? -1 : e.clientX > innerWidth - 7 ? 1 : 0; });
     el.addEventListener('wheel', (e) => { if (this.blocked) return; e.preventDefault(); this.wheelAcc += e.deltaY; if (Math.abs(this.wheelAcc) > 40) { this.press(this.wheelAcc > 0 ? 'WheelDown' : 'WheelUp'); this.wheelAcc = 0; } }, { passive: false });
     document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === el; if (this.locked) this.ever = true; if (was && !this.locked) { this.clear(); if (this.want) this.onLockLost?.(); } }); document.addEventListener('pointerlockerror', () => this.refuse());
@@ -49,5 +50,5 @@ export class Input {
   look() { const k = this.sens / this.zoomed, r = [this.lx * k, this.ly * k * (this.invert ? -1 : 1)]; this.lx = this.ly = 0; return this.blocked ? [0, 0] : r; }
   end() { this.pressed.clear(); this.freed.clear(); }
   /** What to print for an action on the device in use. */
-  name(a) { if (this.mode === 'pad') { const m = this.driving ? PAD_CAR : PAD; return PADNAME[m[a]] || '?'; } return KEYNAME(BINDS[a]?.[0] || '?'); }
+  name(a) { if (this.mode === 'touch') return TOUCHNAME[a] || a; if (this.mode === 'pad') { const m = this.driving ? PAD_CAR : PAD; return PADNAME[m[a]] || '?'; } return KEYNAME(BINDS[a]?.[0] || '?'); }
 }
