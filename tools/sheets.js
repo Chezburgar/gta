@@ -24,3 +24,14 @@ export function cars({ from = 0, n = 25, view = 0.62, lo, cls, ids, el }) {
     const rim = new THREE.Color(D.rimCol || '#b9bdc2'); return { mesh: g, mat, wheels: (m.wheels || []).map((w) => ({ key: w.key, col: rim, lo, m: new THREE.Matrix4().compose(new THREE.Vector3(w.x, w.y, w.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, w.side > 0 ? 0 : Math.PI, 0)), new THREE.Vector3(w.w, w.r, w.r)) })) };
   } }));
 }
+import { GLIST, GUN } from '/public/js/data/guns.js';
+import { buildGun } from '/public/js/entities/gunmesh.js';
+/** Weapons, side on. args: from, n, cls, ids, view */
+export function guns({ from = 0, n = 48, cls, ids, view = Math.PI / 2 - 0.35, el = 0.16 }) {
+  const L = (ids ? ids.map((i) => GUN[i]) : cls ? GLIST.filter((g) => cls.includes(g.cls)) : GLIST).slice(from, from + n);
+  return L.map((D) => ({ name: D.name, view, el, make() {
+    const m = buildGun(D.fam, D.S), mat = machineMaterial(), u = mat.userData.u; u.uP1.value.set(D.cols[0]); u.uP2.value.set(D.cols[1]); u.uFin.value.set(D.rough, D.metal ? 0.9 : 0.1, 0.6, 0);
+    const mesh = new THREE.Mesh(m.geo, mat), g = new THREE.Group(); g.add(mesh); m.geo.computeBoundingBox(); const b = m.geo.boundingBox, c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()); mesh.position.set(-c.x, -b.min.y + 0.02, -c.z); this.y = s.y / 2 + 0.02; this.size = Math.max(s.z * 1.08, s.y * 1.8, 0.2);
+    return { mesh: g, mat, wheels: [] };
+  } }));
+}

@@ -15,7 +15,7 @@ r.debug.onShaderError = (gl, p, vs, fs) => { const e = gl.getShaderInfoLog(vs) +
 { const d = new Uint8Array(64 * 64 * 4); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 255; const t = new THREE.DataTexture(d, 64, 64); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; G.uNoise.value = t; }
 buildLiveries(); const scene = new THREE.Scene(), sky = new Sky(scene, r, 2), hour = +(Q.get('h') || 10); sky.override = hour; sky.weather = { cloud: 0.3, rain: 0 };
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x77736c, roughness: 0.95 })); ground.rotateX(-Math.PI / 2); ground.receiveShadow = true; scene.add(ground);
-const pool = new WheelPool(scene), cam = new THREE.PerspectiveCamera(26, (W / cols) / (H / rows), 0.1, 3000);
+const pool = new WheelPool(scene), cam = new THREE.PerspectiveCamera(26, (W / cols) / (H / rows), +(Q.get('near') || 0.1), 3000);
 window.G = G; window.sheet = async (mod, fn, args) => {
   const list = await (await import(mod))[fn](args || {}), tw = W / cols, th = H / rows; r.setScissorTest(true); r.setClearColor(0x445566); let i = 0, tris = 0, ms = 0; document.querySelectorAll('.l').forEach((e) => e.remove());
   for (const v of list) {
