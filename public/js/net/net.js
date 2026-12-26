@@ -146,7 +146,7 @@ export class Net {
   msg(L, m) {
     const g = this.g, P = this.peers.get(L.id); if (!P || typeof m.t !== 'string') return; if (!P.hi && m.t !== 'hi') return; const v3 = (a, d = 7000) => (Array.isArray(a) ? [num(a[0], -d, d), num(a[1], -200, 4000), num(a[2], -d, d)] : [0, 0, 0]);
     switch (m.t) {
-      case 'hi': case 'sp': { const first = !P.hi; P.hi = true; P.name = txt(m.name, 18).trim() || 'Player'; P.rank = num(m.rank, 1, 200, 1) | 0; P.look = lookFix(m.look); P.k = num(m.k, 0, 1e6) | 0; P.d = num(m.d, 0, 1e6) | 0; P.peace = !!m.pc; if (Array.isArray(m.s)) for (const id of m.s.slice(0, 400)) if (Number.isFinite(id)) this.used(id); if (Array.isArray(m.f)) for (const u of m.f.slice(0, 60)) if (/^f\d+_\d+$/.test(u)) g.flights?.taken(String(u), P); if (first && this.clock === 'peers' && num(m.age, 0, 1e12) > performance.now() - this.born) g.clockOff += num(m.now, 0, 1e12) - g.now(); if (m.vn) g.venues?.got({ l: m.vn }); if (m.in) { const p = v3(m.p); this.person(P, p, num(m.y, -9, 9)); if (m.g && GUN[m.g]) P.a.equip(m.g); } if (first) { g.hud?.note(`<b>${esc(P.name)}</b> is on the island.`, 'people'); for (const i of Array.isArray(m.inv) ? m.inv.slice(0, 3) : []) this.crew.msg(P, { t: 'inv', ...i }); } return; }
+      case 'hi': case 'sp': { const first = !P.hi; P.hi = true; P.name = txt(m.name, 18).trim() || 'Player'; P.rank = num(m.rank, 1, 200, 1) | 0; P.look = lookFix(m.look); P.k = num(m.k, 0, 1e6) | 0; P.d = num(m.d, 0, 1e6) | 0; P.peace = !!m.pc; if (first && this.clock === 'peers' && num(m.age, 0, 1e12) > performance.now() - this.born) g.clockOff += num(m.now, 0, 1e12) - g.now(); if (Array.isArray(m.s)) for (const id of m.s.slice(0, 400)) if (Number.isFinite(id)) this.used(id); if (Array.isArray(m.f)) for (const u of m.f.slice(0, 60)) if (/^f\d+_\d+$/.test(u)) g.flights?.taken(String(u), P); if (m.vn) g.venues?.got({ l: m.vn }); if (m.in) { const p = v3(m.p); this.person(P, p, num(m.y, -9, 9)); if (m.g && GUN[m.g]) P.a.equip(m.g); } if (first) { g.hud?.note(`<b>${esc(P.name)}</b> is on the island.`, 'people'); for (const i of Array.isArray(m.inv) ? m.inv.slice(0, 3) : []) this.crew.msg(P, { t: 'inv', ...i }); } return; }
       case 'bye': this.mesh.cut(P.id); return;
       case 'me': if (m.l) { P.look = lookFix(m.l); P.a?.setLook(P.look); } if (m.r) P.rank = num(m.r, 1, 200, 1) | 0; if ('pc' in m) P.peace = !!m.pc; return;
       case 'aw': P.away = !!m.v; if (P.a) P.a.name = P.name + (P.away ? ' (away)' : ''); return;
@@ -178,7 +178,7 @@ export class Net {
       default: this.crew.msg(P, m);
     }
   }
-  used(id) { const g = this.g; g.usedSpots.set(id, g.time + 420); }
+  used(id) { const g = this.g; g.usedSpots.set(id, g.now() + 420); }
   /** The character of another player. */
   person(P, p, yaw) { const g = this.g; if (P.a) { P.a.setLook(P.look); this.stand(P.a); P.a.p.set(...p); return; } const a = new Actor(g, P.look, { uid: P.id, kind: 'player', mode: 'remote', owner: P.id, x: p[0], y: p[1], z: p[2], yaw }); a.name = P.name; a.col = P.col; a.net = { n: 1, at: performance.now(), p: new V3(...p), v: new V3(), yaw, f: 8, hp: 1 }; g.actors.set(a.uid, a); P.a = a; P.ents.set(1, a); P.x = p[0]; P.z = p[2]; this.crew.team(P); }
   stand(a) { const H = a.human; if (H.rag) H.endRag(); a.dead = false; a.down = 0; a.deadT = 0; a.hp = a.maxHp; a.burnT = 0; const id = a.gun; a.gun = undefined; a.equip(id || null); }

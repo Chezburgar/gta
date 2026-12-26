@@ -90,7 +90,7 @@ export function tower(C, F, s) {
   const lob = 6, base = rng.pick(PAL.office);
   C.fb.walls(F, 0, 0, a, b, 0, lob, 'lobby', base, seed); C.pb.box(F, 0, 0, a + 0.35, b + 0.35, lob, lob + 0.5, C_.trim);
   C.box(F, 0, 0, a, b, 0, lob + 0.5);
-  C.pb.box(F, 0, b + 1.6, 3.4, 1.8, 3.5, 3.8, C_.dark, true); // entrance canopy
+  C.pb.box(F, 0, b + 1.6, 3.4, 1.8, 3.5, 3.8, C_.dark, true); C.slab(F, 0, b + 1.6, 3.4, 1.8, 3.5, 3.8, 'roof').over = true; // entrance canopy
   C.gb.box(F, 0, b + 3.42, 3.4, 0.03, 3.55, 3.75, lin('#ffd9a0'));
   let y = lob + 0.5, x = 0, z = 0, ha = a, hb = b;
   const tiers = shape === 0 ? [[1, 1]] : shape === 1 ? [[1, 0.55], [0.82, 0.83], [0.62, 1]] : shape === 2 ? [[1, 0.24], [0.8, 1]] : shape === 3 ? [[1, 0.7], [0.88, 1]] : [[1, 1]];
@@ -100,8 +100,9 @@ export function tower(C, F, s) {
       const c = Math.min(ha, hb) * 0.34, P = [[ha - c, hb], [ha, hb - c], [ha, -hb + c], [ha - c, -hb], [-ha + c, -hb], [-ha, -hb + c], [-ha, hb - c], [-ha + c, hb]];
       for (let i = 0; i < 8; i++) { const p = P[i], q = P[(i + 1) % 8]; C.fb.wall(F, p[0], p[1], q[0], q[1], y, y1, name, tint, seed + i * 0.09); }
       C.fb.slope(F, [-ha + c, y1, hb, ha - c, y1, hb, ha, y1, hb - c, -ha, y1, hb - c], 'roofGravel', C_.conc); C.fb.flat(F, 0, 0, ha, hb - c, y1, 'roofGravel', C_.conc); C.fb.slope(F, [ha - c, y1, -hb, -ha + c, y1, -hb, -ha, y1, -hb + c, ha, y1, -hb + c], 'roofGravel', C_.conc);
+      C.box(F, 0, 0, ha, hb - c, y, y1); C.box(F, 0, 0, ha - c, hb, y, y1); for (const sx of [-1, 1]) for (const sz of [-1, 1]) C.box(F.child(sx * (ha - c * 0.75), sz * (hb - c * 0.75), sx * sz * Math.PI / 4), 0, 0, c * 0.354, c * 0.707, y, y1); // solid with its corners cut off, like the walls
     } else { C.fb.walls(F, x, z, ha, hb, y, y1, name, tint, seed); C.fb.flat(F, x, z, ha, hb, y1, 'roofGravel', C_.conc); roofBits(C, F, x, z, ha, hb, y1, rng, 2); }
-    C.box(F, x, z, ha, hb, y, y1); C.far(F, x, z, ha, hb, y === lob + 0.5 ? 0 : y, y1, name, tint, seed);
+    if (shape !== 4 || ha <= 9) C.box(F, x, z, ha, hb, y, y1); C.far(F, x, z, ha, hb, y === lob + 0.5 ? 0 : y, y1, name, tint, seed);
     if (name === 'deco' || name === 'office') for (const sx of [-1, 1]) for (const sz of [-1, 1]) C.pb.box(F, x + sx * ha, z + sz * hb, 0.45, 0.45, y, y1 + 0.8, tint);
     y = y1;
   }
@@ -136,7 +137,7 @@ export function midrise(C, F, s) {
 export function hotel(C, F, s) {
   const rng = new RNG(s.seed), a = s.w / 2, b = s.d / 2, g = 5, H = g + s.floors * 3.3, seed = rng.next(), c = s.tint;
   C.fb.walls(F, 0, 0, a, b, 0, g, 'lobby', c, seed); C.fb.walls(F, 0, 0, a, b, g, H, s.facade || 'hotel', c, seed); C.fb.flat(F, 0, 0, a, b, H, 'roofGravel', C_.conc); roofBits(C, F, 0, 0, a, b, H, rng, 3);
-  C.pb.box(F, 0, b + 2.4, a * 0.5, 2.5, 4, 4.4, C_.white, true); for (const k of [-1, 1]) C.pb.cyl(F, k * a * 0.44, b + 4.4, 0.18, 0.18, 0, 4, 8, C_.white, false);
+  C.pb.box(F, 0, b + 2.4, a * 0.5, 2.5, 4, 4.4, C_.white, true); C.slab(F, 0, b + 2.4, a * 0.5, 2.5, 4, 4.4, 'roof').over = true; for (const k of [-1, 1]) { C.pb.cyl(F, k * a * 0.44, b + 4.4, 0.18, 0.18, 0, 4, 8, C_.white, false); C.circ(F, k * a * 0.44, b + 4.4, 0.18, 0, 4); }
   const fin = rng.pick(PAL.neon); C.pb.box(F, a * 0.62, b + 0.6, 0.35, 1.1, g, H + 5, C_.white); C.gb.box(F, a * 0.62, b + 1.75, 0.12, 0.06, g + 1, H + 4.6, fin); C.gb.box(F, 0, b + 4.93, a * 0.5, 0.04, 4.1, 4.3, fin);
   C.sb.put(F, -a * 0.12, H - 1.2, b + 0.3, Math.min(a * 1.1, 14), Math.min(a * 1.1, 14) / 4.6, signUV(s.sign ?? rng.pick(signsOf('hotel'))));
   C.box(F, 0, 0, a, b, 0, H); C.far(F, 0, 0, a, b, 0, H, s.facade || 'hotel', c, seed);
@@ -221,13 +222,14 @@ export function factory(C, F, s) {
   for (let i = 0; i < 2; i++) { const x = (i - 0.5) * a * 0.9, h = H + rng.range(16, 28); C.pb.cyl(F, x, -b - 3, 1.9, 1.35, 0, h, 12, i ? C_.conc : PAL.brick[1]); C.pb.cyl(F, x, -b - 3, 1.45, 1.45, h - 2.5, h - 1.2, 12, C_.red, false); C.circ(F, x, -b - 3, 1.9, 0, h); C.gb.box(F, x + 1.4, -b - 3, 0.2, 0.2, h - 0.6, h - 0.2, lin('#ff2a1a')); C.smoke?.(F, x, -b - 3, h); }
   C.box(F, 0, 0, a, b, 0, H); C.far(F, 0, 0, a, b, 0, H + 2, 'brickArch', t, seed);
 }
-export function tank(C, F, x, z, r, h, col) { C.pb.cyl(F, x, z, r, r, 0, h, 18, col); C.pb.cyl(F, x, z, r, r * 0.2, h, h + r * 0.18, 18, col); C.pb.cyl(F, x, z, r + 0.08, r + 0.08, h * 0.5, h * 0.5 + 0.3, 18, C_.steel, false); C.pb.beam(F, x + r + 0.2, 0, z, x + r + 0.2, h, z, 0.12, C_.dark); C.circ(F, x, z, r, 0, h); }
+export function tank(C, F, x, z, r, h, col) { C.pb.cyl(F, x, z, r, r, 0, h, 18, col); C.pb.cyl(F, x, z, r, r * 0.2, h, h + r * 0.18, 18, col); C.pb.cyl(F, x, z, r + 0.08, r + 0.08, h * 0.5, h * 0.5 + 0.3, 18, C_.steel, false); C.pb.beam(F, x + r + 0.2, 0, z, x + r + 0.2, h, z, 0.12, C_.dark); C.circ(F, x, z, r, 0, h); C.wedge(F, x, z, r * 0.86, r * 0.86, h, h + r * 0.18, r * 0.18, r * 0.18, 'roof'); }
 export function silo(C, F, x, z, r, h) { C.pb.cyl(F, x, z, r, r, 0, h, 14, C_.steel); C.pb.cyl(F, x, z, r + 0.05, 0.3, h, h + r * 0.8, 14, C_.white); C.circ(F, x, z, r, 0, h); }
 export function crane(C, F, s = {}) { // ship-to-shore gantry
-  const c = s.col || lin('#d8682a'), H = 30; for (const x of [-9, 9]) for (const z of [-7, 7]) { C.pb.beam(F, x, 0, z, x, H, z, 0.55, c); C.circ(F, x, z, 1, 0, 8); }
+  const c = s.col || lin('#d8682a'), H = 30; for (const x of [-9, 9]) for (const z of [-7, 7]) { C.pb.beam(F, x, 0, z, x, H, z, 0.55, c); C.circ(F, x, z, 0.9, 0, H); }
   for (const x of [-9, 9]) { C.pb.beam(F, x, 9, -7, x, 9, 7, 0.4, c); C.pb.beam(F, x, H, -7, x, H, 7, 0.4, c); C.pb.beam(F, x, 9, -7, x, H, 7, 0.3, c); }
   for (const x of [-3, 3]) { C.pb.beam(F, x, H + 1, -20, x, H + 1, 46, 0.6, c); } for (let z = -20; z <= 46; z += 6) C.pb.beam(F, -3, H + 1, z, 3, H + 1, z, 0.25, c);
   C.pb.beam(F, -9, H, 0, 9, H, 0, 0.5, c); C.pb.beam(F, 0, H, -5, 0, H + 15, -2, 0.55, c); C.pb.beam(F, 0, H + 15, -2, 0, H + 1.5, 40, 0.16, C_.dark); C.pb.beam(F, 0, H + 15, -2, 0, H + 1.5, -19, 0.16, C_.dark); C.pb.box(F, 0, -16, 3.4, 4, H - 3, H + 1, C_.white); C.pb.box(F, 3.5, 14, 1.3, 1.6, H - 3, H - 0.4, C_.white);
+  for (const x of [-9, 9]) for (const y of [9, H]) C.slab(F, x, 0, 0.4, 7, y - 0.4, y + 0.4).over = true; C.slab(F, 0, 13, 3.3, 33, H + 0.6, H + 1.3, 'roof').over = true; C.slab(F, 0, -16, 3.4, 4, H - 3, H + 1).over = true; C.slab(F, 3.5, 14, 1.3, 1.6, H - 3, H - 0.4).over = true; C.circ(F, 0, -3.5, 0.7, H, H + 15);
   C.gb.box(F, 0, -2, 0.3, 0.3, H + 15, H + 15.6, lin('#ff2a1a')); C.far(F, 0, 13, 3, 33, H, H + 2, 'metal', c, 0.3);
 }
 /** Steel-arch hangar with its doors slid open: taxi in, park, or land on the roof. */
@@ -260,7 +262,7 @@ export function hangar(C, F, s) {
 // ---------------------------------------------------------------- shops with a purpose
 /** Fuel canopy with pumps; the kiosk is a separate shop. */
 export function canopy(C, F) {
-  C.pb.box(F, 0, 0, 9, 5, 5, 5.9, C_.white, true); C.pb.box(F, 0, 0, 9.06, 5.06, 5.2, 5.6, lin('#d1301f')); C.gb.box(F, 0, 0, 8.4, 4.4, 4.94, 4.99, lin('#fff1d6'));
+  C.pb.box(F, 0, 0, 9, 5, 5, 5.9, C_.white, true); C.slab(F, 0, 0, 9, 5, 5, 5.9, 'roof').over = true; C.pb.box(F, 0, 0, 9.06, 5.06, 5.2, 5.6, lin('#d1301f')); C.gb.box(F, 0, 0, 8.4, 4.4, 4.94, 4.99, lin('#fff1d6'));
   for (const x of [-5.4, 5.4]) { C.pb.box(F, x, 0, 0.3, 0.3, 0, 5, C_.white); C.pb.box(F, x, 0, 0.9, 2.6, 0, 0.18, C_.conc); C.circ(F, x, 0, 0.4, 0, 5); for (const z of [-1.5, 1.5]) { C.pb.box(F, x, z, 0.35, 0.5, 0.18, 1.9, lin('#d1301f')); C.gb.box(F, x + 0.36, z, 0.01, 0.35, 1.2, 1.6, lin('#cfe8ff')); C.box(F, x, z, 0.35, 0.5, 0, 1.9, 'pump'); } }
 }
 export function billboard(C, F, w, ad, y0 = 5) {
@@ -272,8 +274,8 @@ export function casinoBlock(C, F, s) { // the big resort in Mirage Wells
   C.fb.walls(F, 0, -b * 0.35, a * 0.82, b * 0.4, 0, 12, 'lobby', t, 0.3); C.fb.flat(F, 0, -b * 0.35, a * 0.82, b * 0.4, 12, 'roofGravel', C_.conc); C.box(F, 0, -b * 0.35, a * 0.82, b * 0.4, 0, 12); C.far(F, 0, -b * 0.35, a * 0.82, b * 0.4, 0, 12, 'lobby', t, 0.3);
   for (const [x, z, w, d, h, ly] of [[0, -b * 0.4, 16, 13, 96, 'glassFin'], [-34, -b * 0.4, 18, 10, 66, 'hotel'], [34, -b * 0.4, 18, 10, 66, 'hotel']]) { C.fb.walls(F, x, z, w, d, 12, h, ly, x ? t : lin('#e8b45a'), rng.next()); C.fb.flat(F, x, z, w, d, h, 'roofGravel', C_.conc); C.box(F, x, z, w, d, 12, h); C.far(F, x, z, w, d, 0, h, ly, x ? t : lin('#e8b45a'), 0.4); for (const k of [-1, 1]) { C.gb.box(F, x + k * w, z + d, 0.25, 0.25, 12, h, x ? pink : gold); } C.gb.box(F, x, z + d + 0.1, w, 0.15, h - 1.2, h - 0.6, x ? pink : gold); }
   C.pb.cyl(F, 0, -b * 0.4, 8, 0.2, 96, 118, 8, lin('#e8b45a')); C.gb.box(F, 0, -b * 0.4, 0.5, 0.5, 118, 121, gold);
-  C.pb.box(F, 0, b * 0.18, 22, 9, 8, 9.4, C_.white, true); for (let x = -18; x <= 18; x += 9) { C.pb.cyl(F, x, b * 0.18 + 7, 0.8, 0.7, 0, 8, 12, C_.white, false); C.circ(F, x, b * 0.18 + 7, 0.8, 0, 8); } for (let i = 0; i < 30; i++) C.gb.box(F, -21.3 + i * 1.47, b * 0.18 + 9.1, 0.28, 0.1, 8.4, 8.9, i % 2 ? gold : pink);
-  C.sb.put(F, 0, 15.5, b * 0.06 + 9, 40, 9, signUV(17)); C.pb.box(F, 0, b * 0.06 + 8.8, 20.5, 0.2, 10.8, 20.2, C_.black);
+  C.pb.box(F, 0, b * 0.18, 22, 9, 8, 9.4, C_.white, true); C.slab(F, 0, b * 0.18, 22, 9, 8, 9.4, 'roof').over = true; for (let x = -18; x <= 18; x += 9) { C.pb.cyl(F, x, b * 0.18 + 7, 0.8, 0.7, 0, 8, 12, C_.white, false); C.circ(F, x, b * 0.18 + 7, 0.8, 0, 8); } for (let i = 0; i < 30; i++) C.gb.box(F, -21.3 + i * 1.47, b * 0.18 + 9.1, 0.28, 0.1, 8.4, 8.9, i % 2 ? gold : pink);
+  C.sb.put(F, 0, 15.5, b * 0.06 + 9, 40, 9, signUV(17)); C.pb.box(F, 0, b * 0.06 + 8.8, 20.5, 0.2, 10.8, 20.2, C_.black); C.box(F, 0, b * 0.06 + 8.8, 20.5, 0.25, 10.8, 20.2);
   C.pb.cyl(F, 0, b * 0.62, 13, 13, 0, 0.9, 28, C_.white); C.gb.cyl(F, 0, b * 0.62, 12.2, 12.2, 0.5, 0.95, 28, [0.05, 0.42, 0.55]); C.circ(F, 0, b * 0.62, 13, 0, 0.9); C.fountain?.(F, 0, b * 0.62);
 }
 /** The Cauldron: a full bowl with terraces you can climb, four tunnels and a ring roof. */
@@ -291,10 +293,10 @@ export function stadium(C, F, s) {
     C.pb.quad(F, [top[0], y1, top[1], top[2], y1, top[3], o[2], y1, o[3], o[0], y1, o[1]], t); { const w = mid(R(0.975)); C.slab(F.child(w[0], w[1], ang), 0, 0, len(o), Math.hypot(o[0] - top[0], o[1] - top[1]) / 2 + 0.2, y1 - 0.5, y1); } // walkway behind the last row
     if (!gate) { skin(m, 0, 1.4); const I = R(0.66); skin(I, 0, 4); } else { // the tunnel: walls, ceiling and light
       for (const w of [0, 1]) { const P0 = [m[w * 2], m[w * 2 + 1]], P1 = [o[w * 2], o[w * 2 + 1]], L = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]) / 2, g = F.child((P0[0] + P1[0]) / 2, (P0[1] + P1[1]) / 2, Math.atan2(P1[1] - P0[1], P1[0] - P0[0])); C.pb.box(g, 0, 0, L, 0.3, 0, 6.6, cr); C.box(g, 0, 0, L, 0.3, 0, 6.6); }
-      C.pb.quad(F, [m[2], 6.6, m[3], m[0], 6.6, m[1], o[0], 6.6, o[1], o[2], 6.6, o[3]], t.map((v) => v * 0.6)); C.pb.quad(F, [m[0], 6.6, m[1], m[2], 6.6, m[3], m[2], 8.4, m[3], m[0], 8.4, m[1]], cr); const c = mid(R(0.8)); C.slab(F.child(c[0], c[1], ang), 0, 0, len(o), Math.hypot(o[0] - m[0], o[1] - m[1]) / 2, 6.6, 7); C.gb.box(F.child(c[0], c[1], ang), 0, 0, 2.4, 0.2, 6.4, 6.55, lin('#ffe9c0')); C.sb.put(F.child(mid(o)[0] * 1.006, mid(o)[1] * 1.006, ang + Math.PI), 0, 9.4, 0.1, 13, 3, signUV(6 + (i % 4)));
+      C.pb.quad(F, [m[2], 6.6, m[3], m[0], 6.6, m[1], o[0], 6.6, o[1], o[2], 6.6, o[3]], t.map((v) => v * 0.6)); C.pb.quad(F, [m[0], 6.6, m[1], m[2], 6.6, m[3], m[2], 8.4, m[3], m[0], 8.4, m[1]], cr); const c = mid(R(0.8)), dp = Math.hypot(mid(o)[0] - mid(m)[0], mid(o)[1] - mid(m)[1]) / 8; for (let k = 0; k < 4; k++) { const v = R(0.65 + k * 0.1), w = mid(v); C.slab(F.child(w[0], w[1], ang), 0, 0, len(v) + 0.2, dp + 0.1, 6.6, 7).over = true; } C.gb.box(F.child(c[0], c[1], ang), 0, 0, 2.4, 0.2, 6.4, 6.55, lin('#ffe9c0')); C.sb.put(F.child(mid(o)[0] * 1.006, mid(o)[1] * 1.006, ang + Math.PI), 0, 9.4, 0.1, 13, 3, signUV(6 + (i % 4)));
     }
     // ring roof
-    C.pb.quad(F, [rf[0], 25.5, rf[1], rf[2], 25.5, rf[3], ov[2], 23, ov[3], ov[0], 23, ov[1]], i % 2 ? lt : lt.map((v) => v * 0.9)); C.pb.quad(F, [rf[2], 25.35, rf[3], rf[0], 25.35, rf[1], ov[0], 22.85, ov[1], ov[2], 22.85, ov[3]], t); C.pb.quad(F, [ov[2], 22.85, ov[3], ov[0], 22.85, ov[1], ov[0], 23, ov[1], ov[2], 23, ov[3]], lt); C.gb.beam(F, rf[0], 25.6, rf[1], rf[2], 25.6, rf[3], 0.18, lin('#ff6a2a')); { const u = mid(rf), v = mid(ov); C.ramp(F, u[0], 25.5, u[1], v[0], 23, v[1], len(ov) + 0.2, 'roof', 0.3); } if (i % 2) C.pb.beam(F, o[0], 21, o[1], rf[0], 25.2, rf[1], 0.22, C_.dark);
+    C.pb.quad(F, [rf[0], 25.5, rf[1], rf[2], 25.5, rf[3], ov[2], 23, ov[3], ov[0], 23, ov[1]], i % 2 ? lt : lt.map((v) => v * 0.9)); C.pb.quad(F, [rf[2], 25.35, rf[3], rf[0], 25.35, rf[1], ov[0], 22.85, ov[1], ov[2], 22.85, ov[3]], t); C.pb.quad(F, [ov[2], 22.85, ov[3], ov[0], 22.85, ov[1], ov[0], 23, ov[1], ov[2], 23, ov[3]], lt); C.gb.beam(F, rf[0], 25.6, rf[1], rf[2], 25.6, rf[3], 0.18, lin('#ff6a2a')); { const u = mid(rf), v = mid(ov); C.ramp(F, u[0], 25.5, u[1], v[0], 23, v[1], len(ov) + 0.2, 'roof', 0.3).over = true; } if (i % 2) C.pb.beam(F, o[0], 21, o[1], rf[0], 25.2, rf[1], 0.22, C_.dark);
     if (i % 3 === 0) C.gb.beam(F, lerp(rf[0], ov[0], 0.1), 25, lerp(rf[1], ov[1], 0.1), lerp(rf[2], ov[2], 0.1), 25, lerp(rf[3], ov[3], 0.1), 0.24, lin('#fff6de'));
   }
   C.far(F, 0, 0, a * 0.9, b * 0.9, 0, 23, 'ribbon', cr, 0.4);
@@ -319,8 +321,8 @@ export function pineapple(C, F) { // roadside folly
   C.circ(F, 0, 0, 4.4, 0, 12); C.pb.box(F, 0, 5.4, 2.6, 0.2, 1.4, 3, C_.wood); C.far(F, 0, 0, 3.6, 3.6, 0, 14, 'stuccoPlain', lin('#e8a92c'), 0.2);
 }
 export function dish(C, F) {
-  C.pb.cyl(F, 0, 0, 5, 3.4, -1, 9, 12, C_.white); C.circ(F, 0, 0, 5, 0, 16); const n = 22, R = 15;
-  for (let k = 0; k < 4; k++) { const f = (t) => [R * t, 11 + 7 * t * t]; const [r0, y0] = f(k / 4), [r1, y1] = f((k + 1) / 4); for (let i = 0; i < n; i++) { const p = i / n * 6.2832, q = (i + 1) / n * 6.2832, V = (r, y, t) => { const x = r * Math.cos(t), z = r * Math.sin(t); return [x, y * 0.87 - z * 0.5 + 2, z * 0.87 + y * 0.35 - 4]; }; const A = V(r0, y0, p), B = V(r1, y1, p), D = V(r1, y1, q), E = V(r0, y0, q); C.pb.quad(F, [...A, ...E, ...D, ...B], C_.white); C.pb.quad(F, [...A, ...B, ...D, ...E], C_.steel); } }
+  C.pb.cyl(F, 0, 0, 5, 3.4, -1, 9, 12, C_.white); C.circ(F, 0, 0, 4.9, 0, 4); C.circ(F, 0, 0, 4, 4, 10.6); const n = 22, R = 15;
+  for (let k = 0; k < 4; k++) { const f = (t) => [R * t, 11 + 7 * t * t]; const [r0, y0] = f(k / 4), [r1, y1] = f((k + 1) / 4); for (let i = 0; i < n; i++) { const p = i / n * 6.2832, q = (i + 1) / n * 6.2832, V = (r, y, t) => { const x = r * Math.cos(t), z = r * Math.sin(t); return [x, y * 0.87 - z * 0.5 + 2, z * 0.87 + y * 0.35 - 4]; }; const A = V(r0, y0, p), B = V(r1, y1, p), D = V(r1, y1, q), E = V(r0, y0, q); C.pb.quad(F, [...A, ...E, ...D, ...B], C_.white); C.pb.quad(F, [...A, ...B, ...D, ...E], C_.steel); C.ramp(F, ...V(r0, y0, (p + q) / 2), ...V(r1, y1, (p + q) / 2), r1 * Math.sin(Math.PI / n) + 0.12, 'roof', 0.25).over = true; } }
   C.pb.beam(F, 0, 11, 0, 0, 27 * 0.87 + 2, 27 * 0.35, 0.3, C_.steel); C.gb.box(F, 0, 9.4, 0.3, 0.3, 25.5, 26.1, lin('#ff2a1a')); C.far(F, 0, 0, 8, 8, 6, 20, 'stuccoPlain', C_.white, 0.2);
   for (const k of [-1, 1]) { C.fb.walls(F, k * 22, 14, 6, 4, 0, 4, 'panel', C_.white, 0.3); C.fb.flat(F, k * 22, 14, 6, 4, 4, 'roofGravel', C_.conc); C.box(F, k * 22, 14, 6, 4, 0, 4); }
 }

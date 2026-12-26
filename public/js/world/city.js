@@ -6,7 +6,7 @@ import { DISTRICT, toWorld } from './terrain.js';
 import { Frame, WHITE } from './builders.js';
 import * as B from './buildings.js';
 import { PAL, COL, lin } from './buildings.js';
-import { blockRect, poiByBlock, SHOP_SIZE, SIDEWALK as SW } from './pois.js';
+import { blockRect, poiByBlock, bayAt, SHOP_SIZE, SIDEWALK as SW } from './pois.js';
 import { signsOf } from '../render/textures.js';
 import { airport, lot } from './airport.js';
 import { shop } from './interiors.js';
@@ -29,15 +29,16 @@ function pavement(C, F, u0, v0, u1, v1, inner = 'concrete', tint = WHITE, sw = S
 function furnish(C, F, d, i, j, u0, v0, u1, v1, rng, o = {}) {
   const trees = o.trees ?? TREE[d.style], e = 0.75, lampType = o.lamp || (d.style === 'city' || d.style === 'casino' || d.style === 'beach' ? 'lamp' : 'lampS');
   const sides = [[u0, v1 - e, u1, v1 - e, 0], [u1, v0 + e, u0, v0 + e, Math.PI], [u1 - e, v1, u1 - e, v0, -Math.PI / 2], [u0 + e, v0, u0 + e, v1, Math.PI / 2]];
+  const pl = poiByBlock.get(`${d.id}:${i},${j}`) || [];
   sides.forEach(([ax, az, bx, bz, rot], s) => {
-    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 34)), at = (t) => [lerp(ax, bx, t), lerp(az, bz, t)];
-    for (let k = 0; k < n; k++) { const [x, z] = at((k + 0.5) / n + (s % 2 ? 0.08 : -0.08)); C.lamp(F, x, z, CURB, rot, lampType); }
-    if (trees.length && !o.noTrees) { const m = Math.floor(L / (d.style === 'city' ? 13 : 16)); for (let k = 1; k < m; k++) { if (rng.chance(o.treeGap ?? 0.28)) continue; const [x, z] = at(k / m); C.tree(rng.pick(trees), F, x, z, CURB, rng, d.style === 'city' ? 0.78 : 0.95); } }
+    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 34)), at = (t) => [lerp(ax, bx, t), lerp(az, bz, t)], shut = (x) => s < 2 && pl.some((p) => p.side === 'sn'[s] && bayAt(p, x)); // in front of a drive-in bay
+    for (let k = 0; k < n; k++) { const [x, z] = at((k + 0.5) / n + (s % 2 ? 0.08 : -0.08)); if (!shut(x)) C.lamp(F, x, z, CURB, rot, lampType); }
+    if (trees.length && !o.noTrees) { const m = Math.floor(L / (d.style === 'city' ? 13 : 16)); for (let k = 1; k < m; k++) { if (rng.chance(o.treeGap ?? 0.28)) continue; const [x, z] = at(k / m); if (shut(x)) continue; C.tree(rng.pick(trees), F, x, z, CURB, rng, d.style === 'city' ? 0.78 : 0.95); } }
     if (o.plain) return;
-    const put = (p, type, off = 0.2, r = 0.3) => { if (rng.chance(p)) { const [x, z] = at(rng.range(0.12, 0.88)); C.inst(type, F, x - Math.sin(rot) * -off * 0, z, CURB, rot, 1, null, r); } };
+    const put = (p, type, off = 0.2, r = 0.3) => { if (rng.chance(p)) { const [x, z] = at(rng.range(0.12, 0.88)); if (!shut(x)) C.inst(type, F, x - Math.sin(rot) * -off * 0, z, CURB, rot, 1, null, r); } };
     put(0.5, 'hydrant'); put(0.65, 'bin'); put(0.4, 'bench', 0.4, 0.5); put(0.22, 'mailbox'); put(0.25, 'newsbox');
-    if (rng.chance(0.14) && L > 60) { const [x, z] = at(0.3); C.inst('busstop', F, x, z, CURB, rot, 1, null, 0); C.box(F.child(x, z, rot), 0, -0.55, 1.9, 0.08, CURB, 2.5); }
-    if (o.meters) for (let k = 0; k < L / 7; k++) { if (rng.chance(0.4)) continue; const [x, z] = at((k * 7 + 5) / L); if ((k * 7 + 5) < L - 5) C.inst('meter', F, x, z, CURB, rot, 1, null, 0.12); }
+    if (rng.chance(0.14) && L > 60 && !shut(at(0.3)[0])) { const [x, z] = at(0.3); C.inst('busstop', F, x, z, CURB, rot, 1, null, 0); C.box(F.child(x, z, rot), 0, -0.55, 1.9, 0.08, CURB, 2.5); }
+    if (o.meters) for (let k = 0; k < L / 7; k++) { if (rng.chance(0.4)) continue; const [x, z] = at((k * 7 + 5) / L); if ((k * 7 + 5) < L - 5 && !shut(x)) C.inst('meter', F, x, z, CURB, rot, 1, null, 0.12); }
   });
 }
 /** Splits a frontage into lots. */

@@ -76,19 +76,21 @@ export function gridGround(x, z) {
 
 const hit = { h: 0, kind: 'land', box: null, dhx: 0, dhz: 0 };
 /** Highest walkable surface at or below y + step. */
+// Asked "from the sky" (y left at 1e9) it looks past canopies and the like, so what gets put somewhere stands under them; anything with a real height lands on top.
 export function groundAt(x, z, y = 1e9, step = 0.7) {
+  const sky = y > 1e8;
   const g = gridGround(x, z);
   hit.box = null; hit.surf = null;
   if (g) { hit.h = g.h; hit.kind = g.walk ? 'walk' : 'road'; } else { hit.h = tileHeight(x, z); hit.kind = 'land'; }
   const c = cells.get(key(ci(x), ci(z)));
   if (c) {
     for (const s of c.s) {
-      const px = x - s.x0, pz = z - s.z0, t = px * s.dx + pz * s.dz; if (t < -0.6 || t > s.l + 0.6) continue;
+      const px = x - s.x0, pz = z - s.z0, t = px * s.dx + pz * s.dz; if (t < -0.6 || t > s.l + 0.6 || (sky && s.over)) continue;
       const q = pz * s.dx - px * s.dz; if (q > s.hw || q < -s.hw) continue;
       const h = s.y0 + (s.y1 - s.y0) * Math.min(1, Math.max(0, t / s.l)); if (h <= y + step && h > hit.h) { hit.h = h; hit.kind = s.kind; hit.surf = s; }
     }
     for (const b of c.b) {
-      if (b.dead || (b.ta === undefined ? b.y1 : b.y0) > y + step || b.y1 <= hit.h) continue; const dx = x - b.x, dz = z - b.z, u = Math.abs(dx * b.c + dz * b.s), v = Math.abs(-dx * b.s + dz * b.c); if (u > b.a || v > b.b) continue;
+      if (b.dead || (sky && b.over) || (b.ta === undefined ? b.y1 : b.y0) > y + step || b.y1 <= hit.h) continue; const dx = x - b.x, dz = z - b.z, u = Math.abs(dx * b.c + dz * b.s), v = Math.abs(-dx * b.s + dz * b.c); if (u > b.a || v > b.b) continue;
       let h = b.y1; if (b.ta !== undefined) { h = b.y0 + (b.y1 - b.y0) * Math.min(1, b.a > b.ta ? (b.a - u) / (b.a - b.ta) : 1, b.b > b.tb ? (b.b - v) / (b.b - b.tb) : 1); if (h > y + step || h <= hit.h) continue; }
       hit.h = h; hit.kind = b.floor || 'roof'; hit.box = b; hit.surf = null;
     }
