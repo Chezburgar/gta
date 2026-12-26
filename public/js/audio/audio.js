@@ -1,12 +1,13 @@
 // The mixer: puts every sound in its place around the listener, runs the
 // engines, sirens, weather and footsteps, and hands the car radio its line.
-import { clamp, lerp, smooth, hashStr } from '../core/util.js';
+import { clamp, lerp, smooth, hashStr, esc } from '../core/util.js';
 import { GUN } from '../data/guns.js';
 import { groundAt, surfaceKind, waterLevel } from '../world/collide.js';
 import { terrainHeight, districtAt } from '../world/terrain.js';
 import { VOLCANO } from '../world/layout.js';
 import { ENG, SIRENS } from './synth.js';
 import { Radio, STATIONS } from './radio.js';
+import { Feed } from './feed.js';
 
 const R = Math.random, rr = (a, b) => a + (b - a) * R(), LOOKS = ['fire', 'waves', 'city', 'crickets', 'wind', 'rain', 'lava'];
 /** name: [volume, distance at which it is half as loud, pitch spread]. */
@@ -47,7 +48,7 @@ class Loop {
 
 export class Audio {
   constructor(g) {
-    this.g = g; g.audio = this; this.buf = new Map(); this.queue = []; this.busy = 0; this.ctx = null; this.live = []; this.motors = new Map(); this.horns = new Map(); this.sirens = new Map(); this.t = 0; this.amb = {}; this.steps = new WeakMap(); this.last = new Map(); this.inside = false; g.sfx = (n, p, a, b) => this.sfx(n, p, a, b); this.radio = new Radio(this); this.stations = STATIONS.map(({ name, sub }) => ({ name, sub })); this.station = -1; this.wantTheme = false;
+    this.g = g; g.audio = this; this.buf = new Map(); this.queue = []; this.busy = 0; this.ctx = null; this.live = []; this.motors = new Map(); this.horns = new Map(); this.sirens = new Map(); this.t = 0; this.amb = {}; this.steps = new WeakMap(); this.last = new Map(); this.inside = false; g.sfx = (n, p, a, b) => this.sfx(n, p, a, b); this.radio = new Radio(this); const S = g.prof.set; S.fm ??= STATIONS[S.radio]?.id; this.feed = new Feed(() => this.retune()); this.stations = this.feed.list; this.station = -1; this.wantTheme = false; this.retune();
     const wake = () => { this.start(); if (this.ctx?.state === 'running') for (const e of ['pointerdown', 'keydown', 'touchend']) removeEventListener(e, wake, true); }; for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, wake, true);
     document.addEventListener('visibilitychange', () => { if (!this.ctx) return; document.visibilityState === 'hidden' ? this.ctx.suspend() : this.ctx.resume(); }); g.on('ui', (dt) => { try { this.update(dt); } catch (e) { g.fail(e); } });
     g.on('say', (a, t) => this.talk(a, t)); g.on('thunder', (d) => this.play('thunder', { vol: clamp(1.1 - d * 0.25, 0.3, 0.9), delay: d, rate: rr(0.8, 1.15) })); g.on('shot', (a, W, mz, ends) => a !== g.player && this.whiz(mz, ends)); g.on('death', (a) => { if (a.kind !== 'player' && R() < 0.5) this.voice(a, true); }); g.on('hurtBy', () => { if (R() < 0.4 && g.player) this.play(`syl:${this.fem(g.player) ? 'f' : 'm'}:${[0, 3][R() * 2 | 0]}`, { p: g.player.p, vol: 0.3, rate: rr(0.75, 0.9), ref: 5 }); }); g.on('enter', (v) => { if (g.player?.veh === v && g.player.seat === 0 && ENG[engineOf(v.D)] && v.rpm < 0.2) v.rpm = 0.5; });
@@ -67,18 +68,20 @@ export class Audio {
   start() {
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return; if (!this.ctx) {
       let c; try { c = this.ctx = new AC({ latencyHint: 'interactive' }); } catch { return; } const G = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; }; const lim = (this.lim = c.createDynamicsCompressor()); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 10; lim.attack.value = 0.002; lim.release.value = 0.16; lim.connect(c.destination); this.master = G(0, lim); this.muf = c.createBiquadFilter(); this.muf.type = 'lowpass'; this.muf.frequency.value = 20000; this.muf.connect(this.master); this.fx = G(1, this.muf); this.eng = G(0.9, this.muf); this.ambi = G(0.8, this.muf); this.uiBus = G(0.9, this.master); this.mus = G(1, this.master); this.verb = c.createConvolver(); this.send = G(this.g.q ? 0.5 : 0, this.verb); this.verb.connect(this.muf); this.levels();
-      const L = (n, b) => new Loop(this, n, b); this.lp = { skid: L('loop:skid', this.fx), skid2: L('loop:skid', this.fx), gravel: L('loop:gravel', this.fx), tyre: L('loop:tyre', this.eng), rush: L('loop:wind', this.eng), scrape: L('loop:scrape', this.fx), fire: L('loop:fire', this.fx), bell: L('loop:bell', this.fx), drill: L('loop:drill', this.fx), hiss: L('loop:hiss', this.fx), waves: L('wide:waves', this.ambi), city: L('wide:city', this.ambi), crickets: L('wide:crickets', this.ambi), wind: L('loop:wind', this.ambi), rain: L('loop:rain', this.ambi), lava: L('loop:lava', this.ambi) }; this.need(FIRST); this.radio.open(c, this.mus); if (this.wantTheme) this.radio.play('theme');
-    } if (this.ctx.state === 'suspended' && document.visibilityState !== 'hidden') this.ctx.resume().catch(() => {});
+      const L = (n, b) => new Loop(this, n, b); this.lp = { skid: L('loop:skid', this.fx), skid2: L('loop:skid', this.fx), gravel: L('loop:gravel', this.fx), tyre: L('loop:tyre', this.eng), rush: L('loop:wind', this.eng), scrape: L('loop:scrape', this.fx), fire: L('loop:fire', this.fx), fm: L('loop:hiss', this.mus), bell: L('loop:bell', this.fx), drill: L('loop:drill', this.fx), hiss: L('loop:hiss', this.fx), waves: L('wide:waves', this.ambi), city: L('wide:city', this.ambi), crickets: L('wide:crickets', this.ambi), wind: L('loop:wind', this.ambi), rain: L('loop:rain', this.ambi), lava: L('loop:lava', this.ambi) }; this.need(FIRST); this.radio.open(c, this.mus); if (this.wantTheme) this.radio.play('theme');
+    } if (this.ctx.state === 'suspended' && document.visibilityState !== 'hidden') this.ctx.resume().catch(() => {}); this.radio.tape.wake();
   }
   levels() { if (!this.ctx) return; const S = this.g.prof.set, t = this.ctx.currentTime; this.master.gain.setTargetAtTime((S.vol ?? 0.8) ** 1.6 * 1.15, t, 0.03); this.mus.gain.setTargetAtTime((S.music ?? 0.6) ** 1.6 * 0.95, t, 0.03); }
   theme(on) { this.wantTheme = on; if (!this.ctx) return; if (on) { this.station = -1; this.radio.play('theme'); } else if (this.radio.id === 'theme') this.radio.stop(1.2); }
   // ---------------------------------------------------------------- radio
-  tune(i, quiet) { const g = this.g, n = this.stations.length; i = i >= n ? -1 : i < -1 ? n - 1 : i; g.prof.set.radio = i; this.station = i; const v = g.player?.veh; if (v && i >= 0 && !quiet) this.play('loop:hiss', { vol: 0.05, dur: 0.22, bus: this.mus }); this.car(true); g.prof.save(); if (!quiet) this.tell(i); }
+  tune(i, quiet) { const g = this.g, n = this.stations.length; i = i >= n ? -1 : i < -1 ? n - 1 : i; g.prof.set.radio = i; if (i >= 0) g.prof.set.fm = this.stations[i].id; this.station = i; const v = g.player?.veh; if (v && i >= 0 && !quiet) this.play('loop:hiss', { vol: 0.05, dur: 0.22, bus: this.mus }); this.car(true); g.prof.save(); if (!quiet) this.tell(i); }
+  /** The dial changed: stay on the station that was on, wherever it is now. */
+  retune() { const S = this.g.prof.set, L = (this.stations = this.feed.list), i = L.findIndex((s) => s.id === S.fm); if (S.radio >= 0) S.radio = i >= 0 ? i : Math.min(S.radio, L.length - 1); this.station = S.radio; if (this.ctx) this.car(true); }
   /** Shows what is playing. */
-  tell(i) { const g = this.g, s = this.radio.now(i); this.told = i < 0 ? '' : i + (s?.title || ''); g.hud?.note(i < 0 ? 'Radio off' : `<b>${this.stations[i].name}</b><br>${s ? `${s.title}, ${s.by}` : this.stations[i].sub}`, 'music'); }
+  tell(i) { const g = this.g, s = this.radio.now(i); this.told = i < 0 ? '' : i + (s?.title || ''); g.hud?.note(i < 0 ? 'Radio off' : `<b>${esc(this.stations[i].name)}</b><br>${esc(s.by ? `${s.title}, ${s.by}` : s.title)}`, 'music'); }
   nextStation(d) { if (!this.g.player?.veh) return; this.tune(this.station + d); }
   /** The radio only plays while you sit in something with an engine. */
-  car(force) { const g = this.g, v = g.player?.veh, on = !!(v && !v.dead && this.ctx && !this.wantTheme && g.prof.set.radio >= 0); if (on === this.carOn && !force) return; this.carOn = on; this.station = g.prof.set.radio ?? 0; if (on) { this.radio.play(this.station); const s = this.radio.now(this.station); if (!force && this.told !== this.station + (s?.title || '')) this.tell(this.station); } else if (this.radio.id !== 'theme') this.radio.stop(0.25); }
+  car(force) { const g = this.g, v = g.player?.veh, on = !!(v && !v.dead && this.ctx && !this.wantTheme && g.prof.set.radio >= 0); if (on) this.feed.look(300); if (on === this.carOn && !force) return; this.carOn = on; this.station = g.prof.set.radio ?? 0; if (on) { this.radio.play(this.station); const s = this.radio.now(this.station); if (!force && this.told !== this.station + (s?.title || '')) this.tell(this.station); } else if (this.radio.id !== 'theme') this.radio.stop(0.25); }
   // ---------------------------------------------------------------- one-shots
   /** Loudness, direction and muffling of something at p. */
   spat(x, y, z, ref = 8) { const g = this.g, c = g.camPos, e = g.cam.matrixWorld.elements, dx = x - c.x, dy = y - c.y, dz = z - c.z, d = Math.hypot(dx, dy, dz), k = d > 0.01 ? (dx * e[0] + dy * e[1] + dz * e[2]) / d : 0, f = d > 0.01 ? -(dx * e[8] + dy * e[9] + dz * e[10]) / d : 1; return { d, g: 1 / (1 + Math.pow(d / ref, 1.7)), pan: clamp(k * 0.8 * smooth(0.4, 4, d), -1, 1), lp: Math.max(500, 17000 * Math.exp(-d / 190) * (f < 0 ? 0.62 : 1)), dop: 1 }; }

@@ -6,6 +6,8 @@ export const iceServers = (auth) => [{ urls: 'stun:stun.relay.metered.ca:80' }, 
 export const SERVER = '';
 /** Used when the game is on plain web hosting without its own server. */
 export const BROKER = 'wss://0.peerjs.com/peerjs';
+/** The function that hands out the owner's radio stations (supabase/functions/heat-radio). '' leaves only the built-in ones. */
+export const RADIO = 'https://bgoxonxxutkporbqbtbh.supabase.co/functions/v1/heat-radio';
 export const MAX_PLAYERS = 16;
 /** Put data-online="off" on the <html> tag for a copy of the game without multiplayer. */
 export const ONLINE = globalThis.document?.documentElement.dataset.online !== 'off';
