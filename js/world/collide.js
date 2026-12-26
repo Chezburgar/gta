@@ -1,0 +1,174 @@
+// Static collision: a spatial hash of upright boxes and cylinders, road
+// surfaces and the terrain height tiles. Used by feet, wheels and bullets.
+import { HALF, CHUNK, NC, DISTRICTS } from './layout.js';
+import { terrainHeight, waterLevel, DISTRICT } from './terrain.js';
+
+const CELL = 32, W = Math.ceil((HALF * 2 + 1024) / CELL), O = HALF + 512;
+const key = (i, j) => j * W + i;
+const ci = (v) => Math.floor((v + O) / CELL);
+export const TN = 65, TS = CHUNK / 64;   // height samples per tile side, spacing
+
+const cells = new Map();                 // cell -> {b:[], c:[], s:[]}
+const tiles = new Map();                 // chunk index -> Float32Array heights
+const cellAt = (i, j) => { const k = key(i, j); let c = cells.get(k); if (!c) cells.set(k, (c = { b: [], c: [], s: [] })); return c; };
+
+export function makeBox(x, z, ang, a, b, y0, y1, kind) { return { x, z, c: Math.cos(ang), s: Math.sin(ang), a, b, y0, y1, kind, r: Math.hypot(a, b), prop: null, dead: false }; }
+export function makeCirc(x, z, r, y0, y1, kind) { return { x, z, r, y0, y1, kind, prop: null, dead: false }; }
+export function makeSurf(x0, y0, z0, x1, y1, z1, hw, kind) { const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1; return { x0, y0, z0, y1, dx: dx / l, dz: dz / l, l, hw, kind }; }
+
+function each(x0, z0, x1, z1, f) { for (let j = ci(z0); j <= ci(z1); j++) for (let i = ci(x0); i <= ci(x1); i++) f(cellAt(i, j)); }
+const boxSpan = (b, f) => { const ex = Math.abs(b.c) * b.a + Math.abs(b.s) * b.b, ez = Math.abs(b.s) * b.a + Math.abs(b.c) * b.b; each(b.x - ex, b.z - ez, b.x + ex, b.z + ez, f); };
+const surfSpan = (s, f) => { const x1 = s.x0 + s.dx * s.l, z1 = s.z0 + s.dz * s.l, m = s.hw; each(Math.min(s.x0, x1) - m, Math.min(s.z0, z1) - m, Math.max(s.x0, x1) + m, Math.max(s.z0, z1) + m, f); };
+
+export function addTile(t) {
+  if (t.H) tiles.set(t.id, t);
+  for (const b of t.boxes) boxSpan(b, (c) => c.b.push(b));
+  for (const q of t.circs) each(q.x - q.r, q.z - q.r, q.x + q.r, q.z + q.r, (c) => c.c.push(q));
+  for (const s of t.surfs) surfSpan(s, (c) => c.s.push(s));
+}
+export function removeTile(t) {
+  if (t.H) tiles.delete(t.id);
+  const gone = new Set();
+  for (const b of t.boxes) boxSpan(b, (c) => gone.add(c));
+  for (const q of t.circs) each(q.x - q.r, q.z - q.r, q.x + q.r, q.z + q.r, (c) => gone.add(c));
+  for (const s of t.surfs) surfSpan(s, (c) => gone.add(c));
+  const B = new Set(t.boxes), Q = new Set(t.circs), S = new Set(t.surfs);
+  for (const c of gone) { c.b = c.b.filter((v) => !B.has(v)); c.c = c.c.filter((v) => !Q.has(v)); c.s = c.s.filter((v) => !S.has(v)); }
+}
+/** Loose colliders that belong to no tile (gates, dropped cargo...). */
+export function addBox(b) { boxSpan(b, (c) => c.b.push(b)); return b; }
+export function removeBox(b) { boxSpan(b, (c) => { const i = c.b.indexOf(b); if (i >= 0) c.b.splice(i, 1); }); }
+
+// ---------------------------------------------------------------- ground
+/** Height of the loaded terrain mesh, matching its triangles exactly. */
+export function tileHeight(x, z) {
+  const i = Math.floor((x + HALF) / CHUNK), j = Math.floor((z + HALF) / CHUNK);
+  const t = i >= 0 && j >= 0 && i < NC && j < NC ? tiles.get(j * NC + i) : null;
+  if (!t) return terrainHeight(x, z);
+  const fx = (x - t.x0) / TS, fz = (z - t.z0) / TS, a = Math.min(63, Math.max(0, fx | 0)), b = Math.min(63, Math.max(0, fz | 0)), u = fx - a, v = fz - b, o = b * TN + a, H = t.H;
+  return u + v < 1 ? H[o] + (H[o + 1] - H[o]) * u + (H[o + TN] - H[o]) * v : H[o + TN + 1] + (H[o + TN] - H[o + TN + 1]) * (1 - u) + (H[o + 1] - H[o + TN + 1]) * (1 - v);
+}
+const grids = DISTRICTS.filter((d) => d.id !== 'air');
+export const CURB = 0.15;
+const gi = { h: 0, walk: false };
+/** Street or pavement height inside a street grid; null outside. */
+export function gridGround(x, z) {
+  for (const d of grids) {
+    const dx = x - d.cx, dz = z - d.cz; if (dx * dx + dz * dz > (d.rad + 24) * (d.rad + 24)) continue;
+    const u = dx * d.cos + dz * d.sin, v = -dx * d.sin + dz * d.cos; if (Math.abs(u) > d.hu + 9 || Math.abs(v) > d.hv + 9 || !d.us) continue;
+    gi.h = d.elev; gi.walk = false;
+    let i = Math.max(0, Math.min(d.nu - 1, ((u + d.hu) / d.du) | 0)), j = Math.max(0, Math.min(d.nv - 1, ((v + d.hv) / d.dv) | 0));
+    while (i > 0 && u < d.us[i]) i--; while (i < d.nu - 1 && u > d.us[i + 1]) i++; while (j > 0 && v < d.vs[j]) j--; while (j < d.nv - 1 && v > d.vs[j + 1]) j++;
+    for (const s of d.special) if (i >= s.i0 && i < s.i1 && j >= s.j0 && j < s.j1) {
+      if (u > d.us[s.i0] + d.wu[s.i0] / 2 && u < d.us[s.i1] - d.wu[s.i1] / 2 && v > d.vs[s.j0] + d.wv[s.j0] / 2 && v < d.vs[s.j1] - d.wv[s.j1] / 2) { const low = s.type === 'refinery' || s.type === 'containers' || s.type === 'airstrip'; gi.walk = true; gi.h = d.elev + (low ? 0.03 : CURB); }
+      return gi;
+    }
+    if (u > d.us[i] + d.wu[i] / 2 && u < d.us[i + 1] - d.wu[i + 1] / 2 && v > d.vs[j] + d.wv[j] / 2 && v < d.vs[j + 1] - d.wv[j + 1] / 2) { gi.walk = true; gi.h = d.elev + (d.style === 'military' ? 0.02 : CURB); }
+    return gi;
+  }
+  return null;
+}
+
+const hit = { h: 0, kind: 'land', box: null, dhx: 0, dhz: 0 };
+/** Highest walkable surface at or below y + step. */
+export function groundAt(x, z, y = 1e9, step = 0.7) {
+  const g = gridGround(x, z);
+  hit.box = null; hit.surf = null;
+  if (g) { hit.h = g.h; hit.kind = g.walk ? 'walk' : 'road'; } else { hit.h = tileHeight(x, z); hit.kind = 'land'; }
+  const c = cells.get(key(ci(x), ci(z)));
+  if (c) {
+    for (const s of c.s) {
+      const px = x - s.x0, pz = z - s.z0, t = px * s.dx + pz * s.dz; if (t < -0.6 || t > s.l + 0.6) continue;
+      const q = pz * s.dx - px * s.dz; if (q > s.hw || q < -s.hw) continue;
+      const h = s.y0 + (s.y1 - s.y0) * Math.min(1, Math.max(0, t / s.l)); if (h <= y + step && h > hit.h) { hit.h = h; hit.kind = s.kind; hit.surf = s; }
+    }
+    for (const b of c.b) {
+      if (b.dead || b.y1 > y + step || b.y1 <= hit.h) continue; const dx = x - b.x, dz = z - b.z;
+      if (Math.abs(dx * b.c + dz * b.s) <= b.a && Math.abs(-dx * b.s + dz * b.c) <= b.b) { hit.h = b.y1; hit.kind = 'roof'; hit.box = b; hit.surf = null; }
+    }
+    for (const q of c.c) { if (q.dead || q.r < 0.7 || q.y1 > y + step || q.y1 <= hit.h) continue; const dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz <= q.r * q.r) { hit.h = q.y1; hit.kind = 'roof'; hit.box = q; hit.surf = null; } }
+  }
+  return hit;
+}
+/** Ground kind as a tyre or a foot would feel it: road, walk, grass, sand, dirt, rock, roof, water */
+export function surfaceKind(x, z, kind) {
+  if (kind !== 'land') return kind;
+  const i = Math.floor((x + HALF) / CHUNK), j = Math.floor((z + HALF) / CHUNK), t = tiles.get(j * NC + i); if (!t || !t.W) return 'grass';
+  const a = Math.min(64, Math.max(0, Math.round((x - t.x0) / TS))), b = Math.min(64, Math.max(0, Math.round((z - t.z0) / TS))), o = (b * TN + a) * 4, W4 = t.W;
+  const m = Math.max(W4[o], W4[o + 1], W4[o + 2], W4[o + 3]); return m === W4[o] ? 'grass' : m === W4[o + 1] ? 'sand' : m === W4[o + 2] ? 'rock' : 'dirt';
+}
+export { waterLevel };
+
+// ---------------------------------------------------------------- queries
+/** Calls f(box) and g(circle) for colliders near a point. */
+export function near(x, z, r, f, g) {
+  const i0 = ci(x - r), i1 = ci(x + r), j0 = ci(z - r), j1 = ci(z + r), many = i0 !== i1 || j0 !== j1; const seen = many ? new Set() : null;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const c = cells.get(key(i, j)); if (!c) continue;
+    if (f) for (const b of c.b) { if (b.dead || (seen && seen.has(b))) continue; seen?.add(b); f(b); }
+    if (g) for (const q of c.c) { if (q.dead || (seen && seen.has(q))) continue; seen?.add(q); g(q); }
+  }
+}
+const push = { x: 0, z: 0, hit: null };
+/** Pushes a vertical capsule out of everything solid. Returns the corrected position. */
+export function pushCircle(x, z, r, y0, y1, step = 0.45) {
+  push.hit = null;
+  for (let it = 0; it < 3; it++) {
+    let moved = false;
+    near(x, z, r + 0.1, (b) => {
+      if (b.y1 <= y0 + step || b.y0 >= y1) return;
+      const dx = x - b.x, dz = z - b.z, u = dx * b.c + dz * b.s, v = -dx * b.s + dz * b.c, cu = Math.max(-b.a, Math.min(b.a, u)), cv = Math.max(-b.b, Math.min(b.b, v));
+      let nu = u - cu, nv = v - cv, d2 = nu * nu + nv * nv; if (d2 >= r * r) return; let pen;
+      if (d2 > 1e-9) { const d = Math.sqrt(d2); nu /= d; nv /= d; pen = r - d; } else { const pu = b.a - Math.abs(u), pv = b.b - Math.abs(v); if (pu < pv) { nu = u < 0 ? -1 : 1; nv = 0; pen = pu + r; } else { nu = 0; nv = v < 0 ? -1 : 1; pen = pv + r; } }
+      x += (nu * b.c - nv * b.s) * pen; z += (nu * b.s + nv * b.c) * pen; push.hit = b; moved = true;
+    }, (q) => {
+      if (q.y1 <= y0 + step || q.y0 >= y1) return;
+      const dx = x - q.x, dz = z - q.z, R = r + q.r, d2 = dx * dx + dz * dz; if (d2 >= R * R) return; const d = Math.sqrt(d2) || 1e-4, p = R - d; x += dx / d * p; z += dz / d * p; push.hit = q; moved = true;
+    });
+    if (!moved) break;
+  }
+  push.x = x; push.z = z; return push;
+}
+
+export const ray = { t: 0, x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, kind: '', col: null };
+/** Ray against the world. Direction must be unit length. Returns the shared `ray` record or null. */
+export function raycast(ox, oy, oz, dx, dy, dz, max, skipSmall = false) {
+  let best = max, col = null, nx = 0, ny = 1, nz = 0, kind = '';
+  // walk the hash cells along the ray
+  const hx = Math.abs(dx) < 1e-9 ? 1e-9 : dx, hz = Math.abs(dz) < 1e-9 ? 1e-9 : dz;
+  let i = ci(ox), j = ci(oz); const si = hx > 0 ? 1 : -1, sj = hz > 0 ? 1 : -1;
+  let ti = ((i + (si > 0 ? 1 : 0)) * CELL - O - ox) / hx, tj = ((j + (sj > 0 ? 1 : 0)) * CELL - O - oz) / hz; const dti = CELL / Math.abs(hx), dtj = CELL / Math.abs(hz); let tc = 0;
+  for (let n = 0; n < 400 && tc < best; n++) {
+    const c = cells.get(key(i, j));
+    if (c) {
+      for (const b of c.b) {
+        if (b.dead) continue; const px = ox - b.x, pz = oz - b.z, lu = px * b.c + pz * b.s, lv = -px * b.s + pz * b.c, du = dx * b.c + dz * b.s, dv = -dx * b.s + dz * b.c;
+        let t0 = 0, t1 = best, ax = 0, sg = 0;
+        if (Math.abs(du) < 1e-9) { if (Math.abs(lu) > b.a) continue; } else { let a = (-b.a - lu) / du, e = (b.a - lu) / du, s = -1; if (a > e) { const q = a; a = e; e = q; s = 1; } if (a > t0) { t0 = a; ax = 1; sg = s; } if (e < t1) t1 = e; if (t0 > t1) continue; }
+        if (Math.abs(dv) < 1e-9) { if (Math.abs(lv) > b.b) continue; } else { let a = (-b.b - lv) / dv, e = (b.b - lv) / dv, s = -1; if (a > e) { const q = a; a = e; e = q; s = 1; } if (a > t0) { t0 = a; ax = 2; sg = s; } if (e < t1) t1 = e; if (t0 > t1) continue; }
+        if (Math.abs(dy) < 1e-9) { if (oy < b.y0 || oy > b.y1) continue; } else { let a = (b.y0 - oy) / dy, e = (b.y1 - oy) / dy, s = -1; if (a > e) { const q = a; a = e; e = q; s = 1; } if (a > t0) { t0 = a; ax = 3; sg = s; } if (e < t1) t1 = e; if (t0 > t1) continue; }
+        if (!ax || t0 >= best) continue; best = t0; col = b; kind = b.kind || 'wall'; if (ax === 1) { nx = b.c * sg; ny = 0; nz = b.s * sg; } else if (ax === 2) { nx = -b.s * sg; ny = 0; nz = b.c * sg; } else { nx = 0; ny = sg; nz = 0; }
+      }
+      for (const q of c.c) {
+        if (q.dead || (skipSmall && q.r < 0.5)) continue; const px = ox - q.x, pz = oz - q.z, a = dx * dx + dz * dz; if (a < 1e-9) continue; const b = px * dx + pz * dz, e = px * px + pz * pz - q.r * q.r; if (e < 0) continue; const D = b * b - a * e; if (D < 0) continue;
+        const t = (-b - Math.sqrt(D)) / a; if (t < 0 || t >= best) continue; const y = oy + dy * t; if (y < q.y0 || y > q.y1) continue; best = t; col = q; kind = q.kind || 'pole'; nx = (px + dx * t) / q.r; ny = 0; nz = (pz + dz * t) / q.r;
+      }
+      for (const s of c.s) { // bridge decks from above or below
+        if (!s.deck) continue; const grade = (s.y1 - s.y0) / s.l, px = ox - s.x0, pz = oz - s.z0, along = px * s.dx + pz * s.dz, da = dx * s.dx + dz * s.dz, den = dy - grade * da; if (Math.abs(den) < 1e-6) continue; const t = (s.y0 + grade * along - oy) / den; if (t < 0 || t >= best) continue;
+        const x = px + dx * t, z = pz + dz * t, u = x * s.dx + z * s.dz, v = z * s.dx - x * s.dz; if (u < 0 || u > s.l || Math.abs(v) > s.hw) continue; best = t; col = null; kind = 'road'; nx = 0; ny = dy < 0 ? 1 : -1; nz = 0;
+      }
+    }
+    if (ti < tj) { tc = ti; ti += dti; i += si; } else { tc = tj; tj += dtj; j += sj; }
+  }
+  // terrain
+  const top = 640; let t = 0, prev = 0;
+  if (!(oy > top && dy >= 0)) {
+    let g = floorH(ox, oz); if (oy > g) {
+      while (t < best) { const y = oy + dy * t - g; const st = Math.max(1.2, Math.min(24, y * 0.35)); prev = t; t = Math.min(best, t + st); g = floorH(ox + dx * t, oz + dz * t); if (oy + dy * t <= g) { let a = prev, b = t; for (let k = 0; k < 9; k++) { const m = (a + b) / 2; if (oy + dy * m <= floorH(ox + dx * m, oz + dz * m)) b = m; else a = m; } best = b; col = null; kind = 'ground'; const x = ox + dx * b, z = oz + dz * b, e = 0.6; const hx1 = floorH(x + e, z) - floorH(x - e, z), hz1 = floorH(x, z + e) - floorH(x, z - e); nx = -hx1; ny = 2 * e; nz = -hz1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l; break; } if (dy >= 0 && oy + dy * t > top) break; }
+    }
+  }
+  if (!kind) return null;
+  ray.t = best; ray.x = ox + dx * best; ray.y = oy + dy * best; ray.z = oz + dz * best; ray.nx = nx; ray.ny = ny; ray.nz = nz; ray.kind = kind; ray.col = col; return ray;
+}
+export function floorH(x, z) { const g = gridGround(x, z); return g ? g.h : tileHeight(x, z); }
+export const tileLoaded = (x, z) => tiles.has(Math.floor((z + HALF) / CHUNK) * NC + Math.floor((x + HALF) / CHUNK));
