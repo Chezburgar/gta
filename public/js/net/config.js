@@ -7,3 +7,5 @@ export const SERVER = '';
 /** Used when the game is on plain web hosting without its own server. */
 export const BROKER = 'wss://0.peerjs.com/peerjs';
 export const MAX_PLAYERS = 16;
+/** Put data-online="off" on the <html> tag for a copy of the game without multiplayer. */
+export const ONLINE = globalThis.document?.documentElement.dataset.online !== 'off';

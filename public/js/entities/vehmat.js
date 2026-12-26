@@ -72,7 +72,9 @@ export function machineMaterial(inst = false) {
               vec3 hv = normalize( vd + directionalLights[ 0 ].direction ); reflectedLight.directSpecular += directionalLights[ 0 ].color * pow( saturate( dot( normal, hv ) ), 900.0 ) * step( 0.0, dot( normal, directionalLights[ 0 ].direction ) ) * vPaint * 3.0 * ( 1.0 - smoothstep( 0.45, 0.8, vRgh ) );
             #endif
           }
-        #endif`],
+        #endif
+          reflectedLight.directSpecular /= 1.0 + reflectedLight.directSpecular / 1.3; // a flat panel in the sun glints, it does not glow
+        `],
     ],
   });
   m.userData.u = u; return m;
