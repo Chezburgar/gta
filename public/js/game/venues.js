@@ -9,7 +9,8 @@ import { pois } from '../world/pois.js';
 import { GUN, GLIST, AMMO } from '../data/guns.js';
 import { fight, walkTo, NAV } from './npc.js';
 import { SAY } from './peds.js';
-import { inside, via, lx, lz } from './rooms.js';
+import { inside, via, lx, lz, wx, wz } from './rooms.js';
+import { G as U, indoors } from '../render/materials.js';
 
 const R = Math.random, rr = (a, b) => a + (b - a) * R(), pick = (L) => L[Math.floor(R() * L.length)], V3 = THREE.Vector3, A = new V3(), flat = (p, q) => Math.hypot(p[0] - q.x, p[2] - q.z);
 /** What each kind of place holds and how its people take a gun in the face.
@@ -24,7 +25,7 @@ const KIND = {
 Object.assign(SAY, {
   hello: ['Morning! Fridges are on the left.', 'Welcome in. Mind the wet floor.', 'You break it, you bought it.', 'We take cash, card and compliments.', 'Shout if you need anything. I’ll be here. Always.'], stickup: ['Okay! Okay! It’s the owner’s money anyway!', 'Not again. It’s only Tuesday!', 'I started this job on Monday!', 'Take it! Take the chewing gum too!', 'Please, I have a half-finished sandwich to live for!'],
   safe: ['There’s a safe in the back. I’ll open it!', 'The safe! I know the code! It’s one-two-three-four!', 'You want the safe as well? Fine. FINE.'], empty: ['That’s everything! I swear!', 'We only keep what’s in the drawer!', 'It’s all in the bag. Please go!'], brave: ['Not in MY shop!', 'You picked the wrong counter, pal!', 'I’ve been waiting eleven years for this!'], boss: ['I’ll open the vault! Don’t hurt anyone!', 'I have a pension! Please!', 'The code changes every day. Today it’s my birthday.'],
-  crowd: ['I’m just here for milk!', 'I left my wallet at the beach!', 'Is this one of those flash mobs?', 'I knew I should have shopped online!', 'Oh no no no no.'], yield: ['They don’t pay me enough for this.', 'Easy. Easy! It’s not my money.'], guard: ['Drop it! Now!', 'Security! Hands up!', 'Wrong bank, sunshine!'], alarm: ['The alarm! They pressed the alarm!'], door: ['RUN!', 'Somebody call the police!'],
+  crowd: ['I’m just here for milk!', 'I left my wallet at the beach!', 'Is this one of those flash mobs?', 'I knew I should have shopped online!', 'Oh no no no no.'], yield: ['They don’t pay me enough for this.', 'Easy. Easy! It’s not my money.'], guard: ['Drop it! Now!', 'Security! Hands up!', 'Wrong bank, sunshine!'], alarm: ['The alarm! They pressed the alarm!'], siege: ['We know you’re in there!', 'Come out with your hands up. And the money.', 'The building is surrounded. Mostly.', 'Nobody has to get hurt! Except possibly you!'], raid: ['Going in!', 'Go, go, go!', 'Mind the wet floor!'], door: ['RUN!', 'Somebody call the police!'],
 });
 /** Things that happened in a place, shared by everyone on the island. Masks only ever gain bits until the place resets. */
 const FIELDS = { tl: 1, at: 1, cs: 1, cg: 1, lt: 1, gn: 1, gw: 1, sf: 0, vd: 0, dr: 0, dj: 0, dk: 0, al: 0, sh: 0 }, fresh = () => ({ u: 0, tl: 0, at: 0, cs: 0, cg: 0, lt: 0, gn: 0, gw: 0, sf: 0, vd: 0, dr: 0, dj: 0, dk: 0, al: 0, sh: 0 });
@@ -32,16 +33,18 @@ const NEAR = 62, FAR = 92, DRILL = 46;
 
 export class Venues {
   constructor(g) {
-    this.g = g; g.venues = this; this.hot = []; this.state = new Map(); this.here = null; this.scanT = 0; this.bag = 0; this.bagT = 0; this.runT = -99; this.items = new Map(); this.nk = 0; this.bells = []; this.mat = null; NAV.via = (a, x, z) => (this.hot.length ? via(this.hot, a, x, z) : null); const me = (a) => a && a === g.player;
+    this.g = g; g.venues = this; this.hot = []; this.state = new Map(); this.here = null; this.scanT = 0; this.bag = 0; this.bagT = 0; this.runT = -99; this.items = new Map(); this.nk = 0; this.bells = []; this.drills = []; this.mat = null; NAV.via = (a, x, z) => (this.hot.length ? via(this.hot, a, x, z) : null); const me = (a) => a && a === g.player;
     g.on('shot', (a, W, mz, ends) => { if (!a || a.ai?.room !== undefined) return; for (const r of this.hot) { if (r.d > 60) break; if (inside(r, a.p, 1) || ends.some((e) => inside(r, e, 0))) this.loud(r, a, W.silent); } });
-    g.on('hurtBy', (a, by) => { const r = a.room !== undefined && this.hot.find((q) => q.id === a.room); if (!r || a.dead) return; if (by?.kind === 'player') { this.start(r, by); if (a.ai) { a.ai.hit = g.time; a.ai.by = by; } } });
-    g.on('death', (a, by) => { const r = a.room !== undefined && this.hot.find((q) => q.id === a.room), q = r?.men.find((m) => m.uid === a.uid); if (q && a.mode !== 'remote') { this.set(r, 'gn', q.bit); q.a = null; a.ai = { mode: 'x', fixed: false }; g.peds.list.add(a); } if (r && by?.kind === 'player') this.start(r, by); if (me(a) && this.bag > 0) { const n = this.bag; this.bag = 0; this.spill(a.p.x, a.p.y + 0.35, a.p.z, n, 300, true); g.hud?.note(`Your bag with <b>${fmtMoney(n)}</b> is lying where you fell. It’s on your map until somebody takes it.`, 'bag'); } });
+    g.on('hurtBy', (a, by) => { const r = this.of(a); if (!r || a.dead) return; if (by?.kind === 'player') { this.start(r, by); if (a.ai) { a.ai.hit = g.time; a.ai.by = by; } } });
+    g.on('death', (a, by) => { const r = this.of(a), q = r?.men.find((m) => m.uid === a.uid); if (q && a.mode !== 'remote') { this.set(r, 'gn', q.bit); q.a = null; a.ai = { mode: 'x', fixed: false }; g.peds.list.add(a); } if (r && by?.kind === 'player') this.start(r, by); if (me(a) && this.bag > 0) { const n = this.bag; this.bag = 0; this.spill(a.p.x, a.p.y + 0.35, a.p.z, n, 300, true); g.hud?.note(`Your bag with <b>${fmtMoney(n)}</b> is lying where you fell. It’s on your map until somebody takes it.`, 'bag'); } });
     g.on('busted', () => { if (this.bag > 0) g.hud?.note(`Evidence: <b>${fmtMoney(this.bag)}</b>. The police keep the bag.`, 'police'); this.bag = 0; });
     g.on('blast', (x, y, z, d, rad, by) => { if (!me(by)) return; for (const r of this.hot) if (r.d < 70 && inside(r, { x, y, z }, 2)) this.blown(r, x, y, z, by); });
     g.on('broke', (c, v, V, type, by) => { if (c.loot && me(by)) { this.set(c.loot.r, 'cs', 1 << c.loot.k); this.start(c.loot.r, by); this.loud(c.loot.r, by, true); } else if (type === 'pane' && by?.kind === 'player') for (const r of this.hot) if (r.d < 40 && r.panes?.includes(c)) { this.start(r, by); this.loud(r, by); } });
     g.on('unpark', (v) => { if (v.spot?.cls !== 'show' || !me(v.driver)) return; const r = this.hot.find((q) => q.kind === 'cars' && inside(q, v.p, 0)); if (r) { this.start(r, g.player); this.loud(r, g.player); } });
     g.on('blips', (L) => { for (const it of this.items.values()) if (it.mine && !it.d.gone) L.push({ x: it.x, z: it.z, icon: 'bag', col: '#4f9d4a', edge: true, label: 'Your bag' }); });
   }
+  /** The room somebody works or shops in. */
+  of(a) { return a.room === undefined ? null : this.hot.find((q) => q.id === a.room) || null; }
   // ---------------------------------------------------------------- what happened where
   st(id) { let S = this.state.get(id); if (!S) this.state.set(id, (S = fresh())); return S; }
   /** Changes something about a place and tells everybody. */
@@ -70,8 +73,8 @@ export class Venues {
     if (r.shut) { const s = r.shut, m = (r.shutter = new THREE.Mesh(PROPS.shutter.hi, this.metal())); m.castShadow = true; m.position.set(s.x, s.y + s.h, s.z); m.rotation.y = s.yaw; m.scale.set(s.w, 0.01, 1); m.visible = false; g.scene.add(m); r.parts.push(m); r.shutK = 0; }
   }
   strip(r) { for (const m of r.parts || []) this.g.scene.remove(m); r.parts = []; if (r.col) { removeBox(r.col); r.col = null; } if (r.shutCol) { removeBox(r.shutCol); r.shutCol = null; } for (const c of r.cases || []) c.cover = null; r.door = r.shutter = r.rig = null; r.safeOn = false; }
-  metal() { return (this.mat ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.55 })); }
-  mesh(r, geo, col, x, y, z, yaw, o = {}) { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.6, metalness: 0.2, ...o })); m.position.set(x, y, z); m.rotation.y = yaw; this.g.scene.add(m); r.parts.push(m); return m; }
+  metal() { return (this.mat ||= indoors(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.55 }))); }
+  mesh(r, geo, col, x, y, z, yaw, o = {}) { const m = new THREE.Mesh(geo, indoors(new THREE.MeshStandardMaterial({ color: col, roughness: 0.6, metalness: 0.2, ...o }))); m.position.set(x, y, z); m.rotation.y = yaw; this.g.scene.add(m); r.parts.push(m); return m; }
   /** An emptied display case. */
   cover(r, c) { const a = Math.atan2(c.s[0] - c.p[0], c.s[2] - c.p[2]), m = this.mesh(r, new THREE.BoxGeometry(c.w - 0.07, 0.012, 0.57), '#2a1022', c.p[0], c.p[1] - 0.028, c.p[2], a); m.rotation.order = 'YXZ'; m.rotation.x = 0.177; c.cover = m; }
   openSafe(r) { r.safeOn = true; const s = r.safe, a = Math.atan2(s.f[0] - s.p[0], s.f[2] - s.p[2]), sx = Math.sin(a), sz = Math.cos(a); this.mesh(r, new THREE.PlaneGeometry(0.66, 0.72), '#050607', s.f[0] - sx * 0.008, s.f[1], s.f[2] - sz * 0.008, a); const d = this.mesh(r, new THREE.BoxGeometry(0.68, 0.76, 0.07).translate(0.34, 0, 0), '#4a5157', s.f[0] - sz * 0.34 + sx * 0.05, s.f[1], s.f[2] + sx * 0.34 + sz * 0.05, a - 1.95, { metalness: 0.6 }); d.castShadow = true; }
@@ -108,7 +111,7 @@ export class Venues {
   /** The one doing the robbing runs the people in the room, so they react without delay. */
   claim(r) { const N = this.g.net; if (!N?.on) return; for (const q of r.men) { const a = q.a; if (!a || a.mode !== 'remote') continue; const O = N.peers.get(a.owner)?.a; if (!O || !inside(r, O.p, 4)) N.claim(a); } }
   alarm(r) { if (this.st(r.id).al) return; this.set(r, 'al', this.g.time); }
-  report(r) { this.g.heat?.crime(KIND[r.kind].crime); }
+  report(r) { this.g.heat?.crime(KIND[r.kind].crime, rr(6, 10)); }
   /** Who is pointing a gun at whom? */
   threats(r) {
     for (const P of this.players()) { const G = P.D; if (P.dead || P.veh || !P.aim || !G || G.cls === 'melee' || G.cls === 'thrown' || !inside(r, P.p, 2.5)) continue; let a = null; if (P.isMe) { const o = P.over; if (o && o.room === r.id && !o.dead) a = o; } else { let bd = 0.13; const X = Math.sin(P.yaw) * Math.cos(P.pitch), Y = Math.sin(P.pitch), Z = Math.cos(P.yaw) * Math.cos(P.pitch); for (const q of r.men) { if (!q.a || q.a.dead) continue; q.a.chest(A).sub(P.p); A.y -= 1.35; const d = A.length() || 1, e = Math.acos(clamp((A.x * X + A.y * Y + A.z * Z) / d, -1, 1)); if (e < bd) { bd = e; a = q.a; } } }
@@ -117,8 +120,10 @@ export class Venues {
 
   update(dt) {
     const g = this.g, p = g.player; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.25; this.scan(); } this.here = null; if (p && !p.dead) for (const r of this.hot) if (r.d < 40 && inside(r, p.p, 0.3)) { this.here = r; break; } g.indoor = !!this.here; if (this.here && !this.here.met) { this.here.met = true; if (!p.veh) { g.hud?.tip('shop', 'Walk up to the counter to buy something. Point a gun at whoever stands behind it and you get a different kind of service.'); const c = this.here.men[0]?.a; if (c && !this.here.rob && !this.here.dark) g.peds.say(c, 'hello'); } }
-    this.bells.length = 0; for (const r of this.hot) { if (r.d > 100) break; this.tick(r, dt); } this.purse(dt, p);
+    this.lamps(); this.bells.length = this.drills.length = 0; for (const r of this.hot) { if (r.d > 100) break; this.tick(r, dt); } this.purse(dt, p);
   }
+  /** The closest rooms light up whoever is in them. */
+  lamps() { const t = this.g.time; for (let i = 0; i < 3; i++) { const r = this.hot[i], c = U.uRc.value[i]; if (!r || r.d > 110) { c.set(0, 0, 0); U.uRb.value[i].set(0, 0, 0, 0); continue; } const m = (r.b + r.zb) / 2; U.uRa.value[i].set(wx(r, 0, m), wz(r, 0, m), r.c, r.s); U.uRb.value[i].set(r.a, (r.b - r.zb) / 2, r.y - 0.6, r.y + r.h); if (r.dark) c.set(0.3 + 0.14 * Math.sin(t * 1.9), 0.16 + 0.06 * Math.sin(t * 2.7 + 2), 0.36 + 0.16 * Math.sin(t * 2.3 + 4)); else c.set(0.66, 0.635, 0.585); } }
   tick(r, dt) {
     const g = this.g, S = this.st(r.id), now = g.time; this.threats(r); const b = r.rob; if (b) { if (this.crowdIn(r, 2)) b.last = now; if (b.mine && !S.al && now > b.at && (now - r.guiltT < 60)) this.alarm(r); if (now - b.last > 26) { r.rob = null; for (const q of r.men) if (q.a?.ai && q.a.mode !== 'remote') { q.a.emote = null; q.a.hostile = false; q.a.aim = false; if (q.a.gun) q.a.equip(null); this.fit(q.a, r, q); } } } if (r.guilty && !b && now - r.guiltT > 200) r.guilty = false; if (S.al && now - S.al < 95) this.bells.push({ r, x: r.x, y: r.y + r.h - 0.4, z: r.z });
     for (const q of r.men) { const a = q.a; if (!a || a.gone || a.dead || a.mode === 'remote' || a.human.rag || a.ai?.room !== r.id) continue; this.think(a, r, q, dt); }
@@ -149,9 +154,9 @@ export class Venues {
   /** Behind the counter: hands up, fill the bag, open the safe. Or reach for the shotgun. */
   clerk(a, r, q, dt, by, aimed) {
     const g = this.g, m = a.ai, K = KIND[r.kind], S = this.st(r.id), now = g.time, b = r.rob; if (m.nerve === undefined) m.nerve = q.till === 0 && R() < K.brave; if (m.nerve && now - b.t > 1.2 && (m.hit || (!aimed && now - m.aim > 0.8) || now - b.t > 6)) { m.gun = true; a.pack = K.gun; g.peds.say(a, 'brave'); return; }
-    const job = q.till !== undefined && r.tills?.[q.till] && !(S.tl >> q.till & 1) ? 'till' : q.safe && r.safe && !S.sf ? 'safe' : null; if (aimed && !m.spoke) { m.spoke = true; g.peds.say(a, 'stickup'); } if (now - b.warn < 0.3) m.press = Math.max(m.press, now + 3.5); const pushed = now - m.press < 2.4, d = Math.hypot(by.p.x - a.p.x, by.p.z - a.p.z);
+    const job = q.till !== undefined && r.tills?.[q.till] && !(S.tl >> q.till & 1) ? 'till' : q.safe && r.safe && !S.sf ? 'safe' : null; if (aimed && !m.spoke) { m.spoke = true; g.peds.say(a, 'stickup'); } if (now - b.warn < 0.3) m.press = Math.max(m.press, now + 3.5); const pushed = now - m.press < (!m.go ? 2.4 : job === 'safe' ? 9 : 4.5), d = Math.hypot(by.p.x - a.p.x, by.p.z - a.p.z);
     if (!job) { this.stand(a, by, dt, aimed ? 'hands' : 'cower'); return; } if (!pushed || d > 14) { const idle = now - Math.max(m.press, b.t); this.stand(a, by, dt, idle > 7 ? 'cower' : 'hands'); if (!S.al && idle > 3.5 && !m.btn && R() < dt * 0.3) { m.btn = true; a.human.play('grab', 0.5); this.alarm(r); } return; } if (!m.go && (m.fear || 0) < 0.7 && now - b.warn > 3) return this.stand(a, by, dt, 'hands'); m.go = true;
-    if (job === 'safe' && !m.told) { m.told = now; g.peds.say(a, 'safe'); } if (job === 'safe' && now - m.told < 1.2) return this.stand(a, by, dt, 'hands'); const T = job === 'till' ? r.tills[q.till] : r.safe; if (!this.go(a, T.s[0], T.s[2], 3, dt)) return; a.emote = null; a.wx = a.wz = 0; a.face(Math.atan2(T.p[0] - a.p.x, T.p[2] - a.p.z), 9, dt); const k = job + 'K'; m[k] = (m[k] || 0) + dt * (now - b.warn < 6 ? 1.8 : 1) / (job === 'till' ? K.slow : 6.5); m.beat = (m.beat || 0) - dt; if (m.beat <= 0) { m.beat = 0.62; a.human.play('grab', 0.5, R() < 0.5 ? 1 : -1); g.sfx?.(job === 'till' ? 'drawer' : 'tick', a.p); }
+    if (job === 'safe' && !m.told) { m.told = now; g.peds.say(a, 'safe'); } if (job === 'safe' && now - m.told < 1.2) return this.stand(a, by, dt, 'hands'); const T = job === 'till' ? r.tills[q.till] : r.safe; if (!this.go(a, T.s[0], T.s[2], 3, dt)) { if (job === 'safe') m.press = Math.max(m.press, now - 3); return; } a.emote = null; a.wx = a.wz = 0; a.face(Math.atan2(T.p[0] - a.p.x, T.p[2] - a.p.z), 9, dt); const k = job + 'K'; m[k] = (m[k] || 0) + dt * (now - b.warn < 6 ? 1.8 : 1) / (job === 'till' ? K.slow : 6.5); m.beat = (m.beat || 0) - dt; if (m.beat <= 0) { m.beat = 0.62; a.human.play('grab', 0.5, R() < 0.5 ? 1 : -1); g.sfx?.(job === 'till' ? 'drawer' : 'tick', a.p); }
     if (m[k] < 1) return; if (job === 'till') { this.set(r, 'tl', 1 << q.till); const x = T.p[0] + (T.p[0] - T.s[0]) * 0.3, z = T.p[2] + (T.p[2] - T.s[2]) * 0.3; g.sfx?.('till', a.p); this.spill(x, T.p[1] + 0.16, z, rr(...K.till)); if (!(q.safe && r.safe)) g.peds.say(a, 'empty'); } else { this.set(r, 'sf', 1); g.sfx?.('bolt', a.p); this.spill(T.s[0], r.y + 0.2, T.s[2], rr(...K.safe)); g.peds.say(a, 'empty'); }
   }
   /** The manager knows the code. */
@@ -176,8 +181,8 @@ export class Venues {
   }
   blown(r, x, y, z, by) { const g = this.g, S = this.st(r.id), K = KIND[r.kind], at = (q, d) => q && Math.hypot(q[0] - x, q[1] - y, q[2] - z) < d; this.start(r, by); this.loud(r, by); if (r.safe && !S.sf && at(r.safe.p, 2.4)) { this.set(r, 'sf', 1); this.spill(r.safe.s[0], r.y + 0.25, r.safe.s[2], rr(...K.safe)); } (r.atms || []).forEach((t, i) => { if (!(S.at >> i & 1) && at(t.p, 2.4)) { this.set(r, 'at', 1 << i); this.spill(t.s[0], r.y + 0.25, t.s[2], rr(700, 1700)); } }); if (r.vault && !S.vd && at([r.vault.x, r.vault.y + 1.2, r.vault.z], 3.4)) { this.set(r, 'vd', 1); g.fx.sparks(r.vault.x, r.vault.y + 1.2, r.vault.z, 30); } }
   drill(r, S, dt) {
-    const g = this.g, v = r.vault, c = Math.cos(v.yaw), s = Math.sin(v.yaw); if (!r.rig) { const m = (r.rig = new THREE.Group()), M = (geo, col, x, y, z, rx = 0) => { const q = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, metalness: 0.4 })); q.position.set(x, y, z); q.rotation.x = rx; q.castShadow = true; m.add(q); }; M(new THREE.BoxGeometry(0.3, 0.32, 0.52), '#ff7a1a', 0, 0, 0.5); M(new THREE.CylinderGeometry(0.05, 0.03, 0.42, 8), '#c3c8cb', 0, 0, 0.12, Math.PI / 2); M(new THREE.BoxGeometry(0.1, 0.1, 0.3), '#17181b', 0, 0.2, 0.5); for (const k of [-1, 1]) M(new THREE.BoxGeometry(0.05, 1.2, 0.05), '#3b4147', k * 0.3, -0.55, 0.5); m.position.set(v.x + s * 0.2, v.y + 1.15, v.z + c * 0.2); m.rotation.y = v.yaw; g.scene.add(m); r.parts.push(m); }
-    const D = r.drill; if (!S.dj) { r.rig.position.y = v.y + 1.15 + Math.sin(g.time * 90) * 0.004; if (R() < dt * 26) g.fx.sparks(v.x + s * 0.2, v.y + 1.15, v.z + c * 0.2, 2, s, 0.4, c, 0.6); } if (!D) return; if (S.dj) return; D.k += dt / DRILL; if (D.jam.length && D.k > D.jam[0]) { D.jam.shift(); this.set(r, 'dj', 1); g.sfx?.('clang', r.rig.position); return; } D.t = (D.t || 0) - dt; if (D.t <= 0) { D.t = 0.7; this.set(r, 'dk', +Math.min(0.99, D.k).toFixed(3)); } if (D.k >= 1) this.set(r, 'vd', 1);
+    const g = this.g, v = r.vault, c = Math.cos(v.yaw), s = Math.sin(v.yaw); if (!r.rig) { const m = (r.rig = new THREE.Group()), M = (geo, col, x, y, z, rx = 0) => { const q = new THREE.Mesh(geo, indoors(new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, metalness: 0.4 }))); q.position.set(x, y, z); q.rotation.x = rx; q.castShadow = true; m.add(q); }; M(new THREE.BoxGeometry(0.3, 0.32, 0.52), '#ff7a1a', 0, 0, 0.5); M(new THREE.CylinderGeometry(0.05, 0.03, 0.42, 8), '#c3c8cb', 0, 0, 0.12, Math.PI / 2); M(new THREE.BoxGeometry(0.1, 0.1, 0.3), '#17181b', 0, 0.2, 0.5); for (const k of [-1, 1]) M(new THREE.BoxGeometry(0.05, 1.2, 0.05), '#3b4147', k * 0.3, -0.55, 0.5); m.position.set(v.x + s * 0.2, v.y + 1.15, v.z + c * 0.2); m.rotation.y = v.yaw; g.scene.add(m); r.parts.push(m); }
+    const D = r.drill; if (!S.dj) { this.drills.push({ x: v.x, y: v.y + 1.2, z: v.z }); r.rig.position.y = v.y + 1.15 + Math.sin(g.time * 90) * 0.004; if (R() < dt * 26) g.fx.sparks(v.x + s * 0.2, v.y + 1.15, v.z + c * 0.2, 2, s, 0.4, c, 0.6); } if (!D) return; if (S.dj) return; D.k += dt / DRILL; if (D.jam.length && D.k > D.jam[0]) { D.jam.shift(); this.set(r, 'dj', 1); g.sfx?.('clang', r.rig.position); return; } D.t = (D.t || 0) - dt; if (D.t <= 0) { D.t = 0.7; this.set(r, 'dk', +Math.min(0.99, D.k).toFixed(3)); } if (D.k >= 1) this.set(r, 'vd', 1);
   }
 
   // ---------------------------------------------------------------- the bag
@@ -187,16 +192,18 @@ export class Venues {
     if (!(this.bag > 0) || !p || p.dead) return; const g = this.g, near = this.hot.some((r) => r.d < 45 && r.guilty && r.rob); if (g.heat?.level || near) { this.bagT = 0; return; } this.bagT += dt; if (this.bagT < 4) return; const n = this.bag; this.bag = 0; g.earn(n, { xp: 60 + n * 0.012 }); const s = g.prof.stats; s.robbed = (s.robbed || 0) + n; g.hud?.note(`You got away with <b>${fmtMoney(n)}</b>`, 'bag', n > 20000); g.sfx?.('goal');
   }
   /** Money lying around for anyone to take. */
-  spill(x, y, z, v, life = 240, mine) { const k = `${this.g.myId}.${(this.nk++).toString(36)}`; v = Math.round(v); this.place(k, x, y, z, v, life, mine); this.g.net?.around(x, z, 400, { t: 'vl', k, p: [x, y, z].map((q) => +q.toFixed(2)), v, s: life }); }
+  spill(x, y, z, v, life = 240, mine) { const k = `${this.g.myId}.${(this.nk++).toString(36)}`; v = Math.round(v); this.place(k, x, y, z, v, life, mine); this.g.net?.around(x, z, 400, { t: 'vb', k, p: [x, y, z].map((q) => +q.toFixed(2)), v, s: life }); }
   place(k, x, y, z, v, life, mine) { const g = this.g; if (this.items.has(k)) return; const d = g.life.drop('bag', x, y, z, v, { life, still: true, fall: () => {}, r: 1.25, on: () => { this.items.delete(k); g.net?.tell({ t: 'vx', k }); if (this.here) this.start(this.here, g.player); this.carry(v); } }); this.items.set(k, { d, x, z, mine }); for (const [q, it] of this.items) if (it.d.gone) this.items.delete(q); }
   /** Messages about loose money. */
-  net(m, P) { if (m.t === 'vn') return this.got(m); const k = String(m.k || '').slice(0, 40); if (m.t === 'vx') { const it = this.items.get(k); if (it) { this.g.life.lose(it.d); this.items.delete(k); } return; } if (m.t === 'vl' && Array.isArray(m.p) && k.startsWith(P.id)) { const [x, y, z] = m.p.map(Number); if ([x, y, z].every((q) => Number.isFinite(q) && Math.abs(q) < 7000)) this.place(k, x, y, z, clamp(+m.v || 0, 0, 250000), clamp(+m.s || 60, 5, 400)); } }
+  net(m, P) { if (m.t === 'vn') return this.got(m); const k = String(m.k || '').slice(0, 40); if (m.t === 'vx') { const it = this.items.get(k); if (it) { this.g.life.lose(it.d); this.items.delete(k); } return; } if (m.t === 'vb' && Array.isArray(m.p) && k.startsWith(P.id)) { const [x, y, z] = m.p.map(Number); if ([x, y, z].every((q) => Number.isFinite(q) && Math.abs(q) < 7000)) this.place(k, x, y, z, clamp(+m.v || 0, 0, 250000), clamp(+m.s || 60, 5, 400)); } }
 
   // ---------------------------------------------------------------- questions from other parts of the game
   /** Is somebody there to serve you? */
   serves(r) { const c = r.men[0]?.a; return !!c && !c.dead && !r.rob && !(this.st(r.id).tl & 1) && !this.st(r.id).al; }
   /** The bay a vehicle is standing in. */
   bay(v) { if (!v) return null; for (const r of this.hot) { if (r.d > 40) break; if (!r.bays) continue; for (const b of r.bays) { const dx = v.p.x - b.x, dz = v.p.z - b.z, f = dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw), s = dx * Math.cos(b.yaw) - dz * Math.sin(b.yaw); if (Math.abs(f) < b.b - 1.2 && Math.abs(s) < b.a - 0.4 && Math.abs(v.p.y - b.y) < 3) return { r, b }; } } return null; }
+  /** The vehicle standing in a workshop, closest to the player. */
+  parked(r) { const p = this.g.player.p; let b = null, bd = 1e9; if (r.bays) for (const v of this.g.vehicles.values()) { if (v.dead || v.gone || Math.hypot(v.p.x - r.x, v.p.z - r.z) > 30 || (v.driver && v.driver !== this.g.player) || this.bay(v)?.r !== r) continue; const d = v.p.distanceTo(p); if (d < bd) { bd = d; b = v; } } return b; }
   /** Where police should wait when the one they want is indoors. */
   front(p) { const r = this.here; if (!r || p !== this.g.player) return null; const d = r.doors.find((o) => o.k !== 'b') || r.doors[0]; return { r, x: d.ox, z: d.oz, nx: d.ox - d.x, nz: d.oz - d.z }; }
 }

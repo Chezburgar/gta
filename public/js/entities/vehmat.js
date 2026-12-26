@@ -1,6 +1,6 @@
 // One physically based material for every machine, plus the livery atlas.
 import * as THREE from 'three';
-import { G, patch } from '../render/materials.js';
+import { G, INDOOR, patch } from '../render/materials.js';
 import { RNG } from '../core/util.js';
 
 export const LIV = {}; // name -> [u0, v0, u1, v1]
@@ -46,14 +46,14 @@ export function machineMaterial(inst = false) {
   };
   const m = new THREE.MeshStandardMaterial({ envMapIntensity: 1.1 });
   patch(m, {
-    key: inst ? 'machineI' : 'machine', uniforms: u,
-    vp: `attribute vec4 aC; attribute vec4 aM; ${inst ? 'attribute vec3 iCol;' : ''} varying vec4 vCc; varying vec4 vCm; varying vec2 vLuv; varying vec3 vOp; varying vec3 vP1; uniform vec3 uP1; uniform vec4 uDent[ 6 ];`,
+    key: inst ? 'machineI' : 'machine', uniforms: { ...u, ...INDOOR.uniforms }, vm: INDOOR.vm,
+    vp: `attribute vec4 aC; attribute vec4 aM; ${inst ? 'attribute vec3 iCol;' : ''} varying vec4 vCc; varying vec4 vCm; varying vec2 vLuv; varying vec3 vOp; varying vec3 vP1; uniform vec3 uP1; uniform vec4 uDent[ 6 ];` + INDOOR.vp,
     vert: [['#include <begin_vertex>', /* glsl */`
       vec3 transformed = position; vCc = aC; vCm = aM; vLuv = uv; vOp = position; vP1 = ${inst ? 'iCol' : 'uP1'};
       ${inst ? '' : `for ( int i = 0; i < 6; i ++ ) { if ( uDent[ i ].w > 0.0 ) { vec3 dd = position - uDent[ i ].xyz; float w = exp( - dot( dd, dd ) * 2.6 ) * uDent[ i ].w;
         float cr = 0.55 + 0.45 * sin( position.x * 11.0 + position.z * 9.0 + float( i ) ) * sin( position.y * 13.0 - position.z * 7.0 );
         transformed -= normalize( vec3( uDent[ i ].x, ( uDent[ i ].y - 0.6 ) * 0.5 + 0.001, uDent[ i ].z ) ) * w * cr; } }`}`]],
-    fp: COMMON_FP + ' varying vec3 vP1; uniform float uNightV;',
+    fp: COMMON_FP + ' varying vec3 vP1; uniform float uNightV;' + INDOOR.fp,
     frag: [
       ['#include <color_fragment>', /* glsl */`
         vec3 mb = vCc.rgb * vCc.rgb; vRgh = vCm.x; vMtl = vCm.y; vPaint = 0.0;
@@ -65,8 +65,8 @@ export function machineMaterial(inst = false) {
         diffuseColor.rgb = mb;`],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor = vRgh * ( 1.0 - uWetV * 0.3 );'],
       ['#include <metalnessmap_fragment>', 'float metalnessFactor = vMtl;'],
-      ['#include <emissivemap_fragment>', /* glsl */`{ int id = int( vCm.z * 16.0 + 0.5 ); if ( id > 0 ) totalEmissiveRadiance += mb * uLt[ id ]${inst ? '' : ' * ( 1.0 - uBurn )'}; }`],
-      ['#include <lights_fragment_end>', /* glsl */`#include <lights_fragment_end>
+      ['#include <emissivemap_fragment>', /* glsl */`{ int id = int( vCm.z * 16.0 + 0.5 ); if ( id > 0 ) totalEmissiveRadiance += mb * uLt[ id ]${inst ? '' : ' * ( 1.0 - uBurn )'}; }` + INDOOR.glow],
+      ['#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + INDOOR.dim + /* glsl */`
         #if defined( USE_ENVMAP ) && defined( STANDARD )
           if ( vPaint > 0.01 ) { vec3 vd = normalize( vViewPosition ); float fr = pow( 1.0 - saturate( dot( normal, vd ) ), 5.0 ); reflectedLight.indirectSpecular += getIBLRadiance( vd, normal, 0.04 ) * ( 0.05 + 0.95 * fr ) * vPaint * ( 1.0 - smoothstep( 0.45, 0.8, vRgh ) );
             #if NUM_DIR_LIGHTS > 0

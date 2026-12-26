@@ -10,6 +10,7 @@ export const G = {
   uZenith: { value: new THREE.Color(0.2, 0.45, 0.85) }, uHorizon: { value: new THREE.Color(0.7, 0.82, 0.92) },
   uMoonDir: { value: new THREE.Vector3(-0.4, 0.6, -0.3) }, uCloud: { value: 0.4 }, uGlowCol: { value: new THREE.Color(1.0, 0.72, 0.42) },
   uFocus: { value: new THREE.Vector3() }, uMask: { value: null }, uNoise: { value: null }, uFlash: { value: 0 },
+  uRa: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uRb: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uRc: { value: [0, 1, 2].map(() => new THREE.Vector3()) },
 };
 
 // ---------------------------------------------------------------- fog with height falloff and sun scatter
@@ -54,6 +55,19 @@ export function patch(mat, { uniforms = {}, vp = '', vm = '', fp = '', frag = []
   mat.customProgramCacheKey = () => key;
   return mat;
 }
+/** Lamp light for whatever stands in one of the three closest rooms: centre and direction, size, colour. */
+export const INDOOR = {
+  uniforms: { uRa: G.uRa, uRb: G.uRb, uRc: G.uRc }, vp: ' uniform vec4 uRa[ 3 ]; uniform vec4 uRb[ 3 ]; uniform vec3 uRc[ 3 ]; varying vec3 vIn;', fp: ' varying vec3 vIn;',
+  vm: /* glsl */`{ vec4 rw = vec4( transformed, 1.0 );
+    #ifdef USE_INSTANCING
+      rw = instanceMatrix * rw;
+    #endif
+    rw = modelMatrix * rw; vIn = vec3( 0.0 );
+    for ( int i = 0; i < 3; i ++ ) { vec2 d = rw.xz - uRa[ i ].xy; if ( abs( d.x * uRa[ i ].z + d.y * uRa[ i ].w ) < uRb[ i ].x && abs( d.y * uRa[ i ].z - d.x * uRa[ i ].w ) < uRb[ i ].y && rw.y > uRb[ i ].z && rw.y < uRb[ i ].w ) vIn = uRc[ i ]; } }`,
+  glow: ' totalEmissiveRadiance += diffuseColor.rgb * vIn * ( 0.76 + 0.24 * dot( normal, viewMatrix[ 1 ].xyz ) );', dim: ' { float rin = smoothstep( 0.0, 0.1, vIn.r ); reflectedLight.indirectDiffuse *= 1.0 - 0.45 * rin; reflectedLight.indirectSpecular *= 1.0 - 0.4 * rin; }',
+};
+/** Adds that light to an ordinary material. */
+export const indoors = (m) => patch(m, { key: 'indoors', uniforms: INDOOR.uniforms, vp: INDOOR.vp, vm: INDOOR.vm, fp: INDOOR.fp, frag: [['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + INDOOR.glow], ['#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + INDOOR.dim]] });
 const HASH = /* glsl */`
 float h21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
 `;
