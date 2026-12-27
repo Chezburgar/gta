@@ -197,8 +197,9 @@ export function naturalHeight(x, z) {
   if (des > 0.01) {
     const dune = Math.abs(noise2(x / 190 + noise2(x / 400, z / 400, S + 71), z / 330, S + 70)) * 9;
     let flat = 36 + fbm(x / 800, z / 800, 3, S + 72) * 15 + dune;
-    const m = noise2(x / 520, z / 520, S + 73) + noise2(x / 130, z / 130, S + 74) * 0.12;
-    const mesa = smooth(0.36, 0.43, m) * 62 + smooth(0.52, 0.56, m) * 34;
+    // the walls are never steeper than the ground mesh can draw: k1, k2 are half their width, in units of m
+    const M = (x, z) => noise2(x / 520, z / 520, S + 73) + noise2(x / 130, z / 130, S + 74) * 0.12, m = M(x, z); let mesa = 0;
+    if (m > 0.2) { const g = Math.hypot(M(x + 5, z) - M(x - 5, z), M(x, z + 5) - M(x, z - 5)) / 10, k1 = Math.max(0.035, g * 18), k2 = Math.max(0.02, g * 11); mesa = smooth(0.395 - k1, 0.395 + k1, m) * 62 + smooth(0.54 - k2, 0.54 + k2, m) * 34; }
     flat += mesa * smooth(300, 800, d);
     h = lerp(h, flat, des * smooth(100, 420, d));
   }

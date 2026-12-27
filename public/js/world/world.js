@@ -9,7 +9,7 @@ import { buildPois } from './pois.js';
 import { Frame } from './builders.js';
 import { FID } from '../render/textures.js';
 import { G, M, buildWaterMaterial } from '../render/materials.js';
-import { indexTiles, tileDefs, maskCell, MASKN, buildTile } from './tilegen.js';
+import { indexTiles, tileDefs, maskCell, MASKN, buildTile, far, SEAMS } from './tilegen.js';
 import { buildProps, PROPS } from './props.js';
 import { runBlock } from './city.js';
 import { buildFeature, buildPier } from './roadside.js';
@@ -45,7 +45,7 @@ export class World {
   *farGround() {
     const st = this.q > 0 ? 32 : 64, N = WORLD / st, T = 8, per = N / T; const H = new Float32Array((N + 1) * (N + 1));
     for (let j = 0; j <= N; j++) { for (let i = 0; i <= N; i++) { const x = -HALF + i * st, z = -HALF + j * st, h = terrainHeight(x, z), wl = waterLevel(x, z); H[j * (N + 1) + i] = h < wl ? wl + (h - wl) * 2.4 - 1.5 : h; } if (j % 24 === 23) yield 'shaping mountains'; }
-    const at = (i, j) => H[clamp(j, 0, N) * (N + 1) + clamp(i, 0, N)], idx = []; for (let j = 0; j < per; j++) for (let i = 0; i < per; i++) { const o = j * (per + 1) + i; idx.push(o, o + per + 1, o + 1, o + 1, o + per + 1, o + per + 2); } const index = new THREE.BufferAttribute(new Uint16Array(idx), 1);
+    const at = (i, j) => H[clamp(j, 0, N) * (N + 1) + clamp(i, 0, N)], idx = []; far.h = (x, z) => { const fx = clamp((x + HALF) / st, 0, N), fz = clamp((z + HALF) / st, 0, N), i = Math.min(N - 1, fx | 0), j = Math.min(N - 1, fz | 0), u = fx - i, v = fz - j; return u + v < 1 ? at(i, j) * (1 - u - v) + at(i + 1, j) * u + at(i, j + 1) * v : at(i + 1, j + 1) * (u + v - 1) + at(i, j + 1) * (1 - u) + at(i + 1, j) * (1 - v); }; for (let j = 0; j < per; j++) for (let i = 0; i < per; i++) { const o = j * (per + 1) + i; idx.push(o, o + per + 1, o + 1, o + 1, o + per + 1, o + per + 2); } const index = new THREE.BufferAttribute(new Uint16Array(idx), 1);
     for (let b = 0; b < T; b++) for (let a = 0; a < T; a++) {
       const V = (per + 1) ** 2, pos = new Float32Array(V * 3), nor = new Int8Array(V * 4); let k = 0; for (let j = 0; j <= per; j++) for (let i = 0; i <= per; i++, k++) { const I = a * per + i, J = b * per + j, nx = at(I - 1, J) - at(I + 1, J), nz = at(I, J - 1) - at(I, J + 1), l = Math.hypot(nx, 2 * st, nz); pos[k * 3] = -HALF + I * st; pos[k * 3 + 1] = at(I, J); pos[k * 3 + 2] = -HALF + J * st; nor[k * 4] = nx / l * 127; nor[k * 4 + 1] = 2 * st / l * 127; nor[k * 4 + 2] = nz / l * 127; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setIndex(index); g.computeBoundingSphere(); const m = new THREE.Mesh(g, M.terrainFar); m.matrixAutoUpdate = false; this.scene.add(m);
@@ -77,13 +77,18 @@ export class World {
     for (const [d, t] of this.live) if (!set.has(d) && rectDist(d, x, z) > R + 90) this.drop(d, t);
     if (this.jobDef && !set.has(this.jobDef)) { this.job = this.jobDef = null; }
   }
-  drop(d, t) { this.live.delete(d); this.offTile?.(t); t.dispose(); for (const o of t.objs || []) { this.fx.remove(o); } removeTile(t); this.setMask(d, 0); this.dirty = true; }
+  drop(d, t) { this.live.delete(d); this.offTile?.(t); t.dispose(); for (const o of t.objs || []) { this.fx.remove(o); } removeTile(t); this.setMask(d, 0); this.seams(d); this.dirty = true; }
+  /** Opens the strips towards the distant ground on every side of the loaded area, and shuts them between loaded tiles. */
+  seams(d) {
+    if (d.lot) return; const at = (i, j) => (i < 0 || j < 0 || i >= NC || j >= NC ? null : tileDefs[j * NC + i]);
+    for (const [a, b] of [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0]]) { const n = at(d.i + a, d.j + b), t = n && this.live.get(n); if (!t?.seam) continue; const m = [[0, -1], [1, 0], [0, 1], [-1, 0]].reduce((s, [p, q], k) => s | (this.live.has(at(n.i + p, n.j + q)) ? 0 : 1 << k), 0); t.seam.visible = m > 0; if (m) t.seam.geometry.setIndex(SEAMS[m]); }
+  }
   setMask(d, v) { this.mask.image.data[maskCell(d)] = v; this.mask.needsUpdate = true; }
   show(t) {
     const add = (geo, mat, o = {}) => { if (!geo) return; const m = new THREE.Mesh(geo, mat); m.matrixAutoUpdate = false; m.castShadow = !!o.cast; m.receiveShadow = o.recv !== false; if (o.order) m.renderOrder = o.order; this.scene.add(m); t.meshes.push(m); return m; };
-    const g = t.geo; add(g.terrain, M.terrain, { cast: t.maxH - t.minH > 25 }); add(g.ground, M.ground, { order: 1 }); add(g.facade, M.facade, { cast: true }); add(g.prop, M.solid, { cast: true }); add(g.sign, M.sign); add(g.glow, M.glow, { recv: false }); add(g.water, this.seaNear, { recv: false, order: 5 }); add(g.room, M.room, { cast: true }); add(g.glass, M.glass, { recv: false, order: 7 }); t.geo = null;
+    const g = t.geo; add(g.terrain, M.terrain, { cast: t.maxH - t.minH > 25 }); if (g.seam) { t.seam = add(g.seam, M.terrain); t.seam.visible = false; } add(g.ground, M.ground, { order: 1 }); add(g.facade, M.facade, { cast: true }); add(g.prop, M.solid, { cast: true }); add(g.sign, M.sign); add(g.glow, M.glow, { recv: false }); add(g.water, this.seaNear, { recv: false, order: 5 }); add(g.room, M.room, { cast: true }); add(g.glass, M.glass, { recv: false, order: 7 }); t.geo = null;
     t.objs = []; for (const f of t.fx) { let o = null; if (f.k === 'rotor') { o = new THREE.Mesh(this.blade, M.prop); o.position.set(f.x, f.y, f.z); o.rotation.y = f.yaw; o.castShadow = true; o.userData.spin = [2, 0.9 + (f.x % 1) * 0.3]; } else if (f.k === 'wheel') { o = new THREE.Group(); const w = new THREE.Mesh(this.wheel[0], M.prop), n = new THREE.Mesh(this.wheel[1], M.glow); w.castShadow = true; o.add(w, n); const cab = []; for (let k = 0; k < 16; k++) { const c = new THREE.Mesh(this.wheel[2][k % 4], M.prop); c.userData.a = k / 16 * 6.2832; o.add(c); cab.push(c); } o.userData.wheel = { w, n, cab, r: f.r }; o.position.set(f.x + (f.ox || 0), f.y, f.z); } else if (f.k === 'beam') { o = new THREE.Mesh(BEAM, this.beam); o.position.set(f.x, f.y, f.z); o.userData.spin = [1, 0.5]; o.renderOrder = 6; } if (o) { this.fx.add(o); t.objs.push(o); } }
-    this.live.set(t.def, t); t.live = true; addTile(t); this.setMask(t.def, 255); this.dirty = true; this.onTile?.(t);
+    this.live.set(t.def, t); t.live = true; addTile(t); this.setMask(t.def, 255); this.seams(t.def); this.dirty = true; this.onTile?.(t);
   }
   /** Works on tile generation for up to `budget` ms. Returns tiles still missing. */
   stream(x, z, budget) {

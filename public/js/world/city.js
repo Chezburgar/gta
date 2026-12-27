@@ -138,7 +138,7 @@ function houseRows(C, F, R, rng, pl, o = {}) {
     if (!o.noDrive) { C.gr.rect(f, m * 6.6 - m * 1.4 - 1.9 + (m > 0 ? 0 : 0), hz + 1, m * 6.6 - m * 1.4 + 1.9, dp / 2, CURB + 0.02, 'concrete'); C.gr.rect(f, -m * 1.4 - 0.6, hz + 6, -m * 1.4 + 0.6, dp / 2, CURB + 0.02, 'concrete'); if (g.chance(0.45)) C.spot(f, m * 6.6 - m * 1.4, hz + 9.2, g.chance(0.5) ? 0 : Math.PI, 'house'); }
     if (g.chance(0.75)) C.tree(g.pick(o.trees || ['oak', 'elm', 'maple']), f, -m * w * 0.33, dp / 2 - 4, CURB, g, 0.9); let tx = null; if (g.chance(0.7)) { const kind = g.pick(o.trees || ['oak', 'elm', 'maple']); tx = g.range(-0.35, 0.35) * w; C.tree(kind, f, tx, -dp / 2 + 5, CURB, g, 1); }
     for (let k = 0; k < 4; k++) if (g.chance(0.6)) C.inst('bush', f, -m * 1.4 + g.range(-5, 5), hz + 5.4, CURB, g.range(0, 6), g.range(0.6, 1), null, 0);
-    if (g.chance(0.55)) { const t = g.pick(['hedge', 'picket', 'picket']); for (let k = 0; k < Math.floor(dp / 3); k++) C.inst(t, f, w / 2 - 0.2, -dp / 2 + 1.5 + k * 3, CURB, 1.5708, 1, null, k > dp / 3 - 3 ? 0 : 'panel'); }
+    if (g.chance(0.55)) { const t = g.pick(['hedge', 'picket', 'picket']); for (let k = 0; k < Math.floor(dp / 3); k++) C.inst(t, f, w / 2 - 0.2, -dp / 2 + 1.5 + k * 3, CURB, 1.5708, 1, null, 'panel'); }
     if (g.chance(o.pool ?? 0.16)) { const e = w / 2 - 4.7, px = tx === null || Math.abs(tx - m) > 5.3 ? m : tx < 0 ? Math.min(tx + 5.3, e) : Math.max(tx - 5.3, -e); // beside the tree, not round it
       C.pb.box(f, px, -dp / 2 + 7, 4.4, 2.8, CURB, CURB + 0.12, COL.white); C.gb.box(f, px, -dp / 2 + 7, 4, 2.4, CURB + 0.1, CURB + 0.14, [0.05, 0.45, 0.58]); }
   });

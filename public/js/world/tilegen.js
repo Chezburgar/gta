@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import { RNG, clamp, lerp, noise2, hash2, smooth, wrapAngle } from '../core/util.js';
 import { HALF, CHUNK, NC, DISTRICTS, CIRCUIT, SEED, ROAD_TYPES } from './layout.js';
 import { terrainHeight, biome, waterLevel, districtAt, desertness, forestness, farmness, coastDist, riverDist, padGap, APRON } from './terrain.js';
-import { nodes, edges, features, circuit, roadGap } from './roads.js';
+import { nodes, edges, features, circuit, roadGap, pointAt, alongTo } from './roads.js';
 import { FacadeBuf, SolidBuf, SignBuf, GroundBuf, RoomBuf, Frame, WHITE } from './builders.js';
 import { GID, GROUNDS } from '../render/textures.js';
 import { blockJobs, runBlock, TREE } from './city.js';
-import { makeBox, makeWedge, makeCirc, makeSurf, TN, TS } from './collide.js';
+import { makeBox, makeWedge, makeCirc, makeSurf, crossed, cellHeight, TN, TS } from './collide.js';
 import { buildFeature, buildPier, buildCircuitExtras, beachThings, PIER } from './roadside.js';
 import { COL, lin } from './buildings.js';
 
@@ -45,8 +45,8 @@ export class Tile {
     this.boxes = []; this.circs = []; this.surfs = []; this.views = []; this.props = new Map(); this.meshes = []; this.spots = []; this.lamps = []; this.fx = []; this.signals = []; this.homes = []; this.rooms = []; this.stops = []; this.live = false; this.y = 0;
   }
   /** Height on the tile's own mesh. */
-  at(x, z) { const fx = (x - this.x0) / TS, fz = (z - this.z0) / TS, a = clamp(fx | 0, 0, 63), b = clamp(fz | 0, 0, 63), u = fx - a, v = fz - b, o = b * TN + a, H = this.H; return lerp(lerp(H[o], H[o + 1], u), lerp(H[o + TN], H[o + TN + 1], u), v); }
-  dispose() { for (const m of this.meshes) { m.geometry.dispose(); m.parent?.remove(m); } this.meshes.length = 0; this.live = false; }
+  at(x, z) { const fx = (x - this.x0) / TS, fz = (z - this.z0) / TS, a = clamp(fx | 0, 0, 63), b = clamp(fz | 0, 0, 63); return cellHeight(this.H, b * TN + a, fx - a, fz - b); }
+  dispose() { this.seam?.geometry.setIndex(null); for (const m of this.meshes) { m.geometry.dispose(); m.parent?.remove(m); } this.meshes.length = 0; this.live = false; }
 }
 /** One prop instance: 16 matrix floats + 3 colour floats in growing arrays. */
 export function pushProp(t, type, X, Y, Z, A, s, col, sy = s) {
@@ -117,10 +117,14 @@ const paved = (d, x, z) => { // airport aprons sit on lowered ground so they nev
 };
 const airD = DISTRICTS.find((d) => d.id === 'air');
 let baseIndex = null;
+/** The coarse ground in the distance: far.h(x, z) is its height, set once it is built. */
+export const far = { h: null };
+/** Triangles of the strips that close the gap to it, for every combination of open sides (1 north, 2 east, 4 south, 8 west). */
+export const SEAMS = Array.from({ length: 16 }, (_, m) => { const a = []; for (let e = 0; e < 4; e++) if (m >> e & 1) for (let k = 0; k < 64; k++) { const p = e * 130 + k * 2; a.push(p, p + 2, p + 1, p + 2, p + 3, p + 1); } return new THREE.BufferAttribute(new Uint16Array(a), 1); });
 function* groundMesh(t, out) {
   const N = TN + 2, h = new Float32Array(N * N), { x0, z0 } = t;
   for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) h[j * N + i] = terrainHeight(x0 + (i - 1) * TS, z0 + (j - 1) * TS); if (j % 17 === 16) yield; }
-  const H = (t.H = new Float32Array(TN * TN)), W = (t.W = new Uint8Array(TN * TN * 4)), S = TN * 4, V = TN * TN + S;
+  const H = (t.H = new Float32Array(TN * TN)), W = (t.W = new Uint8Array(TN * TN * 4)), V = TN * TN;
   const pos = new Float32Array(V * 3), nor = new Int8Array(V * 4), cl = new Uint8Array(V * 4), w8 = new Uint8Array(V * 4), low = new Uint8Array(TN * TN);
   const corners = [[0, 0], [256, 0], [0, 256], [256, 256], [128, 128]], gridNear = corners.some(([a, b]) => districtAt(x0 + a, z0 + b, 200)), airNear = x0 + CHUNK > airD.cx - 1200 && x0 < airD.cx + 1200 && z0 + CHUNK > airD.cz - 500 && z0 < airD.cz + 500;
   let mn = 1e9, mx = -1e9, lows = 0;
@@ -136,20 +140,25 @@ function* groundMesh(t, out) {
     }
     if (j % 9 === 8) yield;
   }
-  // skirt hides the seam against the coarse distant ground
-  let v = TN * TN; const ring = []; for (let i = 0; i < 64; i++) ring.push(i); for (let j = 0; j < 64; j++) ring.push(j * TN + 64); for (let i = 64; i > 0; i--) ring.push(64 * TN + i); for (let j = 64; j > 0; j--) ring.push(j * TN); const s0 = v;
-  for (const o of ring) { pos[v * 3] = pos[o * 3]; pos[v * 3 + 1] = pos[o * 3 + 1] - 14; pos[v * 3 + 2] = pos[o * 3 + 2]; for (let k = 0; k < 4; k++) { nor[v * 4 + k] = nor[o * 4 + k]; cl[v * 4 + k] = cl[o * 4 + k]; w8[v * 4 + k] = w8[o * 4 + k]; } v++; }
-  let ix = baseIndex;
-  if (!ix || lows) {
-    const a = []; for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const o = j * TN + i; if (lows && low[o] && low[o + 1] && low[o + TN] && low[o + TN + 1]) continue; a.push(o, o + TN, o + 1, o + 1, o + TN, o + TN + 1); }
-    for (let k = 0; k < ring.length; k++) { const p = ring[k], q = ring[(k + 1) % ring.length], r = s0 + k, s = s0 + ((k + 1) % ring.length); if (lows && low[p] && low[q]) continue; a.push(p, q, r, q, s, r); }
-    ix = new THREE.BufferAttribute(new Uint16Array(a), 1); if (!lows) baseIndex = ix;
+  let ix = baseIndex, own = lows > 0; for (let j = 0; j < 64 && !own; j++) for (let i = 0; i < 64; i++) if (crossed(H, j * TN + i)) { own = true; break; }
+  if (!ix || own) {
+    const a = new Uint16Array(64 * 64 * 6); let n = 0; for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const o = j * TN + i, r = o + 1, d = o + TN, q = d + 1; if (lows && low[o] && low[r] && low[d] && low[q]) continue; a[n++] = o; a[n++] = d; if (own && crossed(H, o)) { a[n++] = q; a[n++] = o; a[n++] = q; a[n++] = r; } else { a[n++] = r; a[n++] = r; a[n++] = d; a[n++] = q; } }
+    ix = new THREE.BufferAttribute(n < a.length ? a.slice(0, n) : a, 1); if (!own) baseIndex = ix;
   }
   if (ix.count) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(cl, 4, true)); g.setAttribute('aW', new THREE.BufferAttribute(w8, 4, true)); g.setIndex(ix);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(x0 + 128, (mn + mx) / 2, z0 + 128), Math.hypot(182, (mx - mn) / 2 + 14)); out.terrain = g;
   }
-  t.minH = mn; t.maxH = mx; yield; water(t, h, N, out);
+  t.minH = mn; t.maxH = mx; if (far.h && mx > -2) out.seam = seam(t, pos, nor, cl, w8, low); yield; water(t, h, N, out);
+}
+/** Along each side of a tile a strip from its own edge up or down to exactly where the distant ground lies there. It only shows where the next tile isn't loaded. */
+function seam(t, pos, nor, cl, w8, low) {
+  const V = 4 * 130, P = new Float32Array(V * 3), O = new Int8Array(V * 4), K = new Uint8Array(V * 4), Q = new Uint8Array(V * 4); let v = 0;
+  for (let e = 0; e < 4; e++) for (let k = 0; k <= 64; k++) {
+    const o = e === 0 ? k : e === 1 ? k * TN + 64 : e === 2 ? 64 * TN + 64 - k : (64 - k) * TN, x = pos[o * 3], y = pos[o * 3 + 1], z = pos[o * 3 + 2], f = low[o] ? y : far.h(x, z);
+    for (const h of [y, f + (f > y ? 0.12 : -0.4)]) { P[v * 3] = x; P[v * 3 + 1] = h; P[v * 3 + 2] = z; for (let c = 0; c < 4; c++) { O[v * 4 + c] = nor[o * 4 + c]; K[v * 4 + c] = cl[o * 4 + c]; Q[v * 4 + c] = w8[o * 4 + c]; } v++; }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(O, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(K, 4, true)); g.setAttribute('aW', new THREE.BufferAttribute(Q, 4, true)); g.computeBoundingSphere(); return g;
 }
 function water(t, h, N, out) {
   const { x0, z0 } = t; let any = false; const lv = (x, z) => waterLevel(x, z);
@@ -236,10 +245,16 @@ function ribbon(C, P, w, tex, dy, v0, o = {}) { // P: [[x,y,z]...]; returns side
 function* countryRoads(C, def) {
   const rail = lin('#a9adb0'), post = lin('#6d6a64');
   for (const [e, i0, i1] of def.runs) {
-    const p = e.pts, hw = e.w / 2, dirt = e.type === 'dirt', ds = e.len / (e.n - 1), uA = e.trimA / ds, uB = e.n - 1 - e.trimB / ds, ja = !!nodes[e.a].junction, jb = !!nodes[e.b].junction, at = (u) => { const i = Math.min(e.n - 2, u | 0), t = u - i, o = i * 3; return [lerp(p[o], p[o + 3], t), lerp(p[o + 1], p[o + 4], t), lerp(p[o + 2], p[o + 5], t)]; };
+    const p = e.pts, hw = e.w / 2, dirt = e.type === 'dirt', uA = pointAt(e, e.trimA), uB = pointAt(e, e.len - e.trimB), K = e.main, ja = !!nodes[e.a].junction, jb = !!nodes[e.b].junction, at = (u) => { const i = Math.min(e.n - 2, u | 0), t = u - i, o = i * 3; return [lerp(p[o], p[o + 3], t), lerp(p[o + 1], p[o + 4], t), lerp(p[o + 2], p[o + 5], t)]; };
     const tan = (i) => { if (i === 0 && e.dirA) return e.dirA; if (i === e.n - 1 && e.dirB) return e.dirB; const a = Math.max(0, i - 1), b = Math.min(e.n - 1, i + 1); return [p[b * 3] - p[a * 3], p[b * 3 + 2] - p[a * 3 + 2]]; }, side = (i) => { const [x, z] = tan(i), l = Math.hypot(x, z) || 1; return [-z / l, x / l]; };
     const u0 = Math.max(i0, uA), u1 = Math.min(i1, uB), cut = (u) => { const i = Math.round(u); return Math.abs(u - i) < 1e-4 ? tan(i) : [p[(u | 0) * 3 + 3] - p[(u | 0) * 3], p[(u | 0) * 3 + 5] - p[(u | 0) * 3 + 2]]; };
-    if (u1 - u0 > 0.01) { const P = [at(u0)]; for (let i = Math.floor(u0 + 1e-4) + 1; i < u1 - 1e-4; i++) P.push(at(i)); P.push(at(u1)); ribbon(C, P, e.w, e.T.layer, dirt ? 0.02 : 0.05, u0 * ds / GROUNDS[e.T.layer], { d0: cut(u0), d1: cut(u1), deck: (k) => { const i = Math.floor(u0 + 1e-4) + k; return i >= 0 && i < e.n && (e.bridge[i] || e.bridge[Math.min(e.n - 1, i + 1)]); }, shoulder: dirt ? [0.95, 0.85, 0.7] : [0.9, 0.87, 0.8] }); }
+    if (u1 - u0 > 0.01) { const P = [at(u0)]; for (let i = Math.floor(u0 + 1e-4) + 1; i < u1 - 1e-4; i++) P.push(at(i)); P.push(at(u1)); ribbon(C, P, e.w, e.T.layer, dirt ? 0.02 : 0.05, alongTo(e, u0) / GROUNDS[e.T.layer], { d0: cut(u0), d1: cut(u1), deck: (k) => { const i = Math.floor(u0 + 1e-4) + k; return i >= 0 && i < e.n && (e.bridge[i] || e.bridge[Math.min(e.n - 1, i + 1)]); }, shoulder: dirt ? [0.95, 0.85, 0.7] : [0.9, 0.87, 0.8] }); }
+    // a rail where the ground drops away beside the road, decided for a whole piece at a time, however many points its bend has
+    const known = new Map(), guarded = (i, s) => {
+      while (K[i] > 4095) i--; const key = i * 2 + (s > 0 ? 1 : 0); let v = known.get(key); if (v !== undefined) return v; let j = i + 1; while (K[j] > 4095) j++;
+      const a = at(Math.max(i, ja ? 0 : uA)), b = at(Math.min(j, jb ? e.n : uB)), n0 = side(i), n1 = side(j), x = (a[0] + b[0]) / 2 + n0[0] * s * (hw + 10), z = (a[2] + b[2]) / 2 + n0[1] * s * (hw + 10);
+      v = (a[1] + b[1]) / 2 - terrainHeight(x, z) >= 3.6 && ![a, b].some((q, k) => { const m = k ? n1 : n0; return roadGap(q[0] + m[0] * s * (hw + 1.5), q[2] + m[1] * s * (hw + 1.5), 6, (o) => o !== e) < 2.2; }); known.set(key, v); return v;
+    };
     for (let i = i0; i < i1; i++) {
       const f0 = Math.max(i, ja ? 0 : uA), f1 = Math.min(i + 1, jb ? e.n : uB); if (f1 - f0 < 0.02) continue; const a = at(f0), b = at(f1), n0 = side(i), n1 = side(i + 1), br = e.bridge[i] || e.bridge[i + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), ang = Math.atan2(b[2] - a[2], b[0] - a[0]), ym = (a[1] + b[1]) / 2;
       C.surf(a[0], a[1] + 0.05, a[2], b[0], b[1] + 0.05, b[2], hw + (br ? 0.2 : 0.6), dirt ? 'dirt' : 'road', br);
@@ -257,17 +272,17 @@ function* countryRoads(C, def) {
           const h = 0.62, Ai = corner(a, n0, s * hw, h), Bi = corner(b, n1, s * hw, h), At = corner(a, n0, s * W, h), Bt = corner(b, n1, s * W, h), A0 = corner(a, n0, s * hw, 0.05), B0 = corner(b, n1, s * hw, 0.05); C.pb.quadP(q([...A, ...B, ...Bt, ...At]), c); C.pb.quadP(q([...At, ...Bt, ...Bi, ...Ai]), c); C.pb.quadP(q([...B0, ...A0, ...Ai, ...Bi]), c);
           const m = corner(a, n0, s * (hw + 0.18), 0), m1 = corner(b, n1, s * (hw + 0.18), 0); C.pb.beam(ORIGIN, m[0], m[1] + 1.05, m[2], m1[0], m1[1] + 1.05, m1[2], 0.05, rail); C.pb.beam(ORIGIN, m[0], m[1] + 0.6, m[2], m[0], m[1] + 1.05, m[2], 0.05, rail);
           const bx = makeBox((m[0] + m1[0]) / 2, (m[2] + m1[2]) / 2, ang, L / 2 + 0.15, 0.2, ym - 1.5, ym + 1.1, 'rail'); C.t.boxes.push(bx);
-          if (e.w > 10 && i % 4 === 0) C.lamp(new Frame(a[0] + n0[0] * s * (hw + 0.1), a[2] + n0[1] * s * (hw + 0.1), ang, a[1]), 0, 0, 0.05, s > 0 ? Math.PI : 0, 'lamp');
+          if (e.w > 10 && K[i] < 4096 && K[i] % 4 === 0) C.lamp(new Frame(a[0] + n0[0] * s * (hw + 0.1), a[2] + n0[1] * s * (hw + 0.1), ang, a[1]), 0, 0, 0.05, s > 0 ? Math.PI : 0, 'lamp');
         }
         const U = [...corner(a, n0, W, -1.5), ...corner(a, n0, -W, -1.5), ...corner(b, n1, -W, -1.5), ...corner(b, n1, W, -1.5)]; C.pb.quadP(U, c.map((v) => v * 0.7));
-        if (i % 3 === 1) { const g = terrainHeight(a[0], a[2]), y1 = a[1] - 1.5; if (y1 - g > 3) { const Q = new Frame(a[0], a[2], ang, 0); C.pb.box(Q, 0, 0, 0.8, hw * 0.92, y1 - 1.1, y1, c, true); for (const s of [-1, 1]) { const h = Math.min(g, terrainHeight(Q.X(0, s * hw * 0.55), Q.Z(0, s * hw * 0.55))); C.pb.cyl(Q, 0, s * hw * 0.55, 0.95, 0.85, Math.max(h, -24) - 2, y1 - 1.05, 10, c, false); C.circ(Q, 0, s * hw * 0.55, 0.95, h - 2, y1); } } }
+        if (K[i] < 4096 && K[i] % 3 === 1) { const g = terrainHeight(a[0], a[2]), y1 = a[1] - 1.5; if (y1 - g > 3) { const Q = new Frame(a[0], a[2], ang, 0); C.pb.box(Q, 0, 0, 0.8, hw * 0.92, y1 - 1.1, y1, c, true); for (const s of [-1, 1]) { const h = Math.min(g, terrainHeight(Q.X(0, s * hw * 0.55), Q.Z(0, s * hw * 0.55))); C.pb.cyl(Q, 0, s * hw * 0.55, 0.95, 0.85, Math.max(h, -24) - 2, y1 - 1.05, 10, c, false); C.circ(Q, 0, s * hw * 0.55, 0.95, h - 2, y1); } } }
       } else if (e.type !== 'dirt' && e.w < 30) {
         for (const s of [-1, 1]) {
-          const x = (a[0] + b[0]) / 2 + n0[0] * s * (hw + 10), z = (a[2] + b[2]) / 2 + n0[1] * s * (hw + 10); if (ym - terrainHeight(x, z) < 3.6) continue; if ([a, b].some((q, k) => { const m = k ? n1 : n0; return roadGap(q[0] + m[0] * s * (hw + 1.5), q[2] + m[1] * s * (hw + 1.5), 6, (o) => o !== e) < 2.2; })) continue;
-          const r = hw + 1.1, A = [a[0] + n0[0] * s * r, a[1], a[2] + n0[1] * s * r], B = [b[0] + n1[0] * s * r, b[1], b[2] + n1[1] * s * r]; C.pb.beam(ORIGIN, A[0], A[1] + 0.62, A[2], B[0], B[1] + 0.62, B[2], 0.12, rail); C.pb.beam(ORIGIN, A[0], A[1] - 0.5, A[2], A[0], A[1] + 0.62, A[2], 0.06, post);
+          if (!guarded(i, s)) continue;
+          const r = hw + 1.1, A = [a[0] + n0[0] * s * r, a[1], a[2] + n0[1] * s * r], B = [b[0] + n1[0] * s * r, b[1], b[2] + n1[1] * s * r]; C.pb.beam(ORIGIN, A[0], A[1] + 0.62, A[2], B[0], B[1] + 0.62, B[2], 0.12, rail); if (K[i] < 4096) C.pb.beam(ORIGIN, A[0], A[1] - 0.5, A[2], A[0], A[1] + 0.62, A[2], 0.06, post);
           C.t.boxes.push(makeBox((A[0] + B[0]) / 2, (A[2] + B[2]) / 2, ang, L / 2 + 0.1, 0.14, ym - 0.6, ym + 0.78, 'rail'));
         }
-        if (e.type === 'highway' && i % 5 === 2 && districtAt(a[0], a[2], 320) && roadGap(a[0] + n0[0] * (hw + 1), a[2] + n0[1] * (hw + 1), 6, (o) => o !== e) > 0.8) C.lamp(new Frame(a[0] + n0[0] * (hw + 1.75), a[2] + n0[1] * (hw + 1.75), ang, a[1]), 0, 0, 0, Math.PI, 'lamp');
+        if (e.type === 'highway' && K[i] < 4096 && K[i] % 5 === 2 && districtAt(a[0], a[2], 320) && roadGap(a[0] + n0[0] * (hw + 1), a[2] + n0[1] * (hw + 1), 6, (o) => o !== e) > 0.8) C.lamp(new Frame(a[0] + n0[0] * (hw + 1.75), a[2] + n0[1] * (hw + 1.75), ang, a[1]), 0, 0, 0, Math.PI, 'lamp');
       }
       if ((i - i0) % 24 === 23) yield;
     }
@@ -301,7 +316,7 @@ function* plants(C, t) {
       if (Math.abs(x - 2540) < 420 && Math.abs(z - 1040) < 360) { let bad = false; for (const p of circuit.pts) if (Math.hypot(p[0] - x, p[1] - z) < 26) { bad = true; break; } if (bad) continue; }
       if (padGap(x, z) < (type === 'bush' || type === 'scrub' ? 1.5 : 4)) continue;
       sc = type === 'pine' ? rng.range(0.75, 1.45) : type.startsWith('rock') ? rng.range(0.6, 2.4) : rng.range(0.8, 1.25);
-      const u = fx - (fx | 0), v = fz - (fz | 0), H = t.H, yy = u + v < 1 ? y + (H[o + 1] - y) * u + (H[o + TN] - y) * v : H[o + TN + 1] + (H[o + TN] - H[o + TN + 1]) * (1 - u) + (H[o + 1] - H[o + TN + 1]) * (1 - v);
+      const yy = cellHeight(t.H, o, fx - (fx | 0), fz - (fz | 0));
       if (type === 'bush' || type === 'scrub') pushProp(t, type, x, yy - 0.08, z, rng.range(0, 6.28), sc * 1.3, [rng.range(0.85, 1.1), 1, 0.9]); else if (type.startsWith('rock')) { pushProp(t, type, x, yy - 0.25 * sc, z, rng.range(0, 6.28), sc, null); t.circs.push(makeCirc(x, z, sc * 1.05, yy - 1, yy + sc * 0.95, 'rock')); } else C.tree(type, O, x, z, yy, rng, sc);
     }
     if (j % 4 === 3) yield;

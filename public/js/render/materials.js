@@ -174,7 +174,10 @@ export function buildMaterials() {
       : 'uniform sampler2D uDetail; uniform sampler2D uNoise; uniform float uWet; uniform float uNight; uniform float uTime; varying vec4 vTwt; varying vec3 vTw; varying vec3 vTn;',
     frag: far ? [['#include <map_fragment>', /* glsl */`
         vec2 mu = ( vTw.xz + 6144.0 ) / 12288.0;
-        if ( mu.x > 0.0 && mu.y > 0.0 && mu.x < 1.0 && mu.y < 1.0 && texture2D( uMask, mu * 0.75 ).r > 0.5 ) discard;
+        if ( mu.x > 0.0 && mu.y > 0.0 && mu.x < 1.0 && mu.y < 1.0 && texture2D( uMask, mu * 0.75 ).r > 0.5 ) { // gone where the real ground is loaded, but for a hem of 2.5 m that hides the seam
+          vec2 ce = fract( mu * 48.0 ) - 0.5, nb = step( 0.49, abs( ce ) ) * sign( ce ) / 64.0;
+          if ( texture2D( uMask, mu * 0.75 + vec2( nb.x, 0.0 ) ).r > 0.5 && texture2D( uMask, mu * 0.75 + vec2( 0.0, nb.y ) ).r > 0.5 ) discard;
+        }
         diffuseColor.rgb = texture2D( uMapTex, vec2( mu.x, 1.0 - mu.y ) ).rgb;
         diffuseColor.rgb *= 0.72 + 0.5 * texture2D( uDetail, vTw.xz * 0.004 ).b;
         diffuseColor.rgb *= mix( 1.0, 0.72, uWet );`]]

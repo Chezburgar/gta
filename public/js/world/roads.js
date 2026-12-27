@@ -164,6 +164,16 @@ function resample(pts, step) {
   }
   return out;
 }
+/** Bends get more points until no piece turns by more than 7 degrees; straight stretches stay as they are. main: number of the piece each point starts, as it was before (4096 more for points in between). */
+function rounded({ P, y, n }, high) {
+  const turn = (i) => { if (i < 1 || i > n - 2) return 0; const ax = P[i][0] - P[i - 1][0], az = P[i][1] - P[i - 1][1], bx = P[i + 1][0] - P[i][0], bz = P[i + 1][1] - P[i][1]; return Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)); };
+  const Q = [], Y = [], B = [], K = [];
+  for (let i = 0; i < n - 1; i++) {
+    const m = clamp(Math.ceil(Math.max(turn(i), turn(i + 1)) / 0.122), 1, 5), a = Math.max(0, i - 1), d = Math.min(n - 1, i + 2), at = (k, t) => catmull(P[a][k], P[i][k], P[i + 1][k], P[d][k], t);
+    for (let k = 0; k < m; k++) { const t = k / m; Q.push(k ? [at(0, t), at(1, t)] : P[i]); Y.push(k ? (i > 3 && i < n - 5 ? catmull(y[a], y[i], y[i + 1], y[d], t) : lerp(y[i], y[i + 1], t)) : y[i]); B.push(k ? high[i] | high[i + 1] : high[i]); K.push(k ? i + 4096 : i); }
+  }
+  Q.push(P[n - 1]); Y.push(y[n - 1]); B.push(high[n - 1]); K.push(n - 1); return { P: Q, y: Y, bridge: Uint8Array.from(B), main: Uint16Array.from(K), n: Q.length };
+}
 /** Where a road comes back to within reach of itself it goes straight across instead. */
 function unloop(P, reach) {
   for (let i = 0; i < P.length - 8; i++) for (let j = P.length - 1; j > i + 7; j--) {
@@ -324,11 +334,11 @@ function buildLinks() {
     const flat = []; for (const q of P) flat.push(q[0], 0, q[1]); blockAlong(flat);
   }
   fitHeights(jobs);
-  for (const { a, b, type, T, P, n, y, ground } of jobs) {
-    const pts = new Float64Array(n * 3), bridge = new Uint8Array(n);
+  for (const J of jobs) {
+    const { a, b, type, T } = J, high = new Uint8Array(J.n); for (let i = 1; i < J.n - 1; i++) if (J.y[i] - J.ground[i] > (J.ground[i] < 2 ? 2.2 : i < 5 || i > J.n - 6 ? 24 : 14)) high[i] = 1;
+    const { P, y, bridge, main, n } = rounded(J, high), pts = new Float64Array(n * 3);
     for (let i = 0; i < n; i++) { pts[i * 3] = P[i][0]; pts[i * 3 + 1] = y[i]; pts[i * 3 + 2] = P[i][1]; }
-    for (let i = 1; i < n - 1; i++) if (y[i] - ground[i] > (ground[i] < 2 ? 2.2 : i < 5 || i > n - 6 ? 24 : 14)) bridge[i] = 1;
-    const e = addEdge(a, b, type, pts, { bridge, rural: true, ground });
+    const e = addEdge(a, b, type, pts, { bridge, rural: true, main }); e.cum = new Float64Array(n); for (let i = 1; i < n; i++) e.cum[i] = e.cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); e.len = e.cum[n - 1];
     e.trimA = a.r; e.trimB = b.r;
     for (let i = 0; i < n - 1; i++) {
       const br = bridge[i] || bridge[i + 1];
@@ -367,7 +377,7 @@ function shapeJunction(n, stub) {
     const ka = last(a, b, 1), kb = last(b, a, -1), X = edge(a, ka, 1), ea = Math.min(a.k, ka + Math.round((4 + a.hw * 0.35) / D)), eb = Math.min(b.k, kb + Math.round((4 + b.hw * 0.35) / D)); a.open[1] = ea; b.open[0] = eb; n.corners.push([edge(a, ea, 1), X, edge(b, eb, -1)]);
   }
   // the wedge between two roads that part at a sharp angle is filled with gravel: pairs of points on both edges until they are well apart, and the ground stays below it
-  n.wedges = []; if (one || arms.length < 2) return; const F = 90, long = arms.map((a) => { const L = a.pts.slice(); if (a.e) for (let i = M + 1; i <= F && i * D < a.e.len - 20; i++) { const s = a.first ? i * D : a.e.len - i * D, f = Math.floor(s / a.e.len * (a.e.n - 1)); if (a.e.bridge[f] || a.e.bridge[f + 1]) break; edgePoint(a.e, s, q); const k = a.first ? 1 : -1; L.push([q[0], q[1], q[2], q[3] * k, q[4] * k]); } return L; });
+  n.wedges = []; if (one || arms.length < 2) return; const F = 90, long = arms.map((a) => { const L = a.pts.slice(); if (a.e) for (let i = M + 1; i <= F && i * D < a.e.len - 20; i++) { const s = a.first ? i * D : a.e.len - i * D, f = Math.floor(pointAt(a.e, s)); if (a.e.bridge[f] || a.e.bridge[f + 1]) break; edgePoint(a.e, s, q); const k = a.first ? 1 : -1; L.push([q[0], q[1], q[2], q[3] * k, q[4] * k]); } return L; });
   for (let i = 0; i < arms.length; i++) {
     const j = (i + 1) % arms.length, a = arms[i], b = arms[j]; let w = b.ang - a.ang; if (w <= 0) w += Math.PI * 2; if (w > 1.2) continue;
     const N = Math.min(long[i].length, long[j].length), side = (o, p, s) => [p[0] - p[4] * s * o.hw, p[1], p[2] + p[3] * s * o.hw], pair = (k) => { const p = long[i][k], A = side(a, p, 1), B = side(b, long[j][k], -1); return [A, B, (B[2] - A[2]) * p[3] - (B[0] - A[0]) * p[4]]; };
@@ -406,7 +416,7 @@ export function nearestRoad(x, z, max = 90, filter) {
   }
   if (!hit) return null;
   const o = hi * 3;
-  return { e: hit, i: hi, t: ht, d: Math.sqrt(best), s: ((hi + ht) / (hit.n - 1)) * hit.len, y: lerp(hit.pts[o + 1], hit.pts[o + 4], ht) };
+  return { e: hit, i: hi, t: ht, d: Math.sqrt(best), s: alongTo(hit, hi + ht), y: lerp(hit.pts[o + 1], hit.pts[o + 4], ht) };
 }
 /** Distance to the edge of the closest road surface (negative: on it), at most `max`. */
 export function roadGap(x, z, max = 30, filter) {
@@ -421,9 +431,15 @@ export function edgesInBox(x0, z0, x1, z1, out = new Set()) {
   for (let j = ec(z0); j <= ec(z1); j++) for (let i = ec(x0); i <= ec(x1); i++) { const a = edgeCells.get(j * EG + i); if (a) for (const v of a) out.add((v / 4096) | 0); }
   return out;
 }
+/** Which point of an edge lies at distance s from its start, with the fraction towards the next; and back. */
+export function pointAt(e, s) {
+  const c = e.cum; if (!c) return clamp(s / e.len, 0, 1) * (e.n - 1);
+  if (!(s > 0)) return 0; if (s >= e.len) return e.n - 1; let a = 0, b = e.n - 2; while (a < b) { const m = (a + b + 1) >> 1; if (c[m] <= s) a = m; else b = m - 1; } return a + (s - c[a]) / (c[a + 1] - c[a] || 1);
+}
+export function alongTo(e, u) { const c = e.cum; if (!c) return u / (e.n - 1) * e.len; const i = clamp(Math.floor(u), 0, e.n - 2); return lerp(c[i], c[i + 1], u - i); }
 /** Position on an edge at distance s: writes [x,y,z,dirx,dirz] */
 export function edgePoint(e, s, out) {
-  const f = clamp(s / e.len, 0, 1) * (e.n - 1), i = Math.min(e.n - 2, f | 0), t = f - i, o = i * 3, p = e.pts;
+  const f = pointAt(e, s), i = Math.min(e.n - 2, f | 0), t = f - i, o = i * 3, p = e.pts;
   const dx = p[o + 3] - p[o], dz = p[o + 5] - p[o + 2], l = Math.hypot(dx, dz) || 1;
   out[0] = p[o] + dx * t; out[1] = p[o + 1] + (p[o + 4] - p[o + 1]) * t; out[2] = p[o + 2] + dz * t; out[3] = dx / l; out[4] = dz / l;
   return out;
@@ -518,7 +534,7 @@ function buildFeatures() {
   const slope = (x, z, y, r) => clamp(Math.max(...[0, 1, 2, 3, 4, 5].map((k) => Math.abs(raw(x + Math.cos(k * 1.047) * r, z + Math.sin(k * 1.047) * r) - y)), Math.abs(raw(x, z) - y)) * 1.6, 12, 52);
   /** Tries a plot beside road e at distance s: how well it fits (lower is better, null: not at all) and what is needed to build it. */
   const survey = (type, e, s, side, lim) => {
-    const L = LOTS[type], B = L.box, w = Math.max(-B[0], B[2]), r = Math.hypot(w, Math.max(-B[1], L.front)) * 0.86; if (s < w + 6 || s > e.len - w - 6) return null; for (let k = -1; k <= 1; k += 0.5) if (e.bridge[Math.round(((s + k * (w + 8)) / e.len) * (e.n - 1))]) return null;
+    const L = LOTS[type], B = L.box, w = Math.max(-B[0], B[2]), r = Math.hypot(w, Math.max(-B[1], L.front)) * 0.86; if (s < w + 6 || s > e.len - w - 6) return null; for (let k = -1; k <= 1; k += 0.5) if (e.bridge[Math.round(pointAt(e, s + k * (w + 8)))]) return null;
     edgePoint(e, s - w, p); const ya = p[1]; edgePoint(e, s + w, p); const yb = p[1]; edgePoint(e, s, p); const y = (ya + yb + p[1] * 2) / 4, tilt = Math.max(Math.abs(ya - y), Math.abs(yb - y), Math.abs(p[1] - y)); if (tilt > lim) return null;
     const nx = -p[4] * side, nz = p[3] * side, off = e.w / 2 + L.front, x = p[0] + nx * off, z = p[2] + nz * off, ang = Math.atan2(nx, -nz), c = Math.cos(ang), q = Math.sin(ang), X = (a, b) => x + a * c - b * q, Z = (a, b) => z + a * q + b * c; if (!clear(x, z, r)) return null;
     let worst = 0; for (const [a, b] of [[0, 0], [B[0], B[1]], [B[2], B[1]], [B[0], 0], [B[2], 0], [0, B[1]]]) worst = Math.max(worst, Math.abs(raw(X(a, b), Z(a, b)) - y)); if (worst > lim * 14 + 2) return null;
@@ -549,7 +565,7 @@ function buildFeatures() {
       ]), extra = { seed: rng.int(1e9), edge: e.id }; let done = false;
       if (FREE[type]) {
         const r = FREE[type], off = e.w / 2 + r + (type === 'rocks' ? 3.5 : rng.range(20, 50)), x = p[0] - p[4] * first * off, z = p[2] + p[3] * first * off, y = raw(x, z);
-        if (!e.bridge[Math.round((s / e.len) * (e.n - 1))] && Math.abs(y - p[1]) < 15 && clear(x, z, r) && roadGap(x, z, r + 9) > r + 1.5) { put(type, x, z, Math.atan2(-p[4] * first, -p[3] * first), y, r, extra, type === 'rocks' ? { soft: true, b: 0 } : { b: slope(x, z, y, r) }); done = true; }
+        if (!e.bridge[Math.round(pointAt(e, s))] && Math.abs(y - p[1]) < 15 && clear(x, z, r) && roadGap(x, z, r + 9) > r + 1.5) { put(type, x, z, Math.atan2(-p[4] * first, -p[3] * first), y, r, extra, type === 'rocks' ? { soft: true, b: 0 } : { b: slope(x, z, y, r) }); done = true; }
       } else for (let t = 0; t < 130 && s + t < e.len - 130 && !done; t += 13) for (const side of [first, -first]) { const S = survey(type, e, s + t, side, LOTS[type].tilt || 1); if (S && S.cost < 19 + t * 0.1 + (s + t) * 0.012) { build(type, S, extra); s += t; done = true; break; } }
       s += done ? rng.range(big ? 190 : 150, big ? 420 : 380) : 90;
     }

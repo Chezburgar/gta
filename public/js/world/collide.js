@@ -47,13 +47,20 @@ export function addBox(b) { boxSpan(b, (c) => c.b.push(b)); return b; }
 export function removeBox(b) { boxSpan(b, (c) => { const i = c.b.indexOf(b); if (i >= 0) c.b.splice(i, 1); }); }
 
 // ---------------------------------------------------------------- ground
-/** Height of the loaded terrain mesh, matching its triangles exactly. */
+/** Which way a cell of the ground mesh is cut in two: along the diagonal that climbs less, or ridges and rims get teeth. */
+export const crossed = (H, o) => Math.abs(H[o] - H[o + TN + 1]) + 0.2 < Math.abs(H[o + 1] - H[o + TN]);
+/** Height in cell o of a tile's ground mesh, matching its triangles exactly; u, v: 0 to 1 across the cell. */
+export function cellHeight(H, o, u, v) {
+  if (crossed(H, o)) return u > v ? H[o] + (H[o + 1] - H[o]) * u + (H[o + TN + 1] - H[o + 1]) * v : H[o] + (H[o + TN] - H[o]) * v + (H[o + TN + 1] - H[o + TN]) * u;
+  return u + v < 1 ? H[o] + (H[o + 1] - H[o]) * u + (H[o + TN] - H[o]) * v : H[o + TN + 1] + (H[o + TN] - H[o + TN + 1]) * (1 - u) + (H[o + 1] - H[o + TN + 1]) * (1 - v);
+}
+/** Height of the loaded ground. */
 export function tileHeight(x, z) {
   const i = Math.floor((x + HALF) / CHUNK), j = Math.floor((z + HALF) / CHUNK);
   const t = i >= 0 && j >= 0 && i < NC && j < NC ? tiles.get(j * NC + i) : null;
   if (!t) return terrainHeight(x, z);
-  const fx = (x - t.x0) / TS, fz = (z - t.z0) / TS, a = Math.min(63, Math.max(0, fx | 0)), b = Math.min(63, Math.max(0, fz | 0)), u = fx - a, v = fz - b, o = b * TN + a, H = t.H;
-  return u + v < 1 ? H[o] + (H[o + 1] - H[o]) * u + (H[o + TN] - H[o]) * v : H[o + TN + 1] + (H[o + TN] - H[o + TN + 1]) * (1 - u) + (H[o + 1] - H[o + TN + 1]) * (1 - v);
+  const fx = (x - t.x0) / TS, fz = (z - t.z0) / TS, a = Math.min(63, Math.max(0, fx | 0)), b = Math.min(63, Math.max(0, fz | 0)), u = fx - a, v = fz - b;
+  return cellHeight(t.H, b * TN + a, u, v);
 }
 const grids = DISTRICTS.filter((d) => d.id !== 'air');
 export const CURB = 0.15;
