@@ -212,7 +212,7 @@ export class Human {
   update(dt, s) {
     this.t += dt; const w = this.w, sp = Math.hypot(s.vf || 0, s.vs || 0), mv = clamp(sp / 0.8, 0, 1), rn = sp < 2.4 ? 0 : sp < 5.4 ? (sp - 2.4) / 3 : 1 + clamp((sp - 5.4) / 2.2, 0, 1), D = (k, v, r = 10) => (w[k] = damp(w[k], v, r, dt)); this.yaw = s.yaw;
     if (this.rag) { this.ragStep(dt); return; } this.pos.set(s.x, s.y, s.z); // a body at rest keeps its place: following the actor here, who follows the body, made both sink
-    D('move', s.seat ? 0 : mv, 12); D('run', rn, 9); D('crouch', s.crouch ? 1 : 0); D('air', s.ground || s.swim || s.seat ? 0 : 1, s.ground ? 16 : 7); D('swim', s.swim ? 1 : 0, 7); D('aim', s.aim ? 1 : 0, 15); D('chute', s.chute ? 1 : 0, 6); w.seat = s.seat ? 1 : 0; const two = this.gun?.info?.two, armed = !!this.gun && !s.swim && !s.chute && !(s.emote && !s.aim) && !(s.out && s.out.sit > 0.3); if (this.gunMesh) this.gunMesh.visible = this.mesh.visible && armed; D('hold', armed && two !== 'melee' && two !== 'throw' ? 1 : 0, 14); D('emote', s.emote ? 1 : 0, 9);
+    D('move', s.seat ? 0 : mv, 12); D('run', rn, 9); D('crouch', s.crouch ? 1 : 0); D('air', s.ground || s.swim || s.seat ? 0 : 1, s.ground ? 16 : 7); D('swim', s.swim ? 1 : 0, 7); D('aim', s.aim ? 1 : 0, 15); D('chute', s.chute ? 1 : 0, 6); w.seat = s.seat ? 1 : 0; const two = this.gun?.info?.two, armed = !!this.gun && !s.swim && !s.chute && !((s.emote || this.act?.k === 'buds') && !s.aim) && !(s.out && s.out.sit > 0.3); if (this.gunMesh) this.gunMesh.visible = this.mesh.visible && armed; D('hold', armed && two !== 'melee' && two !== 'throw' ? 1 : 0, 14); D('emote', s.emote ? 1 : 0, 9);
     const back = (s.vf || 0) < -0.2 ? -1 : 1, stride = lerp(lerp(1.5, 2.7, Math.min(1, w.run)), 3.7, Math.max(0, w.run - 1)); this.f = (this.f + back * sp * dt / stride * 6.2832 + (s.swim ? dt * (2.2 + sp * 1.6) : 0)) % 6.28318; const f = this.f, p = this.pose; let lt = 0; if (sp > 0.5 && !s.seat) lt = clamp(wrapAngle(Math.atan2(-(s.vs || 0) * back, (s.vf || 0) * back)), -1.1, 1.1); this.legYaw = damp(this.legYaw, lt, 10, dt);
     if (w.seat) seat(p, s.seat === true ? '' : s.seat, s.lean || 0);
     else {
@@ -225,7 +225,7 @@ export class Human {
     // looking and aiming
     const pit = s.pitch || 0, aw = Math.max(w.aim, w.hold * 0.25); if (!w.seat || s.aim) { p[SPINE * 3] -= pit * 0.3 * aw; p[CHEST * 3] -= pit * 0.3 * aw; p[HEAD * 3] -= pit * lerp(0.45, 0.3, w.aim); } if (s.look !== undefined) p[HEAD * 3 + 1] += clamp(s.look, -1.1, 1.1) * (1 - w.aim) * 0.8; if (w.aim > 0.01 && two && two !== 'pistol' && two !== 'melee' && two !== 'throw') { p[CHEST * 3 + 1] -= 0.38 * w.aim; p[HEAD * 3 + 1] += 0.38 * w.aim; p[HEAD * 3 + 2] -= 0.08 * w.aim; }
     if (s.twist) { const q = clamp(s.twist, -2.2, 2.2); p[SPINE * 3 + 1] += q * 0.3; p[CHEST * 3 + 1] += q * 0.4; p[HEAD * 3 + 1] += q * 0.25; } const act = this.act; if (act) { act.t += dt / act.d; if (act.t >= 1) this.act = null; else this.actPose(p, act); }
-    this.kick = damp(this.kick, 0, 14, dt); this.fk(); if (s.seat) this.ride(s); else if (s.out) this.reach(s.out, armed); if (armed) this.hold(s, dt); else this.muz = null;
+    this.kick = damp(this.kick, 0, 14, dt); this.fk(); if (act?.k === 'buds' && act.e > 0.01 && !s.seat && !armed) this.ears(act.e); if (s.seat) this.ride(s); else if (s.out) this.reach(s.out, armed); if (armed) this.hold(s, dt); else this.muz = null;
     this.blink -= dt; if (this.blink < 0) this.blink = 1.5 + Math.random() * 5; this.u.uFace.value.x = this.blink < 0.12 ? 1 : 0;
     this.push(); this.place(s);
   }
@@ -252,10 +252,12 @@ export class Human {
       case 'swing': { const e = t < 0.3 ? -smooth(0, 0.3, t) : lerp(-1, 1, smooth(0.3, 0.55, t)) * (1 - smooth(0.7, 1, t)); const over = a.side > 0; if (over) { set(p, RUA, -1.6 + (e < 0 ? e * 1.4 : e * 1.0), 0, -0.2); set(p, RFA, -0.9 + e * 0.6); set(p, LUA, -1.4 + e * 0.7, 0, -0.3); set(p, LFA, -1.1); p[SPINE * 3] += e * 0.3; } else { set(p, RUA, -1.35, -e * 1.1, -0.5); set(p, RFA, -0.7 - (1 - Math.abs(e)) * 0.5); set(p, LUA, -1.1, -e * 0.7 + 0.2, 0.2); set(p, LFA, -1.3); } p[CHEST * 3 + 1] += e * 0.75; p[HIPS * 3 + 1] += e * 0.2; break; }
       case 'throw': { const e = t < 0.45 ? smooth(0, 0.45, t) : 0, r = t >= 0.45 ? smooth(0.45, 0.62, t) * (1 - smooth(0.75, 1, t)) : 0; set(p, RUA, lerp(p[RUA * 3], 0.2, e) - r * 2.4, 0, -0.25 - e * 1.6); set(p, RFA, -1.7 * e - r * 0.3 - 0.2); p[CHEST * 3 + 1] += -0.6 * e + 0.5 * r; set(p, LUA, -1.0 * k, 0, 0.35 * k); break; }
       case 'hit': p[SPINE * 3] += a.side * 0.35 * k; p[CHEST * 3 + 1] += 0.35 * k * (a.y || 0); p[HEAD * 3] += a.side * 0.4 * k; break; case 'roll': { p[HIPS * 3] += 6.2832 * smooth(0, 0.9, t); p[49] += -0.45 * k; set(p, LT, -1.9 * k); set(p, RT, -1.8 * k); set(p, LS, 2.2 * k); set(p, RS, 2.1 * k); p[SPINE * 3] += 0.6 * k; p[HEAD * 3] += 0.6 * k; break; }
-      case 'buds': { const e = smooth(0, 0.35, t) * (1 - smooth(0.68, 1, t)), to = (b, x, y, z) => { p[b * 3] = lerp(p[b * 3], x, e); p[b * 3 + 1] = lerp(p[b * 3 + 1], y, e); p[b * 3 + 2] = lerp(p[b * 3 + 2], z, e); }; to(LUA, -0.75, 0.5, 0.55); to(LFA, -2.3, 0, -0.25); to(RUA, -0.75, -0.5, -0.55); to(RFA, -2.3, 0, 0.25); p[HEAD * 3] += 0.16 * e; break; }
+      case 'buds': a.e = smooth(0, 0.35, t) * (1 - smooth(0.68, 1, t)); p[HEAD * 3] += 0.16 * a.e; break;
       case 'climb': { set(p, LUA, -2.9 + t * 2.2, 0, 0.2); set(p, RUA, -2.9 + t * 2.2, 0, -0.2); set(p, LFA, -0.4 - k * 0.8); set(p, RFA, -0.4 - k * 0.8); set(p, LT, -1.6 * smooth(0.3, 0.7, t) * (1 - smooth(0.8, 1, t))); set(p, LS, 1.7 * smooth(0.3, 0.7, t) * (1 - smooth(0.8, 1, t))); break; } case 'grab': set(p, RUA, -1.3 * k, 0.2, -0.1); set(p, RFA, -0.4 * k); p[SPINE * 3] += 0.25 * k; break;
     }
   }
+  /** Both hands to the ears, for putting something in or taking it out. */
+  ears(w) { const h = this.P[HEAD]; for (const [s, up] of [[1, LUA], [-1, RUA]]) { qrot(v4, this.Q[HEAD], [s * 0.16, 1.59 - BIND[HEAD][1], 0.07]); v5[0] = h[0] + v4[0]; v5[1] = h[1] + v4[1]; v5[2] = h[2] + v4[2]; this.ik(up, v5, [s * 0.5, -0.5, 0.9], -1, w); } }
   play(k, d, side = 1, y = 0) { this.act = { k, d, t: 0, side, y }; }
   /** Places the weapon and pulls both arms onto it. */
   hold(s, dt) {

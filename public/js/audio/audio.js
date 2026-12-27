@@ -98,13 +98,13 @@ export class Audio {
   /** The dial changed: stay on the station that was on, wherever it is now. */
   retune() { const S = this.g.prof.set, L = (this.stations = [...this.feed.list, ...(this.mine.list.length ? [OWN.mine] : []), ...(S.aux ? [OWN.aux] : [])]), i = L.findIndex((s) => s.id === S.fm); if (S.radio >= 0) S.radio = i >= 0 ? i : OWN[S.fm] && this.mine.known ? -1 : Math.min(S.radio, L.length - 1); this.station = S.radio; if (this.ctx) this.car(true); }
   /** Shows what is playing. */
-  tell(i) { const g = this.g, s = this.radio.now(i), foot = !g.player?.veh; this.told = i < 0 ? '' : i + (s?.title || ''); if (g.player) g.hud?.note(i < 0 ? (foot ? 'Earbuds out' : 'Radio off') : `${s.cover ? `<img class="cov" src="${esc(s.cover)}" alt="">` : ''}<b>${esc(this.stations[i].name)}</b><br>${esc(s.by ? `${s.title}, ${s.by}` : s.title)}`, foot ? 'buds' : 'music'); }
+  tell(i) { const g = this.g, s = this.radio.now(i), foot = !g.player?.veh; this.told = i < 0 ? '' : i + (s?.title || ''); if (g.player) g.hud?.note(i < 0 ? (foot ? 'Earbuds out' : 'Radio off') : `<span class="np">${s.cover ? `<img src="${esc(s.cover)}" alt="">` : ''}<span><b>${esc(this.stations[i].name)}</b><br>${esc(s.by ? `${s.title}, ${s.by}` : s.title)}</span></span>`, foot ? 'buds' : 'music'); }
   /** One step on the dial. On foot the first one only puts the earbuds in. */
   nextStation(d) { const p = this.g.player, S = this.g.prof.set; if (!p) return; if (!p.veh && (!S.buds || S.radio < 0)) return this.buds(true); this.tune(this.station + d); }
   /** The next or last of one's own songs; on any other station, the next or last station. */
   skip(d) { if (!this.carOn) return; if (this.radio.id === 'mine') this.mine.skip(d); else this.nextStation(d); }
-  /** What the loudspeakers in this place play: the dance station in clubs, something else in arcades and casinos, whatever was picked in a diner. */
-  hall() { const g = this.g, p = g.player, r = p && !p.veh && !p.dead && this.ctx && !this.wantTheme ? g.venues?.here : null; if (!r || r.rob) return -1; if (r.song !== undefined) return r.song < this.feed.list.length ? r.song : -1; const id = HALLS[r.kind]; return id ? this.stations.findIndex((s) => s.id === id) : -1; }
+  /** What the loudspeakers in this place play: the dance station in clubs, something else in arcades and casinos, whatever was picked in a diner. If the owner took that station off the air, each place has settled on one of theirs. */
+  hall() { const g = this.g, p = g.player, r = p && !p.veh && !p.dead && this.ctx && !this.wantTheme ? g.venues?.here : null; if (!r || r.rob) return -1; if (r.song !== undefined) return r.song < this.feed.list.length ? r.song : -1; const id = HALLS[r.kind], i = id ? this.stations.findIndex((s) => s.id === id) : -1, n = this.feed.list.length; return id && i < 0 && n ? hashStr('hall' + r.id) % n : i; }
   /** The next station on the jukebox. */
   juke(r) { const n = this.feed.list.length; if (!n) return; if (this.aux) { this.tell(this.station); return; } if (this.g.prof.set.buds) this.plug(false); r.song = ((r.song ?? Math.floor(R() * n)) + 1) % n; this.tell(r.song); }
   /** Decides what plays: the dial in anything with an engine and in the earbuds, the loudspeakers of the place you are in, or the menu's tune. With their own app chosen, a player hears no music from the island anywhere. */
