@@ -77,6 +77,8 @@ export class Net {
   tellTo(id, m) { const P = this.peers.get(id); if (P && this.mesh) this.mesh.safe(P.L, m); }
   around(x, z, r, m) { if (!this.on) return; let s = null; for (const P of this.peers.values()) if (P.hi && Math.hypot(P.x - x, P.z - z) < r) this.mesh.safe(P.L, (s ||= JSON.stringify(m))); }
   /** To everyone who can see this thing. */
+  /** To one player alone. */
+  whisper(a, m) { for (const P of this.peers.values()) if (P.a === a && P.hi) this.mesh.safe(P.L, JSON.stringify(m)); }
   to(e, m) { let s = null; for (const P of this.peers.values()) if (P.sent.has(e)) this.mesh.safe(P.L, (s ||= JSON.stringify(m))); }
   number(e) { if (e.nn) return; if (e === this.g.player) { e.nn = 1; this.mine.set(1, e); return; } do { this.nn = this.nn >= 65000 ? 2 : this.nn + 1; } while (this.nn < 2 || this.mine.has(this.nn)); e.nn = this.nn; this.mine.set(e.nn, e); }
   cardV(v) { return { t: 'nv', n: v.nn, u: v.uid, i: v.id, r: v.rev || 0, p: [v.p.x, v.p.y, v.p.z], q: [v.q.x, v.q.y, v.q.z, v.q.w], c: v.paint, m: v.mods || 0, tu: v.tune || 0, np: v.npc ? [v.npc.kind, v.npc.seed] : 0, cop: v.cop ? 1 : 0, mi: v.mission || 0, own: v.car ? 1 : 0, dead: v.dead ? 1 : 0, hp: v.hp / v.maxHp, ne: v.noEnter ? 1 : 0, lk: v.locked ? 1 : 0, s: v.seats.map((a) => (a ? a.uid : 0)), dn: [...v.u.uDent.value].filter((d) => d.w > 0).map((d) => d.toArray().map((x) => +x.toFixed(2))) }; }
@@ -173,7 +175,7 @@ export class Net {
       case 'up': if (Number.isFinite(m.i)) this.used(m.i); return;
       case 'fw': if (/^f\d+_\d+$/.test(m.u)) g.flights?.taken(String(m.u), P); return;
       case 'pb': { const x = num(m.x, -7000, 7000), z = num(m.z, -7000, 7000), L2 = []; near(x, z, 0.6, (b) => b.prop && L2.push(b), (c) => c.prop && L2.push(c)); const c = L2.find((q) => !q.dead && Math.hypot(q.x - x, q.z - z) < 0.4); if (c) { this.echo = true; g.breakProp(c, m.v ? new V3(num(m.v[0], -60, 60), 0, num(m.v[1], -60, 60)) : null, null); this.echo = false; } return; }
-      case 'vn': case 'vb': case 'vx': g.venues?.net(m, P); return; case 'cv': g.cash?.net(m); return;
+      case 'vn': case 'vb': case 'vx': case 'vr': g.venues?.net(m, P); return; case 'cv': g.cash?.net(m); return;
       default: this.crew.msg(P, m);
     }
   }
