@@ -12,7 +12,7 @@ const code = (page) => /src="(js[^/"]*)\/main\.js"/.exec(page)?.[1];
 if (git('status', '--porcelain', '--', ':/public')) { console.error('Commit your changes in the public folder first, then run this again.'); process.exit(1); }
 
 const head = git('rev-parse', '--short', 'HEAD'), T = list('HEAD:public'), js = 'js-' + short('HEAD:public/js'); let page = run(['show', 'HEAD:public/index.html']);
-for (const [a, b] of [['src="js/main.js"', `src="${js}/main.js"`], ['href="css/style.css"', `href="css/style.css?v=${short('HEAD:public/css')}"`]]) { if (page.split(a).length !== 2) throw new Error(`public/index.html should contain ${a} once.`); page = page.replace(a, b); }
+for (const [a, b] of [['src="js/main.js"', `src="${js}/main.js"`], ['href="css/style.css"', `href="css/style.css?v=${short('HEAD:public/css')}"`], ['<html lang="en"', '<html lang="en" data-files="1"']]) { if (page.split(a).length !== 2) throw new Error(`public/index.html should contain ${a} once.`); page = page.replace(a, b); }
 T.set('index.html', `100644 blob ${run(['hash-object', '-w', '--stdin'], page).trim()}\tindex.html`); T.set(js, T.get('js').replace(/\tjs$/, '\t' + js)); T.delete('js');
 
 const parent = [], same = (A, B) => { const f = (M) => [...M].filter(([k]) => !/^js(-|$)/.test(k)).map(([, l]) => l).sort().join('\n'); return f(A) === f(B); };

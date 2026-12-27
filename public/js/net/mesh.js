@@ -8,7 +8,7 @@ const PAUSE = [2, 8, 20, 45, 90, 300];
 
 let own = null;
 /** Was this page sent by server/server.js? Then that is the meeting point too. */
-async function hosted() { if (own !== null) return own; try { const r = await Promise.race([fetch('api/status', { cache: 'no-store' }), late(5000, 'x')]); own = r.ok && /json/.test(r.headers.get('content-type')) && (await r.json()).game === 'heat-island'; } catch { return false; } return own; }
+async function hosted() { if (own !== null) return own; if (document.documentElement.dataset.files) return (own = false); try { const r = await Promise.race([fetch('api/status', { cache: 'no-store' }), late(5000, 'x')]); own = r.ok && /json/.test(r.headers.get('content-type')) && (await r.json()).game === 'heat-island'; } catch { return false; } return own; }
 /** How many people are on the public islands right now? null if nobody can say. */
 export async function crowd() { if (SERVER) return null; try { const r = await Promise.race([fetch((await hosted()) ? 'api/status' : MEET), late(9000, 'x')]), q = await r.json(); return r.ok && Number.isFinite(q.open) ? q.open : null; } catch { return null; } }
 
