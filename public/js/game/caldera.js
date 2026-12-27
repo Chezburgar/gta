@@ -16,7 +16,7 @@ const V3 = THREE.Vector3, A = new V3(), O = {}, R = Math.random, rr = (a, b) => 
 /** Seconds: until an empty place is manned again, between the two keys, for the drill, until the lava is in the hall, until the eruption, until it can be robbed again, until the counting tables fill up. */
 const HOLD = 40, WINDOW = 24, DRILL = 95, FLOOD = 62, BLOW = 205, REOPEN = 1260, RESTOCK = 900, JAMS = [0.21, 0.47, 0.76], RARE = 'last-eruption';
 const RACK = { bit: LOOT.length, x: VAULT.x0 + 2.4, z: DOOR.z, y: DECK + 1.3 }, READER = [1355.7, -1715.1], KNOB = [1361.2, -1706.45], TABLES = LOOT.reduce((m, q, i) => (q.k === 'table' ? m | 1 << i : m), 0), WORD = { cashpile: ['cash', 2], goldpile: ['gold', 2.6], gems: ['diamonds', 2.1] };
-const ORDER = ['gt', 'al', 'kc', 'k0', 'k1', 'vd', 'dr', 'dk', 'dj', 'lt', 'gn', 'wv', 'wt', 'rs'], MASK = new Set(['lt', 'gn']), COUNT = new Set(['dj', 'wv']);
+const ORDER = ['gt', 'al', 'kc', 'k0', 'k1', 'vd', 'dr', 'dk', 'dj', 'lt', 'gn', 'wv', 'wt', 'rs'], MASK = new Set(['lt', 'gn']), ONCE = new Set(['vd', 'gt', 'al']), COUNT = new Set(['dj', 'wv']);
 /** gt gate open since, al alarm since, kc card there since, k0 k1 keys turned at, vd vault open since, dr drill since, dk how far, dj odd: stuck, lt taken, gn guards gone, wv waves so far, wt the last one, rs tables full again at. */
 const fresh = (n) => { const S = { n, hb: 0 }; for (const k of ORDER) S[k] = 0; return S; };
 /** How far the lava has come up t seconds after the vault was opened. */
@@ -37,10 +37,12 @@ export class Caldera {
   list() { const S = this.S; return { n: S.n, l: ORDER.map((k) => Math.round(S[k] * 100) / 100) }; }
   set(k, v) { const S = this.S, old = S[k], n = MASK.has(k) ? old | v : v; if (n === old) return false; S[k] = n; this.g.net?.tell({ t: 'cb', n: S.n, k, v: n }); this.changed(k, old); return true; }
   clean(k, v, t) { v = +v; if (!Number.isFinite(v) || v < 0) return 0; if (MASK.has(k)) return v & 0x3fffffff; if (COUNT.has(k)) return Math.min(60, v | 0); if (k === 'dk') return Math.min(1, v); return Math.min(v, t + (k === 'rs' ? RESTOCK + 5 : 5)); }
+  /** Two views of the same thing. What happens only once keeps the earlier of two nearly equal times. */
+  merge(k, o, v) { return MASK.has(k) ? o | v : ONCE.has(k) && o && v ? (Math.abs(o - v) < 6 ? Math.min(o, v) : o) : Math.max(o, v); }
   /** One change from another player, or their whole view of it. Whoever is inside knows best. */
   net(m) {
-    const S = this.S, t = this.g.now(), n = clamp(m.n | 0, 0, 1e6); if (Array.isArray(m.l)) { if (n !== S.n) { if ((n < S.n && !m.in) || (this.in && n < S.n)) return; this.S = fresh(n); this.cartel.clear(); this.prog = {}; } const Q = this.S; ORDER.forEach((k, i) => { const v = this.clean(k, m.l[i], t), old = Q[k]; Q[k] = MASK.has(k) ? old | v : Math.max(old, v); if (k === 'vd' && v && !old && this.in) this.changed(k, old); }); if (m.in) Q.hb = t; return; }
-    const k = String(m.k); if (n !== S.n || !ORDER.includes(k)) return; const v = this.clean(k, m.v, t), old = S[k]; S[k] = MASK.has(k) ? old | v : Math.max(old, v); if (S[k] !== old) this.changed(k, old);
+    const S = this.S, t = this.g.now(), n = clamp(m.n | 0, 0, 1e6); if (Array.isArray(m.l)) { if (n !== S.n) { if ((n < S.n && !m.in) || (this.in && n < S.n)) return; this.S = fresh(n); this.cartel.clear(); this.prog = {}; } const Q = this.S; ORDER.forEach((k, i) => { const v = this.clean(k, m.l[i], t), old = Q[k]; Q[k] = this.merge(k, old, v); if (k === 'vd' && v && !old && this.in) this.changed(k, old); }); if (m.in) Q.hb = t; return; }
+    const k = String(m.k); if (n !== S.n || !ORDER.includes(k)) return; const v = this.clean(k, m.v, t), old = S[k]; S[k] = this.merge(k, old, v); if (S[k] !== old && !(old && ONCE.has(k))) this.changed(k, old);
   }
   alarm() { if (!this.S.al) this.set('al', this.g.time); }
   /** What a change looks and sounds like to those who are there. */

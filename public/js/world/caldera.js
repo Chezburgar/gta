@@ -261,3 +261,5 @@ export function* buildCaldera(C, ground) {
   const B = new CaveBuf(); C.t.gy = ground; yield* station(C); yield* tunnel(C, B); yield* hall(C, B); yield* bank(C, B); yield* fittings(C, B); yield* terrace(C, B); C.t.cave = B; C.t.lava = melt();
   const at = (x, z, rot, cls, y = DECK) => C.spot(new Frame(x, z, 0, y), 0, 0, rot, cls); at(1499.6, -1775.6, 0, 'cartel'); at(1504.6, -1735, 2.2, 'boss'); at(1568, -1750, Q, 'cartelheli'); for (const [x, z] of [[1355.6, -1716], [1530, -1750]]) C.t.lamps.push(x, x < 1400 ? TOP + 5 : DECK + 7, z); yield;
 }
+/** Is there a mountain between two places? What goes on inside is not heard outside. */
+export const rockBetween = (a, b) => Math.hypot(b.x - 1480, b.z + 1750) < 420 && !whereIn(a.x, a.y, a.z) !== !whereIn(b.x, b.y, b.z);

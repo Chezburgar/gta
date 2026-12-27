@@ -7,6 +7,7 @@ import { clamp, lerp, TAU, angleDiff } from '../core/util.js';
 import { edges, edgesInBox, gpsRoute, nearestRoad } from '../world/roads.js';
 import { districtAt } from '../world/terrain.js';
 import { groundAt, pushCircle, raycast } from '../world/collide.js';
+import { rockBetween } from '../world/caldera.js';
 import { waterY } from './phys.js';
 import { lookOf } from '../data/people.js';
 import { Actor } from './actor.js';
@@ -54,7 +55,7 @@ export class Heat {
   /** Who noticed? Police act at once. Everybody else has to phone first. */
   heard(c) { if (this.eyes(c) || (this.level && this.seen)) return this.tell(c.x, c.z, 'cop'); if (c.k === 'copkill') this.later(c, 14 + R() * 8, 'silent'); if (c.T.p) this.g.peds?.witness(c); }
   /** Somebody in uniform who sees or hears it. */
-  eyes(c) { const hear = Math.max(7, c.T.hear || 0); for (const a of this.g.actors.values()) { if (a.dead || a.gone || a.human.rag || !(this.isCop(a) || a.sort === 'army')) continue; const d = Math.hypot(a.p.x - c.x, a.p.z - c.z); if (d > 75) continue; if (d < hear) return a; A.set(a.p.x, a.p.y + 1.6, a.p.z); B.set(c.x, c.y + 1.1, c.z).sub(A); const l = B.length(); B.divideScalar(l); if (!raycast(A.x, A.y, A.z, B.x, B.y, B.z, l - 0.8, true)) return a; } return null; }
+  eyes(c) { const hear = Math.max(7, c.T.hear || 0); for (const a of this.g.actors.values()) { if (a.dead || a.gone || a.human.rag || !(this.isCop(a) || a.sort === 'army')) continue; const d = Math.hypot(a.p.x - c.x, a.p.z - c.z); if (d > 75) continue; if (d < hear && !rockBetween(a.p, c)) return a; A.set(a.p.x, a.p.y + 1.6, a.p.z); B.set(c.x, c.y + 1.1, c.z).sub(A); const l = B.length(); B.divideScalar(l); if (!raycast(A.x, A.y, A.z, B.x, B.y, B.z, l - 0.8, true)) return a; } return null; }
   /** The police will hear of it in t seconds, as long as ok() still says so. */
   later(c, t, how, ok) { if (c) this.due.push({ c, t: this.g.time + t, how, ok }); }
   /** The police find out, and with it about everything else that happened around there. lag: seconds until the first car sets off. */

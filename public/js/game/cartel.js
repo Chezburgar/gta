@@ -35,6 +35,8 @@ const KIND = {
   sniper: { look: 'sicario', hp: 130, armor: 70, guns: ['woodpecker-7-62'], acc: 0.55, speed: 4.4, range: 100, react: 1.1 },
   heavy: { look: 'sicario', hp: 260, armor: 100, guns: ['pig-iron-60'], acc: 0.34, speed: 3.6, range: 34, react: 0.7 },
 };
+/** Alone, one is up against three at a time, and they miss more. Every further player makes them better. */
+const EASE = [0.6, 0.6, 0.8, 0.92, 1];
 /** hold: stays in place as long as nobody comes round the corner. */
 export const POSTS = [
   { k: 'capo', x: 1351.8, z: -1705.4, y: null, yaw: W }, { k: 'guard', x: 1353.4, z: -1714.9, y: null, yaw: W }, { k: 'guard', x: 1342.5, z: -1711.6, y: null, yaw: W * 1.3 },
@@ -92,8 +94,8 @@ export class Cartel {
     if ((this.tkT = (this.tkT || 0) - dt) <= 0) { this.tkT = 0.4; this.turns(); }
     for (const [k, a] of this.men) { if (a.gone || a.dead) { this.men.delete(k); continue; } if (a.mode === 'remote' || !a.ai) continue; if (!C.crowd.length || (!g.world.live?.size && 0)) { a.wx = a.wz = 0; continue; } this.man(a, a.ai, dt); } this.hunt(dt); void S;
   }
-  /** Four at a time go for the same person, the closest ones first. The others keep their heads down and wait for a gap. */
-  turns() { const n = new Map(), L = []; for (const a of this.men.values()) if (a.ai?.hot && a.ai.foe && a.ai.seen && !a.dead && a.mode !== 'remote') L.push(a); L.sort((a, b) => far(a.p, a.ai.foe.p) + (a.ai.hold > 1 ? 60 : 0) - far(b.p, b.ai.foe.p) - (b.ai.hold > 1 ? 60 : 0)); for (const a of L) { const f = a.ai.foe, k = n.get(f) || 0; a.ai.go = k < 4; n.set(f, k + 1); } }
+  /** Three or four at a time go for the same person, the closest ones first. The others keep their heads down and wait for a gap. */
+  turns() { const n = new Map(), L = []; for (const a of this.men.values()) if (a.ai?.hot && a.ai.foe && a.ai.seen && !a.dead && a.mode !== 'remote') L.push(a); L.sort((a, b) => far(a.p, a.ai.foe.p) + (a.ai.hold > 1 ? 60 : 0) - far(b.p, b.ai.foe.p) - (b.ai.hold > 1 ? 60 : 0)); for (const a of L) { const f = a.ai.foe, k = n.get(f) || 0; a.ai.go = k < (this.C.crowd.length > 1 ? 4 : 3); n.set(f, k + 1); } }
   // ---------------------------------------------------------------- filling the posts
   keep(dt) {
     const g = this.g, C = this.C, S = C.S, L = C.crowd, id = 'cb' + S.n + '.'; this.kt = (this.kt || 0) - dt; if (this.kt > 0) return; this.kt = 0.3;
@@ -119,7 +121,7 @@ export class Cartel {
     if (C.level() > a.p.y - 0.6 && !m.panic) { m.panic = true; if (R() < 0.6) g.peds.say(a, 'cal lava'); } if (m.panic && d > 14) { a.aim = a.crouch = false; m.ty = 707; walkTo(a, GATE.x + 6, GATE.z, 6.2, dt); return; }
     if (m.seen) m.lostT = t; if (m.hold && !m.seen && (m.hold > 1 || t - (m.lostT || m.hot) < 26)) { const h = m.home; if (h && Math.hypot(h[0] - a.p.x, h[2] - a.p.z) > 1.2 && Math.abs(h[1] - a.p.y) < 1.5) { a.aim = a.crouch = false; walkTo(a, h[0], h[2], 3.4, dt); return; } a.wx = a.wz = 0; a.aim = true; a.crouch = m.hold < 2 && Math.sin(t * 0.7 + m.yaw) > -0.2; a.pitch = damp(a.pitch, 0, 5, dt); a.face(m.lastX !== undefined && t - (m.lostT || 0) < 12 ? Math.atan2(m.lastX - a.p.x, m.lastZ - a.p.z) : m.yaw, 5, dt); return; }
     if (m.seen && !m.go && d < 45) { a.aim = true; a.crouch = d > 6; a.wx = a.wz = 0; a.pitch = damp(a.pitch, 0, 5, dt); a.face(Math.atan2(f.p.x - a.p.x, f.p.z - a.p.z), 6, dt); return; }
-    fight(g, a, f, dt, { acc: K.acc, speed: K.speed, range: K.range, react: K.react, hold: !!m.hold });
+    const n = Math.min(4, C.crowd.length); fight(g, a, f, dt, { acc: K.acc * EASE[n], speed: K.speed, range: K.range, react: K.react * (n < 2 ? 1.4 : 1), hold: !!m.hold });
   }
   /** Who is there, and can this one see them? */
   look(a, m, dt) {

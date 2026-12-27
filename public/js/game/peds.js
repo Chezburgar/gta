@@ -4,6 +4,7 @@ import { clamp, damp, lerp, TAU, hashStr } from '../core/util.js';
 import { edges, nodes, edgesInBox, nearestRoad } from '../world/roads.js';
 import { districtAt, waterLevel } from '../world/terrain.js';
 import { groundAt, surfaceKind, raycast } from '../world/collide.js';
+import { rockBetween } from '../world/caldera.js';
 import { signalState } from '../render/materials.js';
 import { RNG } from './pick.js';
 import { crowdKind, at, s0 } from './traffic.js';
@@ -66,8 +67,8 @@ export class Peds {
   witness(c) {
     const g = this.g, T = c.T, near = (p) => Math.hypot(p.x - c.x, p.z - c.z), clear = (x, y, z) => { const dx = c.x - x, dy = c.y + 1 - y, dz = c.z - z, l = Math.hypot(dx, dy, dz) || 1; return !raycast(x, y, z, dx / l, dy / l, dz / l, l - 0.7, true); }; let n = T.n; for (const a of this.callers) if (near(a.p) < 90) n--; for (const v of this.wheels.keys()) if (near(v.p) < 90) n--;
     const w = c.who; if (w && w.kind !== 'player' && !w.dead && !w.gone && !w.veh && !w.mission && w.room === undefined && !MUM.has(w.sort) && !this.callers.has(w) && R() < (T.own || 0)) this.phone(w, c); if (n < 1) return; const L = [];
-    for (const a of g.actors.values()) { if (a === w || a.kind === 'player' || a.dead || a.gone || a.veh || a.mission || a.room !== undefined || a.human.rag || MUM.has(a.sort)) continue; const m = a.ai; if (a.mode === 'remote' ? !g.net : !m || m.fixed || m.mode === 'call' || m.mode === 'fight' || m.mode === 'hands' || m.hush > g.time || (m.mode === 'cower' && R() < 0.6)) continue; const d = near(a.p); if (d > Math.max(T.see, T.hear) || R() > T.p || (d > T.hear && !clear(a.p.x, a.p.y + 1.6, a.p.z))) continue; L.push([Math.abs(d - 20), a]); }
-    L.sort((a, b) => a[0] - b[0]); for (const [, a] of L.slice(0, n)) this.phone(a, c); n -= L.length; if (n < 1) return; for (const v of g.traffic?.cars || []) { if (v.gone || v.dead || v.cop || v.mission || v.cash || v === g.player.veh || this.wheels.has(v) || !v.npc || MUM.has(v.npc.kind) || (v.driver && v.driver.kind === 'player')) continue; const d = near(v.p); if (d > T.see * 0.8 || R() > T.p * 0.45 || (d > T.hear && !clear(v.p.x, v.p.y + 0.8, v.p.z))) continue; this.wheels.set(v, { c, k: 0, T: 8 + R() * 4, wait: 0.8 + R() * 1.2 }); this.heads(); if (--n < 1) return; }
+    for (const a of g.actors.values()) { if (a === w || a.kind === 'player' || a.dead || a.gone || a.veh || a.mission || a.room !== undefined || a.human.rag || MUM.has(a.sort)) continue; const m = a.ai; if (a.mode === 'remote' ? !g.net : !m || m.fixed || m.mode === 'call' || m.mode === 'fight' || m.mode === 'hands' || m.hush > g.time || (m.mode === 'cower' && R() < 0.6)) continue; const d = near(a.p); if (d > Math.max(T.see, T.hear) || R() > T.p || ((d > T.hear || rockBetween(a.p, c)) && !clear(a.p.x, a.p.y + 1.6, a.p.z))) continue; L.push([Math.abs(d - 20), a]); }
+    L.sort((a, b) => a[0] - b[0]); for (const [, a] of L.slice(0, n)) this.phone(a, c); n -= L.length; if (n < 1) return; for (const v of g.traffic?.cars || []) { if (v.gone || v.dead || v.cop || v.mission || v.cash || v === g.player.veh || this.wheels.has(v) || !v.npc || MUM.has(v.npc.kind) || (v.driver && v.driver.kind === 'player')) continue; const d = near(v.p); if (d > T.see * 0.8 || R() > T.p * 0.45 || ((d > T.hear || rockBetween(v.p, c)) && !clear(v.p.x, v.p.y + 0.8, v.p.z))) continue; this.wheels.set(v, { c, k: 0, T: 8 + R() * 4, wait: 0.8 + R() * 1.2 }); this.heads(); if (--n < 1) return; }
   }
   heads() { this.g.hud?.tip('call', 'Somebody has seen you and is calling the police. Stop them before the ring is full, or be gone when the police get here.'); }
   /** Gets away from it first, then dials. */
