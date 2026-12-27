@@ -7,10 +7,16 @@
 //   POST {a: 'post', id, key, isle, ...}   stays on the list, sends out: [[to, data], ...],
 //                                          and with wait: seconds holds the line until there is mail
 //   POST {a: 'bye', id, key, isle}         leaves
+//   POST {a: 'relay', id, key, isle}       does the relay let us in?
 //
-// HEAT_TURN_PASSWORD (a secret, optional) is the password of the relay for players whose
-// networks don't let them connect directly. Whoever joins gets it, their browser needs it.
-declare const Deno: { env: { get(k: string): string | undefined }; serve(h: (r: Request) => Promise<Response>): unknown };
+// The relay is for players whose networks don't let them connect directly. The secret
+// HEAT_TURN_PASSWORD is its password, or the address with the API key that Metered shows
+// (then Metered is asked for the password). It can also be in the project's vault, under
+// the name heat_turn_password. Whoever joins gets the password, their browser needs it.
+import { Buffer } from 'node:buffer';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
+type Conn = { read(b: Uint8Array): Promise<number | null>; write(b: Uint8Array): Promise<number>; close(): void };
+declare const Deno: { env: { get(k: string): string | undefined }; serve(h: (r: Request) => Promise<Response>): unknown; connect(o: { hostname: string; port: number }): Promise<Conn>; connectTls(o: { hostname: string; port: number }): Promise<Conn> };
 
 type Mail = { n: number; dst: string; src: string; d: unknown };
 type Wait = { id: string; got: number; hurry: boolean; until: number; done: (L: Mail[]) => void };
@@ -62,13 +68,33 @@ const hold = (id: string, got: number, hurry: boolean, secs: number, gone?: Abor
 addEventListener('beforeunload', () => { for (const w of [...line.values()]) finish(w, []); });
 
 // ---------------------------------------------------------------- what players can ask for
-const turn = () => { const credential = env('HEAT_TURN_PASSWORD').trim(); return credential ? { username: env('HEAT_TURN_USERNAME').trim() || undefined, credential } : null; };
+type Ice = { urls: string; username?: string; credential?: string };
+type Relay = { list: Ice[] | null; turn: { username?: string; credential: string } | null };
+let ice: { until: number; way: Promise<Relay> } | null = null;
+/** The relay's addresses and password. Asked for once an hour, or every minute while there are none. */
+const relay = () => { if (!ice || Date.now() > ice.until) { const m = ice = { until: Date.now() + 6e4, way: find() }; m.way.then((r) => { if (r.turn) m.until += 354e4; }); } return ice.way; };
+async function find(): Promise<Relay> {
+  const said = (env('HEAT_TURN_PASSWORD') || await call<string | null>('relay', {}).catch(() => '') || '').trim(), url = /https:\/\/[\w-]+\.metered\.live\/api\/v1\/turn\/credentials\?apiKey=\w+/.exec(said)?.[0];
+  if (!url) return { list: null, turn: said ? { username: env('HEAT_TURN_USERNAME').trim() || undefined, credential: said } : null };
+  try { const r = await fetch(url, { signal: AbortSignal.timeout(5000) }); if (!r.ok) throw new Error('' + r.status); const L = ((await r.json()) as { urls: string | string[]; username?: string; credential?: string }[]).flatMap((s) => [s.urls].flat().filter((u) => /^(stun|turns?):[\w.-]+(:\d+)?(\?transport=(tcp|udp))?$/.test(u)).map((urls) => (/^stun/.test(urls) ? { urls } : { urls, username: String(s.username), credential: String(s.credential) }))), k = L.find((s) => 'credential' in s) as Ice | undefined; if (!k) throw new Error('an empty list'); return { list: L, turn: { username: k.username, credential: k.credential! } }; } catch (e) { console.error('heat-meet relay', e instanceof Error ? e.message : e); return { list: null, turn: null }; }
+}
+/** Asks the relay for a place, the way a browser does, and gives it back. */
+let tried = { t: 0, say: {} as Record<string, unknown> };
+async function knock() {
+  if (Date.now() - tried.t < 6e4) return tried.say; const { turn, list } = await relay(); if (!turn) return { ok: false, why: 'no password' }; const at = Date.now(), url = (list || []).map((s) => s.urls).find((u) => /^turns:/.test(u)) || 'turns:global.relay.metered.ca:443?transport=tcp', [, , hostname, port] = /^(turns?):([\w.-]+):(\d+)/.exec(url)!; let c: Conn | null = null; const stop = setTimeout(() => c?.close(), 8000);
+  const attr = (t: number, v: Buffer) => { const h = Buffer.alloc(4); h.writeUInt16BE(t, 0); h.writeUInt16BE(v.length, 2); return Buffer.concat([h, v, Buffer.alloc((4 - (v.length % 4)) % 4)]); }, pack = (type: number, A: Buffer[], key?: Buffer) => { const b = Buffer.concat(A), h = Buffer.alloc(20); h.writeUInt16BE(type, 0); h.writeUInt16BE(b.length + (key ? 24 : 0), 2); h.writeUInt32BE(0x2112a442, 4); randomBytes(12).copy(h, 8); const m = Buffer.concat([h, b]); return key ? Buffer.concat([m, attr(8, createHmac('sha1', key).update(m).digest())]) : m; };
+  const ask = async (m: Buffer) => { await c!.write(m); let b = Buffer.alloc(0); while (b.length < 20 || b.length < 20 + b.readUInt16BE(2)) { const p = new Uint8Array(2048), n = await c!.read(p); if (!n) throw new Error('the relay hung up'); b = Buffer.concat([b, p.subarray(0, n)]); } const A = new Map<number, Buffer>(); for (let i = 20; i + 4 <= b.length;) { const n = b.readUInt16BE(i + 2); A.set(b.readUInt16BE(i), b.subarray(i + 4, i + 4 + n)); i += 4 + n + ((4 - (n % 4)) % 4); } return { type: b.readUInt16BE(0), A }; };
+  try {
+    c = await Deno.connectTls({ hostname, port: +port }); const udp = attr(0x19, Buffer.from([17, 0, 0, 0])), hi = await ask(pack(3, [udp])), realm = hi.A.get(0x14), nonce = hi.A.get(0x15); if (!realm || !nonce) throw new Error('no greeting'); const user = turn.username || 'c1e38c047beb8756a2a516c0', key = createHash('md5').update(`${user}:${realm}:${turn.credential}`).digest(), who = [attr(6, Buffer.from(user)), attr(0x14, realm), attr(0x15, nonce)];
+    const r = await ask(pack(3, [udp, ...who], key)), err = r.A.get(9); if (r.type !== 0x103 || !r.A.has(0x16)) throw new Error(err ? `${err[2] * 100 + err[3]} ${err.subarray(4)}` : 'refused'); await ask(pack(4, [attr(0xd, Buffer.alloc(4)), ...who], key)).catch(() => {}); tried = { t: Date.now(), say: { ok: true, ms: Date.now() - at } };
+  } catch (e) { tried = { t: Date.now(), say: { ok: false, why: String(e instanceof Error ? e.message : e).slice(0, 80) } }; } finally { clearTimeout(stop); try { c?.close(); } catch { /* closed already */ } } return tried.say;
+}
 type Ask = { a?: string; room?: unknown; name?: unknown; id?: unknown; key?: unknown; isle?: unknown; off?: unknown; got?: unknown; out?: unknown; wait?: unknown; hurry?: unknown };
 async function join(r: Request, m: Ask) {
   const room = String(m.room ?? '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 16); if (m.room != null && room.length < 3) throw new Refuse('code', 400);
-  const id = pick(10), t = Date.now() / 1000; // every new island starts in the afternoon
+  const id = pick(10), t = Date.now() / 1000, way = relay(); // every new island starts in the afternoon
   const q = await call<{ err?: string; isle: string; off: number; now: number; who: [string, string][] }>('enter', { p_id: id, p_isle: room ? 'r-' + room : 'p-' + pick(8), p_pub: !room, p_name: nameOf(m.name), p_addr: await whois(r), p_off: ((15.4 / 24) * DAY - (t % DAY) + DAY) % DAY });
-  if (q.err) throw new Refuse(q.err, q.err === 'busy' ? 503 : 409); return { id, key: await stamp(`${id}|${q.isle}`), isle: q.isle, room: room || null, off: q.off, now: q.now, who: q.who, turn: turn() };
+  if (q.err) throw new Refuse(q.err, q.err === 'busy' ? 503 : 409); return { id, key: await stamp(`${id}|${q.isle}`), isle: q.isle, room: room || null, off: q.off, now: q.now, who: q.who, turn: (await way).turn, ice: (await way).list };
 }
 async function pass(m: Ask) { const id = String(m.id ?? '').slice(0, 24), isle = String(m.isle ?? '').slice(0, 32); if (!/^[a-z0-9]{8,24}$/.test(id) || !/^[pr]-[a-z0-9-]{3,24}$/.test(isle) || String(m.key) !== await stamp(`${id}|${isle}`)) throw new Refuse('pass', 401); return { id, isle }; }
 async function post(r: Request, m: Ask) {
@@ -89,6 +115,6 @@ Deno.serve(async (r) => {
     if (r.method === 'GET') return say(await crowd(), 200, { 'cache-control': 'public, max-age=15' });
     if (r.method !== 'POST') return say({ error: 'method' }, 405);
     let m: Ask; try { const t = await r.text(); if (t.length > 200000) return say({ error: 'long' }, 413); m = JSON.parse(t); } catch { return say({ error: 'json' }, 400); }
-    if (m?.a === 'join') return say(await join(r, m)); if (m?.a === 'post') return say(await post(r, m)); if (m?.a === 'bye') return say(await bye(m)); return say({ error: 'what' }, 400);
+    if (m?.a === 'join') return say(await join(r, m)); if (m?.a === 'post') return say(await post(r, m)); if (m?.a === 'bye') return say(await bye(m)); if (m?.a === 'relay') { await pass(m); return say(await knock()); } return say({ error: 'what' }, 400);
   } catch (e) { if (e instanceof Refuse) return say({ error: e.code }, e.status); console.error('heat-meet', e instanceof Error ? e.message : e); return say({ error: 'server' }, 500); }
 });

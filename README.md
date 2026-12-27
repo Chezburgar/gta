@@ -90,10 +90,12 @@ npm run radio-check
 
 Most players connect to each other directly. Some networks (mobile data, offices, schools) block that, and then the traffic has to go through your Metered TURN server. Its addresses and user name are already filled in. **The password is not, because this repository is public.**
 
-For the GitHub Pages copy:
+For the GitHub Pages copy it's already switched on. When you change the key or the password at Metered, put the new one in, otherwise the relay stops working:
 
 1. Open your project in the [Supabase dashboard](https://supabase.com/dashboard) and go to Edge Functions, then Secrets.
-2. Add a secret with the name `HEAT_TURN_PASSWORD` and the password as the value.
+2. Add a secret with the name `HEAT_TURN_PASSWORD`. As the value, paste the code Metered shows you for the credential, or just the password.
+
+`npm run meet-check` tells you whether the relay accepts it.
 
 For a server of your own:
 
@@ -159,7 +161,7 @@ The full list is under Controls on the title screen.
 - Your progress is saved in your browser, on that device.
 - Players are connected to each other directly and every computer runs its own surroundings. That keeps hosting cheap, but it also means a determined cheater can cheat. For fair fights, use a private room.
 - Automated tests have run with up to five players at once. Sixteen is the limit in the code, not something that has been tried.
-- The relay was tested with a local TURN server, not with Metered, because that needs your password.
+- Playing through the relay was tested with a local TURN server. With Metered, only logging in was tested.
 - The game lowers its own resolution when it runs slowly. Graphics quality is under Settings.
 
 ## Changing the game

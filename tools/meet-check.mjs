@@ -13,5 +13,6 @@ try {
   const [a, b] = IN; assert.equal(a.isle, b.isle); assert.deepEqual(b.who.map((w) => w[0]), [a.id]); console.log(`Joining works (${a.ms} ms and ${b.ms} ms).`);
   const line = ask({ a: 'post', ...me(a), got: 0, wait: 20, hurry: true }); await wait(2500); const t = Date.now(), s = await ask({ a: 'post', ...me(b), got: 0, out: [[a.id, { hello: 1 }]] }); assert.equal(s.status, 200, 'sending: ' + (s.error || s.status)); const m = await line; assert.equal(m.mail?.[0]?.[2]?.hello, 1, 'the line got lost'); console.log(`A line arrives after ${Date.now() - t} ms.`);
   const no = await ask({ a: 'post', ...me(a), key: b.key }); assert.equal(no.status, 401, 'a wrong pass must be refused'); console.log('Strangers can’t read other people’s lines.');
-  console.log(a.turn ? 'The relay password is set.' : 'No relay password is set. Players on strict networks can’t connect without it (secret HEAT_TURN_PASSWORD).');
+  if (!a.turn) console.log('No relay password is set. Players on strict networks can’t connect without it (secret HEAT_TURN_PASSWORD).');
+  else { const r = await ask({ a: 'relay', ...me(a) }); console.log(r.ok ? `The relay accepts the password (${r.ms} ms).` : `The relay doesn’t accept the password: ${r.why || r.error}`); if (!r.ok) process.exitCode = 1; }
 } catch (e) { console.error('The meeting point doesn’t work:', e.cause?.message || e.message); process.exitCode = 1; } finally { for (const p of IN) if (p.id) await ask({ a: 'bye', id: p.id, key: p.key, isle: p.isle }).catch(() => {}); }
