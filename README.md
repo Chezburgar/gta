@@ -111,7 +111,7 @@ Any host that runs Node and allows WebSockets will do. The start command is `npm
 
 It also works on plain web hosting: publish the `public` folder. Players then find each other through a small function in your Supabase project. It knows who is on which island right now and passes on the few lines two browsers need to connect. The game itself never goes through it, and if it stops answering, everybody who is already connected plays on.
 
-The GitHub Pages copy works like that. It is the `public` folder on the `gh-pages` branch. To update it, commit your changes and run:
+The GitHub Pages copy works like that. It is the `public` folder on the `gh-pages` branch, with the code in a folder that gets a new name for every version. That way no browser mixes old and new files. To update it, commit your changes and run:
 
 ```bash
 npm run pages
