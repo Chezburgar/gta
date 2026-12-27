@@ -53,7 +53,7 @@ const NEAR = 62, FAR = 92, DRILL = 46;
 export class Venues {
   constructor(g) {
     this.g = g; g.venues = this; this.hot = []; this.halls = []; this.state = new Map(); this.here = null; this.scanT = 0; this.bag = 0; this.bagT = 0; this.runT = -99; this.items = new Map(); this.nk = 0; this.bells = []; this.drills = []; this.mat = null; this.homes = new Homes(this); NAV.via = (a, x, z) => (this.halls.length ? via(this.halls, a, x, z) : null); const me = (a) => a && a === g.player;
-    g.on('shot', (a, W, mz, ends) => { if (!a || a.ai?.room !== undefined) return; for (const r of this.hot) { if (r.d > 60) break; const hit = ends.some((e) => inside(r, e, 0.4)); if (me(a) && hit && r.cams) for (const e of ends) this.lens(r, mz, e); if (inside(r, a.p, 1) || hit) this.loud(r, a, W.silent); } });
+    g.on('shot', (a, W, mz, ends) => { if (!a || a.ai?.room !== undefined) return; for (const r of this.hot) { if (r.d > 60) continue; const hit = ends.some((e) => inside(r, e, 0.4)); if (me(a) && hit && r.cams) for (const e of ends) this.lens(r, mz, e); if (inside(r, a.p, 1) || hit) this.loud(r, a, W.silent); } });
     g.on('hurtBy', (a, by) => { const r = this.of(a); if (!r || a.dead) return; if (by?.kind === 'player') { this.start(r, by); if (a.ai) { a.ai.hit = g.time; a.ai.by = by; } } });
     g.on('death', (a, by) => { const r = this.of(a), q = r?.men.find((m) => m.uid === a.uid); if (q && a.mode !== 'remote') { this.set(r, 'gn', q.bit); q.a = null; a.ai = { mode: 'x', fixed: false }; g.peds.list.add(a); } if (r && by?.kind === 'player') this.start(r, by); if (me(a) && this.bag > 0) { const n = this.bag; this.bag = 0; g.hud?.note(`The <b>${fmtMoney(n)}</b> you were carrying is gone.`, 'bag'); } });
     g.on('busted', () => { if (this.bag > 0) g.hud?.note(`The police took the <b>${fmtMoney(this.bag)}</b> you were carrying.`, 'police'); this.bag = 0; });
@@ -84,7 +84,7 @@ export class Venues {
 
   // ---------------------------------------------------------------- rooms coming and going
   scan() {
-    const g = this.g, c = g.player ? g.player.p : g.camPos, L = []; for (const t of g.world.live.values()) if (t.rooms) for (const r of t.rooms) { r.d = Math.hypot(r.x - c.x, r.z - c.z); if (r.d < 130) L.push(r); } for (const r of this.hot) if (!L.includes(r)) this.close(r); L.sort((a, b) => a.d - b.d); this.hot = L; this.halls = L.filter((r) => !r.out); let left = [10, 16, 26, 34][g.q];
+    const g = this.g, c = g.player ? g.player.p : g.camPos, L = []; for (const t of g.world.live.values()) if (t.rooms) for (const r of t.rooms) { r.d = Math.hypot(r.x - c.x, r.z - c.z); if (r.d < 130) L.push(r); r.near = inside(r, c, 1) ? -1 : Math.max(0, r.d - Math.min(r.a, (r.b - r.zb) / 2)); } for (const r of this.hot) if (!L.includes(r)) this.close(r); L.sort((a, b) => a.near - b.near); this.hot = L; this.halls = L.filter((r) => !r.out); let left = [10, 16, 26, 34][g.q];
     for (const r of L) { if (!r.on) this.open(r); const S = this.st(r.id); if (S.u && g.time > S.u) { if (this.crowdIn(r)) S.u = g.time + 45; else this.reset(r); } for (const q of r.men) left -= this.keep(r, q, left > 0); }
   }
   open(r) { r.on = true; r.fresh = true; r.men = this.cast(r); if (r.poi) r.poi.room = r; this.furnish(r); this.show(r); r.fresh = false; r.rang = !!this.st(r.id).al; }
@@ -166,7 +166,7 @@ export class Venues {
 
   update(dt) {
     const g = this.g, p = g.player; this.scanT -= dt; if (this.scanT <= 0) { this.scanT = 0.25; this.scan(); } this.here = null; if (p && !p.dead) for (const r of this.hot) if (r.d < 40 && inside(r, p.p, 0.3)) { this.here = r; break; } g.indoor = !!this.here && !this.here.out; if (this.here && !this.here.met) { this.here.met = true; if (!p.veh && !this.here.lock) { g.hud?.tip('shop', 'Walk up to the counter to buy something. Point a gun at whoever stands behind it and you get a different kind of service.'); const c = this.here.men[0]?.a; if (c && !this.here.rob && !this.here.dark) g.peds.say(c, R() < 0.2 ? 'hello' : 'hello ' + this.here.kind); } }
-    this.lamps(); this.bells.length = this.drills.length = 0; for (const r of this.hot) { if (r.d > 100) break; this.tick(r, dt); } this.purse(dt, p);
+    this.lamps(); this.bells.length = this.drills.length = 0; for (const r of this.hot) if (r.d < 100) this.tick(r, dt); this.purse(dt, p);
   }
   /** The closest rooms light up whoever is in them. */
   lamps() { const t = this.g.time, L = this.halls; for (let i = 0; i < 3; i++) { const r = L[i], c = U.uRc.value[i]; if (!r || r.d > 110) { c.set(0, 0, 0); U.uRb.value[i].set(0, 0, 0, 0); continue; } const m = (r.b + r.zb) / 2; U.uRa.value[i].set(wx(r, 0, m), wz(r, 0, m), r.c, r.s); U.uRb.value[i].set(r.a, (r.b - r.zb) / 2, r.y - 0.6, r.y + r.h); if (r.dark) c.set(0.3 + 0.14 * Math.sin(t * 1.9), 0.16 + 0.06 * Math.sin(t * 2.7 + 2), 0.36 + 0.16 * Math.sin(t * 2.3 + 4)); else if (r.glow) c.set(...r.glow); else c.set(0.66, 0.635, 0.585); } }
@@ -250,7 +250,7 @@ export class Venues {
   /** Is somebody there to serve you? */
   serves(r) { const c = r.men[0]?.a; return !!c && !c.dead && !r.rob && !(this.st(r.id).tl & 1) && !this.st(r.id).al; }
   /** The bay a vehicle is standing in. */
-  bay(v) { if (!v) return null; for (const r of this.hot) { if (r.d > 40) break; if (!r.bays) continue; for (const b of r.bays) { const dx = v.p.x - b.x, dz = v.p.z - b.z, f = dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw), s = dx * Math.cos(b.yaw) - dz * Math.sin(b.yaw); if (f < b.b + 0.6 && f - v.body.L / 2 > -b.b - (r.shut ? 0.1 : 1.8) && Math.abs(s) < b.a - 0.4 && Math.abs(v.p.y - b.y) < 3) return { r, b }; } } return null; }
+  bay(v) { if (!v) return null; for (const r of this.hot) { if (r.d > 40) continue; if (!r.bays) continue; for (const b of r.bays) { const dx = v.p.x - b.x, dz = v.p.z - b.z, f = dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw), s = dx * Math.cos(b.yaw) - dz * Math.sin(b.yaw); if (f < b.b + 0.6 && f - v.body.L / 2 > -b.b - (r.shut ? 0.1 : 1.8) && Math.abs(s) < b.a - 0.4 && Math.abs(v.p.y - b.y) < 3) return { r, b }; } } return null; }
   /** The vehicle standing in a workshop, closest to the player. */
   parked(r) { const p = this.g.player.p; let b = null, bd = 1e9; if (r.bays) for (const v of this.g.vehicles.values()) { if (v.dead || v.gone || Math.hypot(v.p.x - r.x, v.p.z - r.z) > 30 || (v.driver && v.driver !== this.g.player) || this.bay(v)?.r !== r) continue; const d = v.p.distanceTo(p); if (d < bd) { bd = d; b = v; } } return b; }
   /** Where police should wait when the one they want is indoors. */

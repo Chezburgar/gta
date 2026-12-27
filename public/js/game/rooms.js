@@ -35,7 +35,7 @@ export function door(r, x, z) { let b = r.doors[0], bd = 1e9; for (const d of r.
 
 /** The next point to walk to on the way from a person to (x, z), when a building with rooms is involved. */
 export function via(rooms, a, x, z) {
-  const px = a.p.x, pz = a.p.z; let ra = null, rb = null; for (const r of rooms) { if (r.d > 130) break; if (!ra && plan(r, px, pz) && a.p.y > r.y - 1.2 && a.p.y < r.y + r.h) ra = r; if (!rb && plan(r, x, z)) rb = r; } if (!ra && !rb) { a.nav = null; return null; }
+  const px = a.p.x, pz = a.p.z; let ra = null, rb = null; for (const r of rooms) { if (r.d > 130) continue; if (!ra && plan(r, px, pz) && a.p.y > r.y - 1.2 && a.p.y < r.y + r.h) ra = r; if (!rb && plan(r, x, z)) rb = r; } if (!ra && !rb) { a.nav = null; return null; }
   if (ra) { const v = lz(ra, px, pz); if (ra !== rb) { if (v > ra.b + 1.3) ra = null; else { const d = door(ra, px, pz); x = wx(ra, lx(ra, d.x, d.z), ra.b + 2.2); z = wz(ra, lx(ra, d.x, d.z), ra.b + 2.2); } } else if (v > ra.b + 0.6 && lz(ra, x, z) > ra.b + 0.6) return null; }
   if (ra) return follow(a, ra, x, z); if (!rb) return null;
   // round the outside of the building first, then in through the door
