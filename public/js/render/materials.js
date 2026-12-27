@@ -196,14 +196,14 @@ export function buildMaterials() {
   M.terrainFar = terr(true);
 
   // -------------------------------------------------------------- props
-  M.prop = new THREE.MeshLambertMaterial({ vertexColors: true });
-  patch(M.prop, {
+  const prop = (o) => patch(new THREE.MeshLambertMaterial({ vertexColors: true, ...o }), {
     key: 'prop', uniforms: { uNight: G.uNight, uGlowCol: G.uGlowCol },
     fp: 'uniform float uNight; uniform vec3 uGlowCol;',
     frag: [['#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * uGlowCol * uNight * 0.1;']],
   });
+  M.prop = prop(); M.solid = prop({ side: THREE.DoubleSide, shadowSide: THREE.BackSide }); // solid: trim on buildings, seen from below and behind as well
   // indoors: the scene's light comes in through the windows, the lamps do the rest
-  M.room = patch(new THREE.MeshLambertMaterial({ vertexColors: true, map: TEX.inside }), {
+  M.room = patch(new THREE.MeshLambertMaterial({ vertexColors: true, map: TEX.inside, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), {
     key: 'room', vp: 'attribute float aG; varying float vG;', vm: 'vG = aG;', fp: 'varying float vG;',
     frag: [['#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vG;'],
       ['vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', 'vec3 outgoingLight = reflectedLight.directDiffuse * 0.85 + reflectedLight.indirectDiffuse * 0.42 + totalEmissiveRadiance;']],
@@ -228,7 +228,7 @@ export function buildMaterials() {
     frag: [['#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * uNight * 1.25;']],
   });
   // neon tubes, lamp heads: colour is HDR so bloom picks it up
-  M.glow = patch(new THREE.MeshBasicMaterial({ vertexColors: true }), {
+  M.glow = patch(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), {
     key: 'glow', uniforms: { uNight: G.uNight }, fp: 'uniform float uNight;',
     frag: [['#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= mix( 0.75, 3.6, uNight );']],
   });

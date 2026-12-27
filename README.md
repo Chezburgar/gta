@@ -38,13 +38,27 @@ Robberies and jobs are open from the start, and robberies aren't missions: you w
 | | |
 | --- | --- |
 | Shops | Walk in and point a gun at whoever is behind the counter. There's also a safe in the back and a cash machine to break open. |
-| Banks | Eight of them. Make the manager open the vault, drill it, or blow it up. Fill your bag and get away. |
+| Banks | Eight of them. Make the manager open the vault, drill it, or blow it up. Then get away with what you can carry. |
 | Armoured trucks | They drive around the island with guards on board. Stop one and get the back doors open. |
 | Jewellers and car showrooms | Smash the glass cases, or drive the show car out through the window. |
 | Second Coat spray shops | Drive in for a new colour. If the police didn't see you go in, they lose you. The same screen registers a stolen car, and then it's yours. |
 | Airport | Take any plane from the stands or the hangars, from a small propeller plane to an airliner. The planes overhead follow a timetable, the same one for everybody. |
 
-Stolen money stays in the bag until you've lost the police.
+Stolen money is yours once you're away and nobody is after you. Die or get arrested before that and it's gone.
+
+## The police only know what they're told
+
+A crime alone brings nobody. Somebody has to report it first.
+
+| Who reports it | How to keep it quiet |
+| --- | --- |
+| People who see or hear it, on foot or at the wheel | They need a few seconds on the phone. Point a gun at them or knock them down, and the call is over. |
+| Cameras in shops and banks | Shoot the camera before you start. |
+| Alarms: the clerk's button, smashed display cases, a forced vault | Don't take your eyes off the clerk. |
+| Guards with a radio | They stop when they're down. |
+| A police officer who sees it | Look around first. |
+
+The police then drive to the place that was reported and search around it. They only chase you once they've seen you.
 
 ## The radio is yours
 
@@ -119,6 +133,7 @@ npm run pages
 | Helicopter or plane up and down | `Space`, `C` |
 | Parachute | `Space` while falling |
 | Phone, map, jobs, chat | `B`, `M`, `J`, `T` |
+| Full screen | `F11`, or the button on the title screen and in the pause menu |
 
 The full list is under Controls on the title screen.
 

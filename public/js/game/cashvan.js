@@ -26,7 +26,7 @@ export class CashVan {
   back(v, out) { return v.at(0, 0.75, -v.body.L / 2 - 0.7, out); }
   clear() { this.v = null; this.t = rr(40, 80); this.open.clear(); }
 
-  alarm(v, by) { const m = (v.cash ||= {}); if (by && by !== v.driver && !m.crew?.includes(by)) m.by = by; if (m.at) return; m.at = this.g.time; if (v.ai) v.ai.rush = 25; if (v.mode !== 'remote' && v.driver && v.driver.kind !== 'player') this.g.peds?.say(v.driver, 'van'); }
+  alarm(v, by) { const m = (v.cash ||= {}); if (by && by !== v.driver && !m.crew?.includes(by)) m.by = by; if (by && by === this.g.player && !m.told) { const H = this.g.heat, c = H?.crime('heist', { at: v.p, ref: v }); if (c) { m.told = true; H.later(c, rr(5, 9), 'radio', () => (m.crew ? m.crew.some((a) => !a.dead && !a.gone && !a.human.rag) : v.driver?.kind === 'guard' && !v.driver.dead)); } } if (m.at) return; m.at = this.g.time; if (v.ai) v.ai.rush = 25; if (v.mode !== 'remote' && v.driver && v.driver.kind !== 'player') this.g.peds?.say(v.driver, 'van'); }
   update(dt) {
     const g = this.g, p = g.player; if (!p) return; for (const v of this.vans()) if (far(v.p, p.p) < 90 && g.seen(v.p.x, v.p.y + 1, v.p.z)) { g.hud?.tip('van', 'An armoured truck. Make it stop, mind the guards and get the back doors open. The bags inside are for whoever picks them up.'); break; }
     const v = this.v; if (!v) { this.t -= dt; if (this.t > 0 || !g.traffic?.on || g.rules.traffic === 0) return; this.t = 5; for (const o of this.vans()) if (far(o.p, p.p) < 450) return; this.send(); return; }
@@ -52,10 +52,10 @@ export class CashVan {
 
   // ---------------------------------------------------------------- getting it open
   /** Within reach of the back doors? */
-  offer(p) { for (const v of this.vans()) { if (v.dead || v.speed > 1.5 || far(v.p, p.p) > 9) continue; this.back(v, A); if (Math.hypot(A.x - p.p.x, A.z - p.p.z) > 1.35 || Math.abs(p.p.y - v.p.y) > 2.5) continue; const m = (v.cash ||= {}), c = v.at(0, 0.75, -v.body.L / 2, A); return { key: 'van', text: 'Hold [use] to force the doors. Explosives are quicker', T: 7, at: [c.x, c.y, c.z], prog: (m.prog ||= {}), begin: () => { this.alarm(v, p); this.g.heat?.crime('mug'); }, f: () => this.burst(v, p) }; } return null; }
+  offer(p) { for (const v of this.vans()) { if (v.dead || v.speed > 1.5 || far(v.p, p.p) > 9) continue; this.back(v, A); if (Math.hypot(A.x - p.p.x, A.z - p.p.z) > 1.35 || Math.abs(p.p.y - v.p.y) > 2.5) continue; const m = (v.cash ||= {}), c = v.at(0, 0.75, -v.body.L / 2, A); return { key: 'van', text: 'Hold [use] to force the doors. Explosives are quicker', T: 7, at: [c.x, c.y, c.z], prog: (m.prog ||= {}), begin: () => this.alarm(v, p), f: () => this.burst(v, p) }; } return null; }
   burst(v, by) {
     if (!this.is(v)) return; const g = this.g, q = this.back(v, new V3()), n = 4 + Math.floor(R() * 3); this.opened(v); g.net?.tell({ t: 'cv', u: v.uid }); g.sfx?.('vault', q); g.fx.sparks(q.x, q.y + 0.6, q.z, 26);
-    for (let i = 0; i < n; i++) { const a = v.yaw + Math.PI + rr(-0.75, 0.75), d = 0.35 + i * 0.45, x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d; g.venues.spill(x, groundAt(x, z, q.y + 0.6, 0.6).h + 0.22, z, rr(2500, 4000), 260); } if (by === g.player) g.heat?.crime('van');
+    for (let i = 0; i < n; i++) { const a = v.yaw + Math.PI + rr(-0.75, 0.75), d = 0.35 + i * 0.45, x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d; g.venues.spill(x, groundAt(x, z, q.y + 0.6, 0.6).h + 0.22, z, rr(2500, 4000), 260); } if (by === g.player && g.heat) { g.heat.crime('van', { at: v.p }); g.heat.tell(v.p.x, v.p.z, 'alarm'); }
   }
   /** The doors swing out. */
   opened(v) {

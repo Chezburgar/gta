@@ -42,7 +42,7 @@ export function indexTiles() {
 export class Tile {
   constructor(def) {
     this.def = def; this.id = def.id; this.x0 = def.x0; this.z0 = def.z0; this.H = null; this.W = null;
-    this.boxes = []; this.circs = []; this.surfs = []; this.props = new Map(); this.meshes = []; this.spots = []; this.lamps = []; this.fx = []; this.signals = []; this.homes = []; this.rooms = []; this.live = false; this.y = 0;
+    this.boxes = []; this.circs = []; this.surfs = []; this.views = []; this.props = new Map(); this.meshes = []; this.spots = []; this.lamps = []; this.fx = []; this.signals = []; this.homes = []; this.rooms = []; this.live = false; this.y = 0;
   }
   /** Height on the tile's own mesh. */
   at(x, z) { const fx = (x - this.x0) / TS, fz = (z - this.z0) / TS, a = clamp(fx | 0, 0, 63), b = clamp(fz | 0, 0, 63), u = fx - a, v = fz - b, o = b * TN + a, H = this.H; return lerp(lerp(H[o], H[o + 1], u), lerp(H[o + TN], H[o + TN + 1], u), v); }
@@ -56,11 +56,20 @@ export function pushProp(t, type, X, Y, Z, A, s, col, sy = s) {
 }
 const BREAK = { hydrant: 5, bin: 2, bench: 4, mailbox: 5, newsbox: 3, meter: 3, lamp: 8, lampS: 6, hedge: 5, picket: 3, fence: 7, crate: 5, barrel: 4, signal: 9, cone: 1, umbrella: 1, lounger: 1, bush: 0 };
 const PANEL_H = { fence: 2.3, picket: 0.95, hedge: 1.3 };
+const BULK = { busstop: [[0, -0.1, 2, 0.85, 2.45, 2.56], [0, -0.68, 1.75, 0.06, 0.3, 2.3], [1.78, -0.1, 0.06, 0.55, 0.4, 2.2]], umbrella: [[0, 0, 1.1, 1.1, 1.95, 2.45]], tent: [[0, 0, 1.4, 0.7, 0, 1.4]], dumpster: [[0, 0, 1.04, 0.66, 0, 1.3]], crate: [[0, 0, 0.63, 0.63, 0, 1.22]], wreck: [[0, 0, 0.92, 2.1, 0.2, 1.2]], newsbox: [[0, 0, 0.55, 0.22, 0.1, 1.05]] }; // what a camera could get into: x, z, half sizes, bottom, top
 const bulbC = lin('#ffcf94'), bulbW = lin('#dfeaff');
 
 export function makeContext(t) {
   const C = { t, fb: new FacadeBuf(), pb: new SolidBuf(), gb: new SolidBuf(), sb: new SignBuf(), gr: new GroundBuf(), rm: new RoomBuf(), gl: new SolidBuf() };
   C.room = (r) => { t.rooms.push(r); return r; };
+  // the camera keeps out of everything that is drawn as a block, whether one can bump into it or not
+  const view = (X, Z, ang, a, b, y0, y1) => t.views.push(makeBox(X, Z, ang, a, b, y0, y1)); C.view = (F, cx, cz, a, b, y0, y1) => view(F.X(cx, cz), F.Z(cx, cz), F.ang, a, b, F.y + y0, F.y + y1);
+  for (const B of [C.pb, C.rm]) { const box = B.box; B.box = (F, cx, cz, a, b, y0, y1, col, bot) => { if (y1 - y0 > 0.2 && Math.min(a, b) > 0.06 && Math.max(a, b) > 0.35) C.view(F, cx, cz, a, b, y0, y1); box.call(B, F, cx, cz, a, b, y0, y1, col, bot); }; }
+  const { beam, cyl } = C.pb; C.pb.beam = (F, x0, y0, z0, x1, y1, z1, r, col) => {
+    if (r > 0.13) { const X = F.X(x0, z0), Z = F.Z(x0, z0), dx = F.X(x1, z1) - X, dz = F.Z(x1, z1) - Z, h = Math.hypot(dx, dz), v = Math.abs(y1 - y0), n = Math.min(h, v) < 0.3 ? 1 : Math.min(24, Math.ceil(Math.min(h, v) / 1.2)), e = r * 0.9; for (let i = 0; i < n; i++) { const m = (i + 0.5) / n, y = F.y + lerp(y0, y1, m); view(X + dx * m, Z + dz * m, h > 0.01 ? Math.atan2(dz, dx) : 0, h / n / 2 + e, e, y - v / n / 2 - e, y + v / n / 2 + e); } }
+    beam.call(C.pb, F, x0, y0, z0, x1, y1, z1, r, col);
+  };
+  C.pb.cyl = (F, cx, cz, r0, r1, y0, y1, seg, col, cap) => { const r = Math.max(r0, r1); if (r > 0.18 && r < 5 && y1 - y0 > 0.3) C.view(F, cx, cz, r * 0.86, r * 0.86, y0, y1); cyl.call(C.pb, F, cx, cz, r0, r1, y0, y1, seg, col, cap); };
   C.box = (F, cx, cz, a, b, y0, y1, kind) => { const o = makeBox(F.X(cx, cz), F.Z(cx, cz), F.ang, a, b, F.y + y0, F.y + y1, kind); t.boxes.push(o); return o; };
   /** Floors and flat roofs: walked on from above, bumped into from below. */
   C.slab = (F, cx, cz, a, b, y0, y1, kind) => { const o = C.box(F, cx, cz, a, b, y0, y1, kind); o.slab = true; return o; };
@@ -69,7 +78,7 @@ export function makeContext(t) {
   C.ramp = (F, x0, y0, z0, x1, y1, z1, hw, kind = 'roof', th = 0.3) => { const s = C.surf(F.X(x0, z0), F.y + y0, F.Z(x0, z0), F.X(x1, z1), F.y + y1, F.Z(x1, z1), hw, kind, true); s.th = th; return s; };
   C.circ = (F, cx, cz, r, y0, y1, kind) => { const o = makeCirc(F.X(cx, cz), F.Z(cx, cz), r, F.y + y0, F.y + y1, kind); t.circs.push(o); return o; };
   C.inst = (type, F, x, z, y, rot, scale = 1, col = null, r) => {
-    const X = F.X(x, z), Z = F.Z(x, z), A = F.ang + rot, n = pushProp(t, type, X, F.y + y, Z, A, scale, col), bk = BREAK[type];
+    const X = F.X(x, z), Z = F.Z(x, z), A = F.ang + rot, n = pushProp(t, type, X, F.y + y, Z, A, scale, col), bk = BREAK[type]; if (BULK[type]) { const f = F.child(x, z, rot, y); for (const q of BULK[type]) C.view(f, ...q); }
     let o = null;
     if (r === 'panel') { o = makeBox(X, Z, A, 1.5, type === 'hedge' ? 0.42 : 0.08, F.y + y, F.y + y + (PANEL_H[type] || 1.2), type); t.boxes.push(o); } else if (r) { o = makeCirc(X, Z, r * scale, F.y + y, F.y + y + (type === 'wreck' || type === 'crate' ? 1.2 : 1), type); t.circs.push(o); }
     if (o && bk) { o.prop = { t, type, n }; o.brk = bk; }
