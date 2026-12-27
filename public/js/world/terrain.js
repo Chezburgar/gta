@@ -265,44 +265,50 @@ export function addSegment(s) {
   const j0 = cellOf(Math.min(s.z0, s.z1) - reach), j1 = cellOf(Math.max(s.z0, s.z1) + reach);
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) cellPush(segCells, i, j, id);
 }
+/** Level ground: a circle {x, z, r} or a plot {x, z, c, s, box: [x0, z0, x1, z1]} at height y with a slope of width b around it. soft: only keeps plants away. */
 export function addPad(p) {
-  const id = pads.length; pads.push(p);
-  const reach = p.r + p.b;
-  for (let j = cellOf(p.z - reach); j <= cellOf(p.z + reach); j++)
-    for (let i = cellOf(p.x - reach); i <= cellOf(p.x + reach); i++) cellPush(padCells, i, j, id);
+  const id = pads.length; pads.push(p); const B = p.box, reach = (B ? Math.hypot(Math.max(-B[0], B[2]), Math.max(-B[1], B[3])) : p.r) + Math.max(8, p.b);
+  for (let j = cellOf(p.z - reach); j <= cellOf(p.z + reach); j++) for (let i = cellOf(p.x - reach); i <= cellOf(p.x + reach); i++) cellPush(padCells, i, j, id);
 }
+const padDist = (p, x, z) => {
+  const dx = x - p.x, dz = z - p.z, B = p.box; if (!B) return Math.max(0, Math.sqrt(dx * dx + dz * dz) - p.r);
+  const u = dx * p.c + dz * p.s, v = dz * p.c - dx * p.s, a = Math.max(B[0] - u, u - B[2], 0), b = Math.max(B[1] - v, v - B[3], 0); return Math.sqrt(a * a + b * b);
+};
+/** How far outside the closest plot a point is (0: on one). */
+export function padGap(x, z) { let m = 1e9; for (const id of padCells.get(cellOf(z) * GRID + cellOf(x)) || []) m = Math.min(m, padDist(pads[id], x, z)); return m; }
 export const segsNear = (x, z) => segCells.get(cellOf(z) * GRID + cellOf(x));
 
+const FLAT = 5.4, GAP = 0.14; // level strip beside a road, wider than the spacing of the ground mesh; how far below the surface the ground lies
 /** Final terrain height including roads, pads and grids. */
 export function terrainHeight(x, z) {
   let h = districtBlend(x, z, naturalHeight(x, z));
   const key = cellOf(z) * GRID + cellOf(x);
   const pl = padCells.get(key);
+  let plot = null, pq = 3;
   if (pl) for (const id of pl) {
-    const p = pads[id], dx = x - p.x, dz = z - p.z, q = Math.sqrt(dx * dx + dz * dz);
-    if (q < p.r + p.b) h = lerp(h, p.y, 1 - smooth(p.r, p.r + p.b, q));
+    const p = pads[id]; if (p.soft) continue; const q = padDist(p, x, z);
+    if (q < p.b) h = lerp(h, p.y, 1 - smooth(0, p.b, q)); if (q < pq) { pq = q; plot = p; }
   }
+  if (plot && !segCells.get(key)) return lerp(plot.y - (plot.low || 0), h, pq / 3);
   const l = segCells.get(key);
   if (l) {
-    let wm = 0, sw = 0, sy = 0;
+    // under a road only that road counts; between two at different heights the ground goes over from one to the other
+    let wm = 0, sw = 0, sy = 0, um = 1e9, ym = 0, deck = 1e9;
     for (const id of l) {
-      const s = segs[id];
-      if (s.bridge) {
-        // keep hills from poking through a bridge deck
-        const q = segDist2(x, z, s.x0, s.z0, s.x1, s.z1, tOut), r = s.hw + 6;
-        if (q < r * r) { const y = lerp(s.y0, s.y1, tOut[0]) - 1.6; if (h > y) h = y; }
-        continue;
-      }
-      const q = Math.sqrt(segDist2(x, z, s.x0, s.z0, s.x1, s.z1, tOut));
-      const inner = s.hw + s.sh;
-      const y = lerp(s.y0, s.y1, tOut[0]);
-      const blend = clamp(Math.abs(h - y) * 1.7, 9, 42);
-      if (q >= inner + blend) continue;
-      const w = 1 - smooth(inner, inner + blend, q);
-      if (w > wm) wm = w;
-      const k = w * w * w / (1 + q * 0.12); sw += k; sy += y * k;
+      const s = segs[id], q2 = segDist2(x, z, s.x0, s.z0, s.x1, s.z1, tOut);
+      if (s.bridge) { const r = s.hw + 7; if (q2 < r * r) deck = Math.min(deck, lerp(s.y0, s.y1, tOut[0]) + Math.max(0, Math.sqrt(q2) - s.hw - 1.5) * 0.5); continue; }
+      const R = s.hw + FLAT; if (q2 >= (R + 42) * (R + 42)) continue;
+      const q = Math.sqrt(q2), u = q - s.hw, y = lerp(s.y0, s.y1, tOut[0]) - GAP, blend = clamp(Math.abs(h - y) * 1.7, 9, 42);
+      if (q >= R + blend) continue;
+      const w = 1 - smooth(R, R + blend, q); if (w > wm) wm = w; if (u < um) { um = u; ym = y; }
+      const k = w * (u < 1 ? Math.exp(1.6 * (1 - u)) * 4.63 : 1 / (u - 0.4) ** 3); sw += k; sy += y * k;
     }
     if (sw > 0) h = lerp(h, sy / sw, wm);
+    if (plot && um > 0) { // a plot stays level but for a short slope to the road in front of it
+      const y = plot.y - (plot.low || 0); h = lerp(lerp(ym, y, clamp01(um / (ym + GAP > plot.y ? 4.8 : 7.2))), h, pq / 3);
+    }
+    if (um < FLAT) h = Math.min(h, ym + Math.max(0, um - FLAT + 1) * 0.5); // never through the surface
+    if (deck < 1e9) h = Math.min(h, deck - GAP - 1.6 * clamp01(um / FLAT)); // nor through a bridge
   }
   return h;
 }

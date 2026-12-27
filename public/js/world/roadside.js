@@ -4,13 +4,26 @@ import { RNG, clamp, lerp } from '../core/util.js';
 import { Frame, WHITE } from './builders.js';
 import * as B from './buildings.js';
 import { PAL, COL, lin } from './buildings.js';
-import { signUV, adUV, signsOf, AD_COUNT } from '../render/textures.js';
+import { signUV, adUV, signsOf, AD_COUNT, GROUNDS, GID } from '../render/textures.js';
 import { circuit } from './roads.js';
 import { shop } from './interiors.js';
+import { terrainHeight } from './terrain.js';
 
 export const PIER = { x: -60, z0: 5028, z1: 5585, deck: 6.06, w: 9, head: 5470 };
 const GRAVEL = lin('#e8dcc4');
-const slab = (C, F, x0, z0, x1, z1, tex = 'asphalt', tint = WHITE, y = 0.06) => C.gr.rect(F, x0, z0, x1, z1, y, tex, tint);
+/** Where the road edge lies in front of a plot at x: [z, height above the plot]; and how much higher or lower the ground is on the slope up to it. */
+const front = (F, x) => { const E = F.front, f = clamp((x - E[0][0]) / (E[8][0] - E[0][0]) * 8, 0, 7.999), i = f | 0, t = f - i; return [lerp(E[i][1], E[i + 1][1], t), lerp(E[i][2], E[i + 1][2], t)]; };
+const lift = (F, x, z) => { if (!F.front) return 0; const [zf, yf] = front(F, x); return yf * clamp((z - F.front[4][1] + 6.5) / (zf - F.front[4][1] + 6.5), 0, 1); };
+const paved = (C, F, x, z0, y0, z1, y1, hw, kind) => { const s = C.surf(F.X(x, z0), F.y + y0, F.Z(x, z0), F.X(x, z1), F.y + y1, F.Z(x, z1), hw, kind); if (s) s.lot = true; };
+/** Paved area. One that reaches the front of the plot ends in a short slope that meets the edge of the road, whatever that does. */
+const slab = (C, F, x0, z0, x1, z1, tex = 'asphalt', tint = WHITE, y = 0.06) => {
+  const E = F.front, kind = tex === 'gravel' || tex === 'dirtlot' ? 'dirt' : 'road', z2 = E && z1 > E[4][1] - 4 ? Math.min(z1, E[4][1]) - 6.5 : z1, m = (x0 + x1) / 2; C.gr.rect(F, x0, z0, x1, z2, y, tex, tint); paved(C, F, m, z0, y, z2, y, (x1 - x0) / 2, kind); if (z2 === z1) return;
+  const s = 1 / GROUNDS[tex], L = GID[tex], n = Math.max(1, Math.ceil((x1 - x0) / 5)), at = (x) => { const [a, b] = front(F, x); return [a, b + 0.045]; }; let p = null;
+  for (let i = 0; i <= n; i++) {
+    const x = lerp(x0, x1, i / n), [zf, yf] = at(x), a = C.gr.vert(F.X(x, z2), F.y + y, F.Z(x, z2), x * s, z2 * s, L, tint), b = C.gr.vert(F.X(x, zf), F.y + yf, F.Z(x, zf), x * s, zf * s, L, tint);
+    if (p) { C.gr.ix.push(p[0], p[1], b, p[0], b, a); const mx = x - (x1 - x0) / n / 2, [zm, ym] = at(mx); paved(C, F, mx, z2, y, zm, ym, (x1 - x0) / n / 2 + 0.05, kind); } p = [a, b];
+  }
+};
 const pole = (C, F, x, z, h, r = 0.12, c = COL.dark) => { C.pb.cyl(F, x, z, r, r, 0, h, 7, c, false); C.circ(F, x, z, r + 0.05, 0, h); };
 
 const KIND = {
@@ -18,7 +31,7 @@ const KIND = {
     slab(C, F, -22, -19, 22, 29); slab(C, F, -10, -6, 10, -3.4, 'sidewalk', WHITE, 0.1); rng.int(1e9); shop(C, F.child(0, -11), 'gas', f.poi); B.canopy(C, F.child(0, 6)); pole(C, F, 17, 20, 9, 0.2, COL.white);
     C.pb.box(F, 17, 20, 2.7, 0.2, 5.6, 9.2, COL.black); C.sb.put(F, 17, 8.2, 20.24, 5, 1.25, signUV(5)); C.sb.put(F, 17, 8.2, 19.76, 5, 1.25, signUV(5), true); C.gb.box(F, 17, 20, 1.9, 0.26, 6.1, 6.9, lin('#ffb347')); C.spot(F, -15, -8, Math.PI, 'any'); C.spot(F, 13.5, -9, Math.PI, 'any'); C.lamp(F, -18, 18, 0.06, 0, 'lamp'); C.inst('dumpster', F, 12, -15, 0.06, 0, 1, null, 0.9);
   },
-  store(C, F, rng, f) { slab(C, F, -15, -12, 15, 21); slab(C, F, -8, 6.5, 8, 9, 'sidewalk', WHITE, 0.1); rng.int(1e9); shop(C, F, 'store', f.poi); C.spot(F, -10, 13, Math.PI, 'any'); C.spot(F, 10, 13, Math.PI, 'any'); C.lamp(F, 13, 17, 0.06, 0, 'lamp'); C.inst('bin', F, 6.5, 8, 0.1, 0, 1, null, 0.3); },
+  store(C, F, rng, f) { slab(C, F, -15, -12, 15, 21); slab(C, F, -8, 6.5, 8, 9, 'sidewalk', WHITE, 0.1); rng.int(1e9); shop(C, F, 'store', f.poi); C.spot(F, -10, 13, Math.PI, 'any'); C.spot(F, 10, 13, Math.PI, 'any'); C.lamp(F, 13, 17, 0.06 + lift(F, 13, 17), 0, 'lamp'); C.inst('bin', F, 6.5, 8, 0.1, 0, 1, null, 0.3); },
   motel(C, F, rng) {
     slab(C, F, -26, -16, 26, 33); const t = rng.pick(PAL.pastel), a = 22, b = 4.4, dk = rng.pick(PAL.awning), f = F.child(0, -10); C.fb.walls(f, 0, 0, a, b, 0, 6.4, 'stuccoPlain', t, 0.3); C.fb.flat(f, 0, 0, a, b, 6.4, 'roofGravel', COL.conc); C.pb.box(f, 0, 0.8, a + 0.4, b + 1.4, 6.4, 6.7, COL.white, true); C.pb.box(f, 0, b + 0.95, a, 1, 3.05, 3.25, COL.conc, true); C.slab(f, 0, 0.8, a + 0.4, b + 1.4, 6.4, 6.7, 'roof'); C.slab(f, 0, b + 0.95, a, 1, 3.05, 3.25, 'roof').over = true; C.pb.box(f, 0, b + 1.9, a, 0.05, 4.1, 4.2, dk);
     for (let i = 0; i < 8; i++) { const x = -a + 2.75 + i * 5.5; for (const y of [0.05, 3.3]) { B.doorAt(C, f, x - 1.2, b, dk, 1.1, 2.3, 'door', y); B.win(C, f, 0, 0, a, b, 's', x + 0.9, y + 0.8, 1.7, 1.4, rng.next()); } C.pb.box(f, x + 2.6, b + 1.85, 0.07, 0.07, 0, 6.4, COL.white); if (rng.chance(0.4)) C.spot(F, x, 1.6, Math.PI, 'any'); }
@@ -26,15 +39,15 @@ const KIND = {
   },
   diner(C, F, rng) {
     slab(C, F, -18, -14, 18, 23); const f = F.child(0, -4), st = COL.steel, n = lin('#ff3d5a'); C.pb.box(f, 0, 0, 9.2, 4.4, 0, 0.6, COL.conc); C.fb.walls(f, 0, 0, 9, 4.2, 0.6, 4, 'lobby', COL.white, 0.4); C.pb.box(f, 0, 0, 9.4, 4.6, 4, 4.7, st, true); C.pb.box(f, 0, 0, 7.6, 3, 4.7, 5.3, st); C.pb.box(f, 0, 4.24, 9.04, 0.05, 0.6, 1.35, lin('#d8323c')); for (const y of [4.1, 4.5]) C.gb.box(f, 0, 0, 9.45, 4.65, y, y + 0.09, n); C.pb.box(f, 0, 2, 4.4, 0.15, 5.3, 7.4, COL.black); C.sb.put(f, 0, 6.35, 2.2, 8.4, 2, signUV(36)); C.sb.put(f, 0, 6.35, 1.8, 8.4, 2, signUV(36), true);
-    C.box(f, 0, 0, 9.2, 4.4, 0, 5); C.far(f, 0, 0, 9, 4.2, 0, 5, 'lobby', COL.white, 0.4); for (let i = 0; i < 4; i++) if (rng.chance(0.6)) C.spot(F, -9 + i * 6, 8.5, Math.PI, 'any'); C.lamp(F, 14, 18, 0.06, 0, 'lamp');
+    C.box(f, 0, 0, 9.2, 4.4, 0, 5); C.far(f, 0, 0, 9, 4.2, 0, 5, 'lobby', COL.white, 0.4); for (let i = 0; i < 4; i++) if (rng.chance(0.6)) C.spot(F, -9 + i * 6, 8.5, Math.PI, 'any'); C.lamp(F, 14, 18, 0.06 + lift(F, 14, 18), 0, 'lamp');
   },
   billboard(C, F, rng) { B.billboard(C, F.child(0, 0, rng.sign() * 1.15), 12, rng.int(AD_COUNT), 5); C.circ(F, 0, 0, 0.4, 0, 9); },
   house(C, F, rng) {
-    const g = rng.sign(); B.house(C, F, { seed: rng.int(1e9), garage: g }); slab(C, F, g * 7.4 - 1.9, 4, g * 7.4 + 1.9, 21, 'gravel', GRAVEL); C.spot(F, g * 7.4, 9.5, rng.chance(0.5) ? 0 : Math.PI, 'house'); for (let i = 0; i < 4; i++) C.tree(rng.pick(['oak', 'elm', 'maple']), F, rng.sign() * rng.range(10, 15), rng.range(-13, 9), 0, rng, 1.05); C.inst('mailbox', F, g * 7.4 - 2.8, 17, 0, 0, 0.9, null, 0.3); if (rng.chance(0.5)) for (let k = 0; k < 8; k++) C.inst('picket', F, -12 + k * 3, 15.4, 0, 0, 1, null, Math.abs(-12 + k * 3 - g * 7.4) < 3.4 ? 0 : 'panel');
+    const g = rng.sign(); B.house(C, F, { seed: rng.int(1e9), garage: g }); slab(C, F, g * 7.4 - 1.9, 4, g * 7.4 + 1.9, 21, 'gravel', GRAVEL); C.spot(F, g * 7.4, 9.5, rng.chance(0.5) ? 0 : Math.PI, 'house'); for (let i = 0; i < 4; i++) C.tree(rng.pick(['oak', 'elm', 'maple']), F, rng.sign() * rng.range(12.4, 16), rng.range(-13, 9), 0, rng, 1.05); C.inst('mailbox', F, g * 7.4 - 2.8, 17, lift(F, g * 7.4 - 2.8, 17), 0, 0.9, null, 0.3); if (rng.chance(0.5)) for (let k = 0; k < 8; k++) C.inst('picket', F, -12 + k * 3, 15.4, lift(F, -12 + k * 3, 15.4), 0, 1, null, Math.abs(-12 + k * 3 - g * 7.4) < 3.4 ? 0 : 'panel');
   },
   barn(C, F, rng) {
     B.barn(C, F.child(6, -6, rng.pick([0, 0.4, -0.3])), { seed: rng.int(1e9) }); B.house(C, F.child(-13, -2), { seed: rng.int(1e9), garage: 0, mat: 'siding' }); slab(C, F, -6, 4, 8, 30, 'dirtlot', [0.9, 0.86, 0.78]); C.spot(F, 0, 14, 0.2, 'truck'); C.spot(F, 5, 10, -0.4, 'farm');
-    for (let i = 0; i < 7; i++) C.inst('hay', F, rng.range(12, 23), rng.range(4, 18), 0, rng.range(0, 3), 1, null, 0.8); for (let k = 0; k < 14; k++) C.inst('picket', F, -21 + k * 3, 24, 0, 0, 1, lin('#c9b393'), Math.abs(-21 + k * 3) < 8 ? 0 : 'panel'); C.tree('oak', F, -20, 10, 0, rng, 1.3);
+    for (let i = 0; i < 7; i++) C.inst('hay', F, rng.range(12, 23), rng.range(4, 18), 0, rng.range(0, 3), 1, null, 0.8); for (let k = 0; k < 14; k++) C.inst('picket', F, -21 + k * 3, 24, lift(F, -21 + k * 3, 24), 0, 1, lin('#c9b393'), Math.abs(-21 + k * 3) < 8 ? 0 : 'panel'); C.tree('oak', F, -20, 10, 0, rng, 1.3);
   },
   cabin(C, F, rng) { B.cabin(C, F, { seed: rng.int(1e9) }); slab(C, F, 4, 3, 8, 17, 'dirtlot', [0.85, 0.8, 0.7]); C.spot(F, 6, 8, 0, 'offroad'); for (let i = 0; i < 5; i++) C.tree('pine', F, rng.sign() * rng.range(7, 12), rng.range(-11, 2), 0, rng, 1); for (let i = 0; i < 3; i++) C.pb.beam(F, -6.2, 0.3 + (i === 2 ? 0.45 : 0), 0.5 + i * 0.5 - (i === 2 ? 0.75 : 0), -4.4, 0.3 + (i === 2 ? 0.45 : 0), 0.5 + i * 0.5 - (i === 2 ? 0.75 : 0), 0.2, COL.wood); C.lamp(F, 3, 7, 0, 0, 'lampS'); },
   trailer(C, F, rng) { B.trailer(C, F.child(-4, -5, rng.range(-0.2, 0.2)), { seed: rng.int(1e9) }); if (rng.chance(0.7)) B.trailer(C, F.child(8, -10, 1.3), { seed: rng.int(1e9) }); slab(C, F, -8, 1, 8, 21, 'dirtlot', [1, 0.92, 0.8]); C.spot(F, 4, 6, 0.6, 'beater'); C.inst('wreck', F, -11, 5, 0, rng.range(0, 6), 1, rng.pick(PAL.metal), 1.5); for (let i = 0; i < 4; i++) C.inst(rng.pick(['barrel', 'crate', 'bin']), F, rng.range(-12, 12), rng.range(2, 8), 0, rng.range(0, 6), 0.9, null, 0.35); C.lamp(F, -9, 11, 0, 0, 'lampS'); },
@@ -42,9 +55,9 @@ const KIND = {
   turbine(C, F) { B.turbineTower(C, F); },
   scrap(C, F, rng) {
     slab(C, F, -20, -18, 20, 26, 'dirtlot', [0.92, 0.85, 0.75]); for (let i = 0; i < 24; i++) { const x = rng.range(-18, 18), z = rng.range(-16, 12), up = rng.int(3); if (Math.abs(x) < 4 && z > -6) continue; for (let k = 0; k <= up; k++) C.inst('wreck', F, x, z, 0.05 + k * 1.05, rng.range(0, 6.28), 1, rng.pick([...PAL.metal, ...PAL.brick]), k ? 0 : 1.7); }
-    B.containerStack(C, F, 13, 17, 1, rng); for (let k = 0; k < 13; k++) C.inst('fence', F, -19.5 + k * 3, 23, 0, 0, 1, null, Math.abs(-19.5 + k * 3) < 5 ? 0 : 'panel'); C.pb.beam(F, -15, 0, 0, -15, 14, 0, 0.5, COL.yellow); C.pb.beam(F, -15, 14, 0, 0, 16, 3, 0.35, COL.yellow); C.circ(F, -15, 0, 0.7, 0, 14); C.spot(F, 1, 15, 0, 'truck'); C.lamp(F, 8, 20, 0.05, 0, 'lamp');
+    B.containerStack(C, F, 13, 17, 1, rng); for (let k = 0; k < 13; k++) C.inst('fence', F, -19.5 + k * 3, 23, lift(F, -19.5 + k * 3, 23), 0, 1, null, Math.abs(-19.5 + k * 3) < 5 ? 0 : 'panel'); C.pb.beam(F, -15, 0, 0, -15, 14, 0, 0.5, COL.yellow); C.pb.beam(F, -15, 14, 0, 0, 16, 3, 0.35, COL.yellow); C.circ(F, -15, 0, 0.7, 0, 14); C.spot(F, 1, 15, 0, 'truck'); C.lamp(F, 8, 20, 0.05, 0, 'lamp');
   },
-  rocks(C, F, rng) { for (let i = 0; i < 7; i++) { const s = rng.range(1.6, 4.6), x = rng.range(-7, 7), z = rng.range(-7, 7); C.inst('rock', F, x, z, -0.3 * s, rng.range(0, 6), s, null, 0); C.circ(F, x, z, s * 1.05, -2, s * 0.85, 'rock'); } },
+  rocks(C, F, rng) { for (let i = 0; i < 7; i++) { const s = rng.range(1.6, 4.6), x = rng.range(-7, 7), z = rng.range(-7, 7), y = Math.min(...[[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => terrainHeight(F.X(x + a * s * 0.6, z + b * s * 0.6), F.Z(x + a * s * 0.6, z + b * s * 0.6)))) - F.y; C.inst('rock', F, x, z, y - 0.18 * s, rng.range(0, 6), s, null, 0); C.circ(F, x, z, s * 1.05, y - 2, y + s * 0.95, 'rock'); } },
   camp(C, F, rng) { for (let i = 0; i < 3; i++) { const a = i * 2.1 + rng.next(); C.inst('tent', F, Math.cos(a) * 6, Math.sin(a) * 6, 0, a, rng.range(0.9, 1.2), rng.pick([[1, 1, 1], [0.4, 0.9, 1.4], [0.7, 1.4, 0.5]]), 1.5); } C.gb.cyl(F, 0, 0, 0.45, 0.05, 0.1, 0.8, 6, lin('#ff7a20')); for (let i = 0; i < 6; i++) { const a = i * 1.047; C.pb.box(F, Math.cos(a) * 0.8, Math.sin(a) * 0.8, 0.18, 0.18, 0, 0.25, COL.conc); } C.t.fx.push({ k: 'smoke', x: F.X(0, 0), y: F.y + 1, z: F.Z(0, 0), small: true }); C.spot(F, 8, 9, 0.4, 'offroad'); for (let i = 0; i < 4; i++) C.tree('pine', F, rng.sign() * rng.range(9, 13), rng.range(-12, 4), 0, rng, 1.1); },
   observatory(C, F, rng) { slab(C, F, -34, -20, 34, 34, 'plaza', lin('#efe4d2')); B.observatory(C, F); for (let k = 0; k < 6; k++) C.spot(F, -20 + k * 8, 27, Math.PI, 'any'); for (const x of [-30, 30]) for (const z of [-14, 10, 30]) C.lamp(F, x, z, 0.06, 0, 'lampS'); for (let k = 0; k < 4; k++) C.inst('bench', F, -9 + k * 6, 19, 0.06, Math.PI, 1, null, 0.5); },
   lighthouse(C, F) { B.lighthouse(C, F); C.t.fx.push({ k: 'beam', x: F.x, y: F.y + 30.8, z: F.z }); },
@@ -61,7 +74,7 @@ const KIND = {
     for (let k = 0; k < 7; k++) C.sb.put(F, -36 + k * 12, 11.2, 5.6, 10, 2.4, signUV(k % 2 ? 32 : 5 + k)); C.far(F, 0, -1, 42, 5, 0, 13, 'ribbon', COL.white, 0.3); for (let k = 0; k < 6; k++) C.spot(F, -35 + k * 12, -14, 0, 'race');
   },
 };
-export function buildFeature(C, f) { const F = new Frame(f.x, f.z, f.ang || 0, f.y), g = KIND[f.type]; if (g) g(C, F, new RNG((f.seed || 1) + f.id * 31), f); }
+export function buildFeature(C, f) { const F = new Frame(f.x, f.z, f.ang || 0, f.y), g = KIND[f.type]; F.front = f.front; if (g) g(C, F, new RNG((f.seed || 1) + f.id * 31), f); }
 
 /** Start gantry and pit wall for the circuit; runs in the tile that owns point 0. */
 export function buildCircuitExtras(C, def) {

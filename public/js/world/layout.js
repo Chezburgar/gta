@@ -103,7 +103,7 @@ export const JUNCTIONS = {
   valley: [600, 1350],
   cinderW: [300, -1200],
   cinderBase: [560, -1330],       // foot of the spiral road (top is computed)
-  passN: [-1150, -2550],
+  passN: [-1015, -2372],
   woodsW: [-4500, -900],
   woodsN: [-4980, -3180],
   skywatch: [-2340, -2330],       // observatory
@@ -143,7 +143,7 @@ export const LINKS = [
   ['main:0,12', 'canalW', 'road'], ['canalW', 'orchard:6,10', 'road'], ['canalW', 'beach:0,1', 'road'],
   ['orchard:0,6', 'hillFoot', 'road'], ['maple:0,3', 'orchard:6,0', 'highway'],
   ['hillFoot', 'hillTop', 'road'], ['hillTop', 'cliff', 'road'], ['cliff', 'westBend', 'road'],
-  ['hillTop', 'cane2', 'road'], ['orchard:3,0', 'cane2', 'road'],
+  ['hillFoot', 'cane2', 'road'], ['orchard:3,0', 'cane2', 'road'],
   ['canalW', 'key:7,0', 'avenue', 'bridge'],
   // west coast highway
   ['orchard:0,2', 'farmX', 'highway'], ['farmX', 'cane:4,4', 'highway'], ['westBend', 'cane:1,4', 'road'], ['cane2', 'farmX', 'road'],

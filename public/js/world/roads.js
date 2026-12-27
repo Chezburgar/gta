@@ -124,7 +124,7 @@ function route(ax, az, bx, bz, gradeTol) {
       const len = Math.sqrt(dx * dx + dz * dz);
       const grade = Math.abs(rh[n] - rh[c]) / (len * RS), gr = grade / gradeTol;
       let k = len * (rcost[n] + rcost[c]) * 0.5 * (1 + gr * gr * 2.2 + (gr > 1.7 ? (gr - 1.7) * 14 : 0));
-      if (rblock[n]) { const near = Math.abs(i - gi) + Math.abs(j - gj) < 4 || Math.abs(i - (s % RN)) + Math.abs(j - ((s / RN) | 0)) < 4; k += near ? 3 * rblock[n] : 34 * rblock[n]; }
+      if (rblock[n]) { const near = Math.min(Math.max(Math.abs(i - gi), Math.abs(j - gj)), Math.max(Math.abs(i - (s % RN)), Math.abs(j - ((s / RN) | 0)))); k += (near < 1 ? 0 : near < 2 ? 5 : near < 4 ? 16 : 34) * rblock[n]; }
       const t = G[c] + k;
       if (t < G[n]) { G[n] = t; from[n] = c; push(n, t + Math.hypot(i - gi, j - gj)); }
     }
@@ -164,6 +164,26 @@ function resample(pts, step) {
   }
   return out;
 }
+/** Where a road comes back to within reach of itself it goes straight across instead. */
+function unloop(P, reach) {
+  for (let i = 0; i < P.length - 8; i++) for (let j = P.length - 1; j > i + 7; j--) {
+    const d = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]); if (d < reach && (j - i) * STEP > d * 2) { P.splice(i + 1, j - i - 1); break; }
+  }
+  return P;
+}
+/** Widens bends that are tighter than radius r; the first and last points stay (k0, k1: how many). */
+function soften(P, r, k0, k1) {
+  for (let it = 0; it < 240; it++) {
+    let bad = 0;
+    for (let i = Math.max(1, k0); i < P.length - Math.max(1, k1); i++) {
+      const a = P[i - 1], b = P[i], c = P[i + 1], ux = b[0] - a[0], uz = b[1] - a[1], vx = c[0] - b[0], vz = c[1] - b[1], l = (Math.hypot(ux, uz) + Math.hypot(vx, vz)) / 2 || 1;
+      if (Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz)) * r < l) continue; bad++;
+      for (let k = -2; k <= 2; k++) { const q = i + k; if (q < Math.max(1, k0) || q >= P.length - Math.max(1, k1)) continue; const w = 0.5 - Math.abs(k) * 0.12; P[q][0] += ((P[q - 1][0] + P[q + 1][0]) / 2 - P[q][0]) * w; P[q][1] += ((P[q - 1][1] + P[q + 1][1]) / 2 - P[q][1]) * w; }
+    }
+    if (!bad) break;
+  }
+  return P;
+}
 /** Direction a road should leave a gate: straight out of the grid. */
 function gateDir(n, tx, tz) {
   const d = n.d; if (!d) return null;
@@ -199,6 +219,35 @@ function spiralRoad() {
   return pts;
 }
 
+/** Roads that run close beside, into or across each other get heights that fit: the nearer they are, the more alike. */
+function fitHeights(jobs) {
+  const C = 48, cell = new Map(), key = (x, z) => Math.floor((z + HALF) / C) * 4096 + Math.floor((x + HALF) / C), pairs = [];
+  jobs.forEach((J, j) => J.P.forEach((p, i) => { const k = key(p[0], p[1]); let a = cell.get(k); if (!a) cell.set(k, (a = [])); a.push(j * 8192 + i); }));
+  jobs.forEach((A, ja) => A.P.forEach((p, i) => {
+    const seen = new Map(); // closest point on every other road, and on another stretch of this one
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const v of cell.get(key(p[0] + dx * C, p[1] + dz * C)) || []) {
+      const jb = (v / 8192) | 0, k = v % 8192, B = jobs[jb]; if (jb < ja || (jb === ja && k < i + 7)) continue;
+      const q = B.P[k], d = Math.hypot(p[0] - q[0], p[1] - q[1]) - A.hw - B.hw - 2; if (d > 14) continue; const o = seen.get(jb); if (!o || d < o[4]) seen.set(jb, [ja, i, jb, k, d]);
+    }
+    for (const o of seen.values()) pairs.push(o);
+  }));
+  const level = ({ y, n, mg, k }) => {
+    for (let q = 0; q < 2; q++) for (let i = k; i < n - k; i++) y[i] = y[i] * 0.6 + (y[i - 1] + y[i + 1]) * 0.2;
+    for (let q = 0; q < 3; q++) { for (let i = k; i < n - k; i++) y[i] = clamp(y[i], y[i - 1] - mg, y[i - 1] + mg); for (let i = n - 1 - k; i >= k; i--) y[i] = clamp(y[i], y[i + 1] - mg, y[i + 1] + mg); }
+  };
+  for (const J of jobs) if (J.free) for (let q = 0; q < 4; q++) level(J);
+  for (let it = 0; it < 400; it++) {
+    let off = 0; const hit = new Set();
+    for (const [ja, i, jb, k, d] of pairs) {
+      const A = jobs[ja], B = jobs[jb], dy = A.y[i] - B.y[k], x = Math.abs(dy) - Math.max(0, d) * 0.55; if (x < 0.02) continue;
+      const wa = A.free && i >= A.k && i < A.n - A.k ? 1 : 0, wb = B.free && k >= B.k && k < B.n - B.k ? 1 : 0; if (!wa && !wb) continue;
+      const m = Math.sign(dy) * x * 0.9 / (wa + wb); off = Math.max(off, x); if (wa) { A.y[i] -= m; hit.add(A); } if (wb) { B.y[k] += m; hit.add(B); }
+    }
+    if (off < 0.05) break;
+    for (const J of hit) level(J);
+  }
+}
+
 function buildLinks() {
   const spiral = spiralRoad();
   JUNCTIONS.cinderTop = spiral[spiral.length - 1];
@@ -213,7 +262,8 @@ function buildLinks() {
   for (const j of jobs) if (!j.a || !j.b) throw new Error('bad road link ' + j.l);
   // short fixed connectors first so routed roads avoid them
   jobs.sort((p, q) => (p.mode === 'route') - (q.mode === 'route'));
-  for (const { a, b, type, mode, via } of jobs) {
+  for (const J of jobs) {
+    const { a, b, type, mode, via } = J;
     const T = ROAD_TYPES[type];
     const da = gateDir(a, b.x, b.z), db = gateDir(b, a.x, a.z);
     const L = Math.hypot(b.x - a.x, b.z - a.z);
@@ -245,11 +295,12 @@ function buildLinks() {
       if (lp !== last) { if (Math.hypot(lp[0] - last[0], lp[1] - last[1]) < 70) line.pop(); line.push(last); }
       if (db) line.push([b.x + db[0] * 45, b.z + db[1] * 45], [b.x, b.z]);
     }
-    const P = resample(line, STEP), n = P.length;
+    let P = resample(line, STEP); if (mode === 'route') { P = resample(soften(unloop(P, T.width + 16), T.width * 1.7, da ? 5 : 1, db ? 5 : 1), STEP); }
+    const n = P.length;
     // elevation profile
     const ground = P.map((p) => districtBlend(p[0], p[1], naturalHeight(p[0], p[1])));
     const y = new Float64Array(n);
-    const len = L; let total = 0;
+    let total = 0;
     for (let i = 1; i < n; i++) total += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
     const ds = total / (n - 1);
     if (mode === 'bridge' || (mode === 'direct' && Math.min(...ground) < 2)) {
@@ -268,16 +319,21 @@ function buildLinks() {
       // flat landing at each end
       for (let i = 1; i < Math.min(4, n >> 1); i++) { y[i] = lerp(a.y, y[i], i / 4); y[n - 1 - i] = lerp(b.y, y[n - 1 - i], i / 4); }
     }
+    const k = n > 16 ? 3 : 1; for (let i = 1; i < k; i++) { y[i] = a.y; y[n - 1 - i] = b.y; }
+    Object.assign(J, { k, P, n, y, ground, T, hw: T.width / 2, free: mode !== 'bridge' && Math.min(...ground) >= (mode === 'route' ? -99 : 2), mg: Math.max(T.grade, Math.abs(b.y - a.y) / total * 1.22) * ds });
+    const flat = []; for (const q of P) flat.push(q[0], 0, q[1]); blockAlong(flat);
+  }
+  fitHeights(jobs);
+  for (const { a, b, type, T, P, n, y, ground } of jobs) {
     const pts = new Float64Array(n * 3), bridge = new Uint8Array(n);
     for (let i = 0; i < n; i++) { pts[i * 3] = P[i][0]; pts[i * 3 + 1] = y[i]; pts[i * 3 + 2] = P[i][1]; }
-    for (let i = 1; i < n - 1; i++) if (y[i] - ground[i] > (ground[i] < 2 ? 2.2 : 14)) bridge[i] = 1;
+    for (let i = 1; i < n - 1; i++) if (y[i] - ground[i] > (ground[i] < 2 ? 2.2 : i < 5 || i > n - 6 ? 24 : 14)) bridge[i] = 1;
     const e = addEdge(a, b, type, pts, { bridge, rural: true, ground });
     e.trimA = a.r; e.trimB = b.r;
     for (let i = 0; i < n - 1; i++) {
       const br = bridge[i] || bridge[i + 1];
       addSegment({ x0: P[i][0], z0: P[i][1], y0: y[i], x1: P[i + 1][0], z1: P[i + 1][1], y1: y[i + 1], hw: T.width / 2, sh: T.shoulder, bridge: !!br, edge: e.id, i });
     }
-    blockAlong(pts);
   }
   // the race circuit is a closed ribbon outside the traffic graph
   const L = CIRCUIT_LOOP, R = resample([...L, L[0]], STEP);
@@ -285,6 +341,31 @@ function buildLinks() {
   for (let i = 0; i < R.length - 1; i++) addSegment({ x0: R[i][0], z0: R[i][1], y0: CIRCUIT.elev, x1: R[i + 1][0], z1: R[i + 1][1], y1: CIRCUIT.elev, hw: CIRCUIT.width / 2, sh: 12, bridge: false, edge: -1, i });
   const g = nodes[gates.get('ringTrack')];
   addSegment({ x0: g.x, z0: g.z, y0: g.y, x1: R[0][0], z1: R[0][1], y1: CIRCUIT.elev, hw: 5, sh: 5, bridge: false, edge: -2, i: 0 });
+  for (const n of nodes) if (n.junction) shapeJunction(n, n === g ? R[0] : null);
+}
+/** The roads at a country junction are cut back to where they no longer overlap; n.arms describes them, in order around the centre. */
+function shapeJunction(n, stub) {
+  const q = [0, 0, 0, 0, 0], D = 1.5, M = 44, arms = n.edges.map((id) => {
+    const e = edges[id], k = e.a === n.id ? 1 : -1, pts = []; for (let i = 0; i <= M; i++) { edgePoint(e, k > 0 ? i * D : e.len - i * D, q); pts.push([q[0], q[1], q[2], q[3] * k, q[4] * k]); }
+    return { e, first: k > 0, hw: e.w / 2, dirt: e.type === 'dirt', pts };
+  });
+  if (stub) { const l = Math.hypot(stub[0] - n.x, stub[1] - n.z), dx = (stub[0] - n.x) / l, dz = (stub[1] - n.z) / l, pts = []; for (let i = 0; i <= M; i++) pts.push([n.x + dx * i * D, n.y, n.z + dz * i * D, dx, dz]); arms.push({ stub: l, first: true, hw: 5, dirt: false, pts }); addPad({ x: n.x + dx * l / 2, z: n.z + dz * l / 2, c: dx, s: dz, box: [-l / 2, -6, l / 2, 6], y: 0, b: 0, soft: true }); }
+  const off = (b, x, z) => { let m = 1e9; for (let i = 0; i < M; i++) { const p = b.pts[i], r = b.pts[i + 1]; m = Math.min(m, segDist2(x, z, p[0], p[2], r[0], r[2], tt)); } return Math.sqrt(m) - b.hw; };
+  const hard = arms.filter((a) => !a.dirt), one = arms.length === 2 && arms[0].e?.type === arms[1].e?.type && arms[0].pts[1][3] * arms[1].pts[1][3] + arms[0].pts[1][4] * arms[1].pts[1][4] < -0.86;
+  for (const a of arms) {
+    const O = (a.dirt && hard.length ? hard : arms).filter((b) => b !== a && (a.dirt || !b.dirt || !hard.length)); let k = 1;
+    if (!one) for (let i = M - 6; i > 1; i--) { const [x, , z, dx, dz] = a.pts[i]; if (O.some((b) => (a.dirt && hard.length ? off(b, x, z) < -0.6 : [-1, 1].some((s) => off(b, x - dz * s * a.hw, z + dx * s * a.hw) < 0.4)))) { k = i + 1; break; } }
+    if (!one && !a.dirt) k = Math.min(M, k + Math.round((4 + a.hw * 0.35) / D)); a.k = one ? 0 : k; const p = a.pts[a.k]; a.ang = Math.atan2(p[4], p[3]); if (a.e) a.e[a.first ? 'trimA' : 'trimB'] = a.k * D;
+  }
+  arms.sort((a, b) => a.ang - b.ang);
+  if (one) { const [a, b] = arms, dx = b.pts[1][3] - a.pts[1][3], dz = b.pts[1][4] - a.pts[1][4]; for (const [o, s] of [[a, -1], [b, 1]]) o.e[o.first ? 'dirA' : 'dirB'] = [dx * s * (o.first ? 1 : -1), dz * s * (o.first ? 1 : -1)]; }
+  // rounded corners between neighbours: along both edges from the point where they cross. open: from where on each side of an arm lies free
+  const R = Math.max(...(hard.length ? hard : arms).map((a) => a.hw)); n.arms = arms; n.corners = []; n.gaps = []; n.radius = R; for (const a of arms) a.open = [Math.min(a.k, Math.ceil(R / D)), Math.min(a.k, Math.ceil(R / D))];
+  const H = arms.filter((a) => !a.dirt || !hard.length); if (!one) for (let i = 0; i < H.length; i++) {
+    const a = H[i], b = H[(i + 1) % H.length]; let w = b.ang - a.ang; if (w <= 0) w += Math.PI * 2; if (H.length < 2 || w > 2.9) { n.gaps.push([a.ang, w]); continue; }
+    const edge = (o, k, s) => { const p = o.pts[k]; return [p[0] - p[4] * s * o.hw, p[1], p[2] + p[3] * s * o.hw]; }, last = (o, q, s) => { let k = Math.min(M, o.k); while (k > 0) { const e = edge(o, k, s); if (off(q, e[0], e[2]) < 0) break; k--; } return k; };
+    const ka = last(a, b, 1), kb = last(b, a, -1), X = edge(a, ka, 1), ea = Math.min(a.k, ka + Math.round((4 + a.hw * 0.35) / D)), eb = Math.min(b.k, kb + Math.round((4 + b.hw * 0.35) / D)); a.open[1] = ea; b.open[0] = eb; n.corners.push([edge(a, ea, 1), X, edge(b, eb, -1)]);
+  }
 }
 export const circuit = { pts: null, y: 0, w: CIRCUIT.width };
 const norm = (x, z) => { const l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
@@ -317,6 +398,14 @@ export function nearestRoad(x, z, max = 90, filter) {
   if (!hit) return null;
   const o = hi * 3;
   return { e: hit, i: hi, t: ht, d: Math.sqrt(best), s: ((hi + ht) / (hit.n - 1)) * hit.len, y: lerp(hit.pts[o + 1], hit.pts[o + 4], ht) };
+}
+/** Distance to the edge of the closest road surface (negative: on it), at most `max`. */
+export function roadGap(x, z, max = 30, filter) {
+  let best = max; const i0 = ec(x - max), i1 = ec(x + max), j1 = ec(z + max);
+  for (let j = ec(z - max); j <= j1; j++) for (let i = i0; i <= i1; i++) for (const v of edgeCells.get(j * EG + i) || []) {
+    const e = edges[(v / 4096) | 0], o = (v % 4096) * 3, p = e.pts; if (filter && !filter(e)) continue; best = Math.min(best, Math.sqrt(segDist2(x, z, p[o], p[o + 2], p[o + 3], p[o + 5], tt)) - e.w / 2);
+  }
+  return best;
 }
 /** Edge ids whose geometry passes through an axis-aligned box. */
 export function edgesInBox(x0, z0, x1, z1, out = new Set()) {
@@ -400,53 +489,60 @@ export function areaName(x, z) {
 }
 
 // ---------------------------------------------------------------- roadside features
+/** Building plots in the frame of the place, +z towards the road: left, back, right; the front lies at the road. low: paved all over, the ground lies a little lower. */
+const LOTS = {
+  gas: { box: [-23, -20, 23], front: 28.5, low: 0.1, tilt: 1.3 }, store: { box: [-16, -13, 16], front: 21.5, low: 0.1 }, motel: { box: [-27, -17, 27], front: 33.5, low: 0.1, tilt: 1.5 }, diner: { box: [-19, -15, 19], front: 23.5, low: 0.1 },
+  house: { box: [-17, -14.5, 17], front: 20.5 }, barn: { box: [-24, -19, 25.5], front: 29.5, tilt: 1.3 }, cabin: { box: [-13.5, -12.5, 13.5], front: 16.5 }, trailer: { box: [-14, -16.5, 14], front: 21.5 }, scrap: { box: [-21, -19, 21], front: 27.5, low: 0.1 }, camp: { box: [-14.5, -13.5, 14.5], front: 17.5 },
+  billboard: { box: [-6, -6, 6], front: 9, tilt: 3 }, observatory: { box: [-35, -21, 35], front: 38, low: 0.1 }, lookout: { box: [-23, -17, 23], front: 25, low: 0.1 }, pineapple: { box: [-14, -11, 14], front: 20, low: 0.1 }, dish: { box: [-31, -21, 31], front: 32, low: 0.1 },
+};
+const FREE = { tower: 9, turbine: 9, rocks: 10 };
 function buildFeatures() {
-  const rng = new RNG(SEED + 9), p = [0, 0, 0, 0, 0];
-  const clear = (x, z, r, self) => {
+  const rng = new RNG(SEED + 9), p = [0, 0, 0, 0, 0], raw = (x, z) => districtBlend(x, z, naturalHeight(x, z));
+  const clear = (x, z, r) => {
     if (districtAt(x, z, r + 30)) return false;
     if (coastDist(x, z) < r + 30 || riverDist(x, z) < r + 20) return false;
     for (const l of LAKES) if (Math.hypot(x - l.x, z - l.z) < l.r * 1.3 + r) return false;
-    const n = nearestRoad(x, z, r + 26); if (n && n.d < r + n.e.w / 2 + 3 && n.e !== self) return false;
-    if (n && n.d < r + n.e.w / 2) return false;
-    for (const f of features) if (Math.hypot(x - f.x, z - f.z) < f.r + r + 22) return false;
-    if (Math.hypot(x - 2560, z - 1040) < 460) return false;
-    return true;
+    for (const f of features) if (Math.hypot(x - f.x, z - f.z) < f.r + r + 14) return false;
+    return Math.hypot(x - 2560, z - 1040) > 430 + r;
   };
-  const put = (type, x, z, ang, y, r, extra) => { const f = { id: features.length, type, x, z, ang, y, r, ...extra }; features.push(f); addPad({ x, z, r, y, b: clamp(Math.abs(districtBlend(x, z, naturalHeight(x, z)) - y) * 1.6, 12, 46) }); return f; };
+  const put = (type, x, z, ang, y, r, extra, pad) => { const f = { id: features.length, type, x, z, ang, y, r, ...extra }; features.push(f); addPad({ x, z, r, y, ...pad }); return f; };
+  const slope = (x, z, y, r) => clamp(Math.max(...[0, 1, 2, 3, 4, 5].map((k) => Math.abs(raw(x + Math.cos(k * 1.047) * r, z + Math.sin(k * 1.047) * r) - y)), Math.abs(raw(x, z) - y)) * 1.6, 12, 52);
+  /** Tries a plot beside road e at distance s: how well it fits (lower is better, null: not at all) and what is needed to build it. */
+  const survey = (type, e, s, side, lim) => {
+    const L = LOTS[type], B = L.box, w = Math.max(-B[0], B[2]), r = Math.hypot(w, Math.max(-B[1], L.front)) * 0.86; if (s < w + 6 || s > e.len - w - 6) return null; for (let k = -1; k <= 1; k += 0.5) if (e.bridge[Math.round(((s + k * (w + 8)) / e.len) * (e.n - 1))]) return null;
+    edgePoint(e, s - w, p); const ya = p[1]; edgePoint(e, s + w, p); const yb = p[1]; edgePoint(e, s, p); const y = (ya + yb + p[1] * 2) / 4, tilt = Math.max(Math.abs(ya - y), Math.abs(yb - y), Math.abs(p[1] - y)); if (tilt > lim) return null;
+    const nx = -p[4] * side, nz = p[3] * side, off = e.w / 2 + L.front, x = p[0] + nx * off, z = p[2] + nz * off, ang = Math.atan2(nx, -nz), c = Math.cos(ang), q = Math.sin(ang), X = (a, b) => x + a * c - b * q, Z = (a, b) => z + a * q + b * c; if (!clear(x, z, r)) return null;
+    let worst = 0; for (const [a, b] of [[0, 0], [B[0], B[1]], [B[2], B[1]], [B[0], 0], [B[2], 0], [0, B[1]]]) worst = Math.max(worst, Math.abs(raw(X(a, b), Z(a, b)) - y)); if (worst > lim * 14 + 2) return null;
+    for (let k = 0; k <= 8; k++) { const a = lerp(B[0], B[2], k / 8); for (const b of [B[1], B[1] * 0.3, L.front * 0.35, L.front - 6]) if (roadGap(X(a, b), Z(a, b), 9) < 2) return null; }
+    // the front edge follows the edge of the road
+    const front = []; for (let k = 0; k <= 8; k++) { const a = lerp(B[0], B[2], k / 8); let lo = L.front - 5, hi = L.front + 6; if (roadGap(X(a, hi), Z(a, hi), 20) > -0.3) return null; for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (roadGap(X(a, m), Z(a, m), 20) > -0.3) lo = m; else hi = m; } if (Math.abs(hi - L.front) > 4) return null; const n = nearestRoad(X(a, hi), Z(a, hi), 30); front.push([a, hi, n.y - y]); }
+    return { cost: tilt * 9 + worst + s * 0.012, x, z, ang, y, r, front, pad: { c, s: q, box: [B[0], B[1], B[2], L.front], b: clamp(worst * 1.7, 12, 52), low: L.low || 0 } };
+  };
+  const build = (type, S, extra) => put(type, S.x, S.z, S.ang, S.y, S.r, { front: S.front, ...extra }, S.pad);
 
-  // hand-placed landmarks
-  const lm = (type, x, z, r, name, y) => put(type, x, z, 0, y ?? naturalHeight(x, z), r, { name, landmark: true });
-  lm('observatory', JUNCTIONS.skywatch[0] - 62, JUNCTIONS.skywatch[1] - 26, 47, 'Skywatch Observatory', nodes[gates.get('skywatch')].y + 1);
-  lm('lighthouse', -640, -5330, 16, 'Gannet Light'); lm('lighthouse', -5650, 5350, 16, 'Lantern Rock Light');
-  lm('lookout', JUNCTIONS.hillTop[0] - 40, JUNCTIONS.hillTop[1] + 44, 31, 'Belvedere Lookout', nodes[gates.get('hillTop')].y);
-  lm('pineapple', JUNCTIONS.farmX[0] + 46, JUNCTIONS.farmX[1] - 44, 18, 'The Big Pineapple', nodes[gates.get('farmX')].y);
-  lm('dish', JUNCTIONS.mesa[0] - 120, JUNCTIONS.mesa[1] - 90, 34, 'Long Ear Array', nodes[gates.get('mesa')].y + 1);
-  lm('grandstand', 2846, 1113, 50, 'Cinder Ring', CIRCUIT.elev);
+  // landmarks beside a junction
+  for (const [type, at, name] of [['observatory', 'skywatch', 'Skywatch Observatory'], ['lookout', 'hillTop', 'Belvedere Lookout'], ['pineapple', 'farmX', 'The Big Pineapple'], ['dish', 'mesa', 'Long Ear Array']]) {
+    const n = nodes[gates.get(at)]; let best = null; for (const lim of [1, 2.5]) { for (const id of n.edges) for (let d = 40; d < 420; d += 8) for (const side of [-1, 1]) { const e = edges[id], S = survey(type, e, e.a === n.id ? d : e.len - d, side, lim); if (!S) continue; S.cost += Math.hypot(S.x - n.x, S.z - n.z) * 0.05; if (!best || S.cost < best.cost) best = S; } if (best) break; }
+    if (best) build(type, best, { name, landmark: true });
+  }
+  for (const [type, x, z, r, name, y] of [['lighthouse', -640, -5330, 16, 'Gannet Light'], ['lighthouse', -5650, 5350, 16, 'Lantern Rock Light'], ['grandstand', 2846, 1113, 50, 'Cinder Ring', CIRCUIT.elev]]) { const h = y ?? Math.max(3, naturalHeight(x, z)); put(type, x, z, 0, h, r, { name, landmark: true }, { b: slope(x, z, h, r) }); }
 
   for (const e of edges) {
     if (!e.rural || e.len < 420) continue;
     let s = rng.range(140, 260);
-    while (s < e.len - 160) {
+    while (s < e.len - 130) {
       edgePoint(e, s, p);
-      const side = rng.sign(), des = desertness(p[0], p[2]), farm = farmness(p[0], p[2]), forest = forestness(p[0], p[2]);
-      const i = Math.round((s / e.len) * (e.n - 1));
-      if (e.bridge[i]) { s += 120; continue; }
-      const big = e.type === 'highway';
+      const first = rng.sign(), des = desertness(p[0], p[2]), farm = farmness(p[0], p[2]), forest = forestness(p[0], p[2]), big = e.type === 'highway';
       const type = rng.weighted([
         ['gas', big ? 1.5 : 0.45], ['motel', big ? 0.8 : 0.2], ['diner', 0.55], ['billboard', big ? 2.2 : 0.7],
         ['house', 1.5 + farm * 2 + forest * 0.6], ['barn', farm * 5 + 0.15], ['cabin', forest * 3], ['trailer', des * 2.4 + 0.2],
         ['tower', 0.5], ['turbine', des * 1.3 + farm * 0.8 + 0.2], ['scrap', des * 1.1 + 0.2], ['rocks', 1.1], ['camp', forest * 1.4 + 0.2], ['store', 0.55],
-      ]);
-      const r = { gas: 25, motel: 30, diner: 20, billboard: 6, house: 17, barn: 26, cabin: 13, trailer: 18, tower: 9, turbine: 9, scrap: 24, rocks: 10, camp: 14, store: 18 }[type];
-      const off = e.w / 2 + r + (type === 'billboard' ? 3 : type === 'turbine' || type === 'tower' ? rng.range(20, 50) : 3.5);
-      const nx = -p[4] * side, nz = p[3] * side; // points away from the road
-      const x = p[0] + nx * off, z = p[2] + nz * off;
-      const g = naturalHeight(x, z);
-      if (Math.abs(g - p[1]) < 15 && clear(x, z, r, e)) {
-        const free = type === 'turbine' || type === 'tower' || type === 'rocks';
-        put(type, x, z, Math.atan2(nx, -nz), free ? lerp(p[1], g, 0.8) : p[1], r, { seed: rng.int(1e9), edge: e.id }); // frame +z faces the road
-      }
-      s += rng.range(big ? 190 : 150, big ? 420 : 380);
+      ]), extra = { seed: rng.int(1e9), edge: e.id }; let done = false;
+      if (FREE[type]) {
+        const r = FREE[type], off = e.w / 2 + r + (type === 'rocks' ? 3.5 : rng.range(20, 50)), x = p[0] - p[4] * first * off, z = p[2] + p[3] * first * off, y = raw(x, z);
+        if (!e.bridge[Math.round((s / e.len) * (e.n - 1))] && Math.abs(y - p[1]) < 15 && clear(x, z, r) && roadGap(x, z, r + 9) > r + 1.5) { put(type, x, z, Math.atan2(-p[4] * first, -p[3] * first), y, r, extra, type === 'rocks' ? { soft: true, b: 0 } : { b: slope(x, z, y, r) }); done = true; }
+      } else for (let t = 0; t < 130 && s + t < e.len - 130 && !done; t += 13) for (const side of [first, -first]) { const S = survey(type, e, s + t, side, LOTS[type].tilt || 1); if (S && S.cost < 19 + t * 0.1 + (s + t) * 0.012) { build(type, S, extra); s += t; done = true; break; } }
+      s += done ? rng.range(big ? 190 : 150, big ? 420 : 380) : 90;
     }
   }
 }

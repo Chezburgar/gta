@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { RNG, clamp, lerp, noise2, hash2, smooth, wrapAngle } from '../core/util.js';
 import { HALF, CHUNK, NC, DISTRICTS, CIRCUIT, SEED, ROAD_TYPES } from './layout.js';
-import { terrainHeight, biome, waterLevel, districtAt, desertness, forestness, farmness, coastDist, riverDist, APRON } from './terrain.js';
-import { nodes, edges, features, circuit, nearestRoad } from './roads.js';
+import { terrainHeight, biome, waterLevel, districtAt, desertness, forestness, farmness, coastDist, riverDist, padGap, APRON } from './terrain.js';
+import { nodes, edges, features, circuit, roadGap } from './roads.js';
 import { FacadeBuf, SolidBuf, SignBuf, GroundBuf, RoomBuf, Frame, WHITE } from './builders.js';
 import { GID, GROUNDS } from '../render/textures.js';
 import { blockJobs, runBlock, TREE } from './city.js';
@@ -171,7 +171,7 @@ function gridStreets(C, def) {
   for (const n of def.nodes) if (n.d && n.d.us) {
     const d = n.d, F = new Frame(n.x, n.z, d.ang, d.elev), a = d.wu[n.i] / 2, b = d.wv[n.j] / 2, tex = APRON_TEX[d.style]; C.gr.rect(F, -a, -b, a, b, 0, 'asphalt', [0.97, 0.97, 0.97]);
     const L = n.i === 0, R = n.i === d.nu, T = n.j === 0, B = n.j === d.nv, e = 15.5; if (L || R || T || B) { const ua = L ? -e : -a, ub = R ? e : a, va = T ? -e : -b, vb = B ? e : b, y = 0.03; if (L) C.gr.rect(F, ua, -b, -a, b, y, tex); if (R) C.gr.rect(F, a, -b, ub, b, y, tex); if (T) C.gr.rect(F, ua, va, ub, -b, y, tex); if (B) C.gr.rect(F, ua, b, ub, vb, y, tex); }
-  } else if (n.junction) C.gr.disc(n.x, n.y + 0.055, n.z, n.r + 2.5, 20, 'asphalt', [1.08, 1.05, 1.02]); else if (n.d) { const F = new Frame(n.x, n.z, 0, n.y); C.gr.rect(F, -8.5, -8.5, 8.5, 8.5, 0.05, 'asphalt'); }
+  } else if (n.arms) junction(C, n); else if (n.d) { const F = new Frame(n.x, n.z, 0, n.y); C.gr.rect(F, -8.5, -8.5, 8.5, 8.5, 0.05, 'asphalt'); }
   for (const e of def.grid) {
     const p = e.pts, ux = (p[3] - p[0]) / e.len, uz = (p[5] - p[2]) / e.len, y = p[1] + (e.airport ? 0.05 : 0), a = nodes[e.a], b = nodes[e.b], x0 = p[0] + ux * e.trimA, z0 = p[2] + uz * e.trimA, x1 = p[3] - ux * e.trimB, z1 = p[5] - uz * e.trimB;
     C.gr.strip(x0, y, z0, x1, y, z1, e.w, e.T.layer); if (e.airport) continue; const d = e.d;
@@ -179,21 +179,38 @@ function gridStreets(C, def) {
     // strip outside the outermost street, with lamps and trees
     const outer = e.axis === 0 ? (e.gj === 0 ? -1 : e.gj === d.nv ? 1 : 0) : e.gi === 0 ? 1 : e.gi === d.nu ? -1 : 0; if (!outer) continue;
     const w0 = e.w / 2, w1 = 15.5, F = new Frame(p[0], p[2], Math.atan2(uz, ux), d.elev), tex = APRON_TEX[d.style], L = e.len; C.gr.rect(F, e.trimA, outer > 0 ? w0 : -w1, L - e.trimB, outer > 0 ? w1 : -w0, 0.03, tex);
-    const rng = new RNG(hash2(e.id, 77)), tr = TREE[d.style], m = Math.round(L / 27); for (let k = 0; k < m; k++) { const q = lerp(e.trimA + 6, L - e.trimB - 6, (k + 0.5) / m); if (k % 2) C.lamp(F, q, outer * (w0 + 1), 0.03, outer > 0 ? Math.PI : 0, 'lamp'); else if (tr.length) C.tree(rng.pick(tr), F, q + 6, outer * (w0 + 4), 0.03, rng, 1); }
+    const rng = new RNG(hash2(e.id, 77)), tr = TREE[d.style], m = Math.round(L / 27); for (let k = 0; k < m; k++) { const q = lerp(e.trimA + 6, L - e.trimB - 6, (k + 0.5) / m), a = k % 2 ? q : q + 6, b = outer * (w0 + (k % 2 ? 1 : 4)); if (roadGap(F.X(a, b), F.Z(a, b), 6, rural) < 1) continue; if (k % 2) C.lamp(F, a, b, 0.03, outer > 0 ? Math.PI : 0, 'lamp'); else if (tr.length) C.tree(rng.pick(tr), F, a, b, 0.03, rng, 1); }
   }
   for (const n of def.nodes) if (n.sig) signals(C, n);
 }
-const LAMP_Y = [5.92, 5.62, 5.32], POST_Y = [3.42, 3.12, 2.82];
+const rural = (e) => e.rural, LAMP_Y = [5.92, 5.62, 5.32], POST_Y = [3.42, 3.12, 2.82];
 function signals(C, n) {
   const d = n.d; for (const id of n.edges) {
     const e = edges[id], out = e.a === n.id, i = out ? 0 : e.n - 1, k = out ? 1 : e.n - 2, p = e.pts; let dx = p[i * 3] - p[k * 3], dz = p[i * 3 + 2] - p[k * 3 + 2]; const l = Math.hypot(dx, dz); dx /= l; dz /= l; // travel direction into the junction
-    const au = Math.abs(dx * d.cos + dz * d.sin), axis = au > 0.7 ? 0 : 1; e.sigAxis = axis; const cross = (axis === 0 ? d.wu[n.i] : d.wv[n.j]) / 2, own = e.w / 2, px = n.x + dx * (cross + 0.9) - dz * (own + 0.9), pz = n.z + dz * (cross + 0.9) + dx * (own + 0.9), A = Math.atan2(dx, -dz), F = new Frame(px, pz, A, d.elev);
+    const au = Math.abs(dx * d.cos + dz * d.sin), axis = au > 0.7 ? 0 : 1; e.sigAxis = axis; const cross = (axis === 0 ? d.wu[n.i] : d.wv[n.j]) / 2 + 0.9, own = e.w / 2 + 0.9; let px, pz; for (let m = 0; m < 24; m++) { const c = cross + (m >> 1) * (m & 1 ? 0.7 : 0), o = own + (m >> 1) * (m & 1 ? 0 : 0.7); px = n.x + dx * c - dz * o; pz = n.z + dz * c + dx * o; if (roadGap(px, pz, 4, rural) > 0.4) break; } const A = Math.atan2(dx, -dz), F = new Frame(px, pz, A, d.elev);
     const m = pushProp(C.t, 'signal', px, d.elev, pz, A, 1, null), o = makeCirc(px, pz, 0.16, d.elev, d.elev + 6, 'pole'); o.prop = { t: C.t, type: 'signal', n: m }; o.brk = 9; C.t.circs.push(o);
     for (let q = 0; q < 3; q++) { C.t.signals.push(F.X(-4.2, 0.15), d.elev + LAMP_Y[q], F.Z(-4.2, 0.15), A, axis, q, F.X(-0.02, 0.42), d.elev + POST_Y[q], F.Z(-0.02, 0.42)); }
   }
 }
 
 // ---------------------------------------------------------------- country roads and bridges
+/** Shared surface where country roads meet: a plain strip along every arm, a round middle and rounded corners, all with a gravel edge. */
+function junction(C, n) {
+  if (n.arms.length === 2 && !n.arms[0].k && !n.arms[1].k) return; const { gr } = C, all = n.arms.every((a) => a.dirt), l = all ? 'dirt' : 'asphalt', s = 1 / GROUNDS[l], L = GID[l], G = GID.gravel, T = [1, 1, 1], GT = [0.9, 0.87, 0.8], dy = 0.05;
+  const v = (x, y, z) => gr.vert(x, y + dy, z, x * s, z * s, L, T), edge = (P) => { for (let i = 0, p = null; i < P.length; i++) { const [x, y, z, nx, nz] = P[i], a = gr.vert(x, y + dy - 0.02, z, 0, i, G, GT), b = gr.vert(x + nx * 1.7, y - 0.4, z + nz * 1.7, 0.26, i, G, GT, nx * 0.2, 1, nz * 0.2); if (p) gr.ix.push(p[0], a, p[1], p[1], a, b, p[0], p[1], a, p[1], b, a); p = [a, b]; } };
+  const R = n.radius, c = v(n.x, n.y, n.z), ring = [], free = (a) => n.gaps.some(([f, w]) => { let d = (a - f) % (Math.PI * 2); if (d < 0) d += Math.PI * 2; return d < w; }); for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2; ring.push(v(n.x + Math.cos(a) * R, n.y, n.z + Math.sin(a) * R)); if (i) gr.ix.push(c, ring[i], ring[i - 1]); }
+  for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, b = (i + 1) / 28 * Math.PI * 2, m = (a + b) / 2; if (free(m) && !n.arms.some((q) => { const [, , , dx, dz] = q.pts[1], u = Math.cos(m) * R * dx + Math.sin(m) * R * dz, w = Math.abs(Math.cos(m) * R * dz - Math.sin(m) * R * dx); return u > 0 && w < q.hw - 0.3; })) edge([a, b].map((q) => [n.x + Math.cos(q) * R, n.y, n.z + Math.sin(q) * R, Math.cos(q), Math.sin(q)])); }
+  C.surf(n.x - R * 0.8, n.y + dy, n.z, n.x + R * 0.8, n.y + dy, n.z, R * 0.8, all ? 'dirt' : 'road');
+  for (const a of n.arms) {
+    if (a.dirt && !all) continue; const ks = []; for (let k = 0; k < a.k; k += 4) ks.push(k); ks.push(a.k); let p = null; const E = [[], []];
+    for (const k of ks) { const [x, y, z, dx, dz] = a.pts[k], q = [v(x + dz * a.hw, y, z - dx * a.hw), v(x - dz * a.hw, y, z + dx * a.hw)]; if (p) gr.ix.push(p[0], p[1], q[1], p[0], q[1], q[0]); p = q; } for (const m of [0, 1]) { const S = m * 2 - 1; for (let k = a.open[m]; ; k = Math.min(a.k, k + 4)) { const [x, y, z, dx, dz] = a.pts[k]; E[m].push([x - dz * a.hw * S, y, z + dx * a.hw * S, -dz * S, dx * S]); if (k >= a.k) break; } edge(E[m]); }
+    if (a.stub) { const [x, y, z, dx, dz] = a.pts[a.k], e = a.stub - circuit.w / 2 + 0.4; ribbon(C, [[x, y, z], [n.x + dx * e, n.y, n.z + dz * e]], a.hw * 2, 'road', 0.05, 0); C.surf(n.x, n.y + dy, n.z, n.x + dx * e, n.y + dy, n.z + dz * e, a.hw + 0.6, 'road'); }
+  }
+  for (const [A, X, B] of n.corners) {
+    const P = []; for (let i = 0; i <= 7; i++) { const t = i / 7, u = 1 - t, m = (k) => u * u * A[k] + 2 * u * t * X[k] + t * t * B[k], tx = 2 * u * (X[0] - A[0]) + 2 * t * (B[0] - X[0]), tz = 2 * u * (X[2] - A[2]) + 2 * t * (B[2] - X[2]), h = Math.hypot(tx, tz) || 1, x = m(0), z = m(2); let nx = -tz / h, nz = tx / h; if (nx * (x - X[0]) + nz * (z - X[2]) < 0) { nx = -nx; nz = -nz; } P.push([x, m(1), z, nx, nz]); }
+    const x = v(...X); let p = -1; for (const q of P) { const w = v(q[0], q[1], q[2]); if (p >= 0) gr.ix.push(x, w, p); p = w; } edge(P); const M = P[3], w = Math.hypot(A[0] - B[0], A[2] - B[2]); if (Math.hypot(M[0] - X[0], M[2] - X[2]) > 0.3) C.surf(X[0], X[1] + dy, X[2], M[0], M[1] + dy, M[2], w * 0.26, all ? 'dirt' : 'road');
+  }
+}
 function ribbon(C, P, w, tex, dy, v0, o = {}) { // P: [[x,y,z]...]; returns side vectors
   const n = P.length, s = 1 / GROUNDS[tex], l = GID[tex], N = []; let v = v0;
   for (let i = 0; i < n; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)]; let dx = b[0] - a[0], dz = b[2] - a[2]; if (o.d0 && i === 0) { dx = o.d0[0]; dz = o.d0[1]; } if (o.d1 && i === n - 1) { dx = o.d1[0]; dz = o.d1[1]; } const q = Math.hypot(dx, dz) || 1; N.push([-dz / q, dx / q]); }
@@ -202,7 +219,7 @@ function ribbon(C, P, w, tex, dy, v0, o = {}) { // P: [[x,y,z]...]; returns side
     const [x, y, z] = P[i], [nx, nz] = N[i]; if (i) v += Math.hypot(x - P[i - 1][0], z - P[i - 1][2]) * s;
     const a = C.gr.vert(x - nx * hw, y + dy, z - nz * hw, 0, v, l, WHITE), b = C.gr.vert(x + nx * hw, y + dy, z + nz * hw, 1, v, l, WHITE); let c = -1, e = -1;
     if (i) C.gr.ix.push(pl, pr, b, pl, b, a);
-    if (!o.bare) { const h2 = hw + 1.7, vv = v / s / 7; const a2 = C.gr.vert(x - nx * hw, y + dy - 0.004, z - nz * hw, 0, vv, G, tn), b2 = C.gr.vert(x + nx * hw, y + dy - 0.004, z + nz * hw, 0, vv, G, tn); c = C.gr.vert(x - nx * h2, y - 0.4, z - nz * h2, 0.26, vv, G, tn, -nx * 0.2, 1, -nz * 0.2); e = C.gr.vert(x + nx * h2, y - 0.4, z + nz * h2, 0.26, vv, G, tn, nx * 0.2, 1, nz * 0.2); if (i) { C.gr.ix.push(sl[1], sl[0], a2, sl[1], a2, c); C.gr.ix.push(sr[0], sr[1], e, sr[0], e, b2); } sl = [a2, c]; sr = [b2, e]; }
+    if (!o.bare && !(o.deck && o.deck(i - 1) && o.deck(i))) { const h2 = hw + 1.7, vv = v / s / 7; const a2 = C.gr.vert(x - nx * hw, y + dy - 0.004, z - nz * hw, 0, vv, G, tn), b2 = C.gr.vert(x + nx * hw, y + dy - 0.004, z + nz * hw, 0, vv, G, tn); c = C.gr.vert(x - nx * h2, y - 0.4, z - nz * h2, 0.26, vv, G, tn, -nx * 0.2, 1, -nz * 0.2); e = C.gr.vert(x + nx * h2, y - 0.4, z + nz * h2, 0.26, vv, G, tn, nx * 0.2, 1, nz * 0.2); if (i && !(o.deck && o.deck(i - 1))) { C.gr.ix.push(sl[1], sl[0], a2, sl[1], a2, c); C.gr.ix.push(sr[0], sr[1], e, sr[0], e, b2); } sl = [a2, c]; sr = [b2, e]; }
     pl = a; pr = b;
   }
   return { N, v };
@@ -210,15 +227,14 @@ function ribbon(C, P, w, tex, dy, v0, o = {}) { // P: [[x,y,z]...]; returns side
 function* countryRoads(C, def) {
   const rail = lin('#a9adb0'), post = lin('#6d6a64');
   for (const [e, i0, i1] of def.runs) {
-    const p = e.pts, P = [], hw = e.w / 2; for (let i = i0; i <= i1; i++) P.push([p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]);
-    const tan = (i) => { const a = Math.max(0, i - 1), b = Math.min(e.n - 1, i + 1); return [p[b * 3] - p[a * 3], p[b * 3 + 2] - p[a * 3 + 2]]; };
-    // cut the ends back to the junction edge
-    if (i0 === 0) { const q = Math.min(0.95, e.trimA / Math.hypot(P[1][0] - P[0][0], P[1][2] - P[0][2])); P[0] = [lerp(P[0][0], P[1][0], q), lerp(P[0][1], P[1][1], q), lerp(P[0][2], P[1][2], q)]; }
-    const k = P.length - 1; if (i1 === e.n - 1) { const q = Math.min(0.95, e.trimB / Math.hypot(P[k][0] - P[k - 1][0], P[k][2] - P[k - 1][2])); P[k] = [lerp(P[k][0], P[k - 1][0], q), lerp(P[k][1], P[k - 1][1], q), lerp(P[k][2], P[k - 1][2], q)]; }
-    const { N } = ribbon(C, P, e.w, e.T.layer, 0.05, (i0 * e.len / (e.n - 1)) / GROUNDS[e.T.layer], { d0: tan(i0), d1: tan(i1), shoulder: e.type === 'dirt' ? [0.95, 0.85, 0.7] : [0.9, 0.87, 0.8] });
+    const p = e.pts, hw = e.w / 2, dirt = e.type === 'dirt', ds = e.len / (e.n - 1), uA = e.trimA / ds, uB = e.n - 1 - e.trimB / ds, ja = !!nodes[e.a].junction, jb = !!nodes[e.b].junction, at = (u) => { const i = Math.min(e.n - 2, u | 0), t = u - i, o = i * 3; return [lerp(p[o], p[o + 3], t), lerp(p[o + 1], p[o + 4], t), lerp(p[o + 2], p[o + 5], t)]; };
+    const tan = (i) => { if (i === 0 && e.dirA) return e.dirA; if (i === e.n - 1 && e.dirB) return e.dirB; const a = Math.max(0, i - 1), b = Math.min(e.n - 1, i + 1); return [p[b * 3] - p[a * 3], p[b * 3 + 2] - p[a * 3 + 2]]; }, side = (i) => { const [x, z] = tan(i), l = Math.hypot(x, z) || 1; return [-z / l, x / l]; };
+    const u0 = Math.max(i0, uA), u1 = Math.min(i1, uB), cut = (u) => { const i = Math.round(u); return Math.abs(u - i) < 1e-4 ? tan(i) : [p[(u | 0) * 3 + 3] - p[(u | 0) * 3], p[(u | 0) * 3 + 5] - p[(u | 0) * 3 + 2]]; };
+    if (u1 - u0 > 0.01) { const P = [at(u0)]; for (let i = Math.floor(u0 + 1e-4) + 1; i < u1 - 1e-4; i++) P.push(at(i)); P.push(at(u1)); ribbon(C, P, e.w, e.T.layer, dirt ? 0.02 : 0.05, u0 * ds / GROUNDS[e.T.layer], { d0: cut(u0), d1: cut(u1), deck: (k) => { const i = Math.floor(u0 + 1e-4) + k; return i >= 0 && i < e.n && (e.bridge[i] || e.bridge[Math.min(e.n - 1, i + 1)]); }, shoulder: dirt ? [0.95, 0.85, 0.7] : [0.9, 0.87, 0.8] }); }
     for (let i = i0; i < i1; i++) {
-      const a = P[i - i0], b = P[i - i0 + 1], n0 = N[i - i0], n1 = N[i - i0 + 1], br = e.bridge[i] || e.bridge[i + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), ang = Math.atan2(b[2] - a[2], b[0] - a[0]), ym = (a[1] + b[1]) / 2;
-      C.surf(a[0], a[1] + 0.05, a[2], b[0], b[1] + 0.05, b[2], hw + (br ? 0.2 : 0.6), e.type === 'dirt' ? 'dirt' : 'road', br);
+      const f0 = Math.max(i, ja ? 0 : uA), f1 = Math.min(i + 1, jb ? e.n : uB); if (f1 - f0 < 0.02) continue; const a = at(f0), b = at(f1), n0 = side(i), n1 = side(i + 1), br = e.bridge[i] || e.bridge[i + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), ang = Math.atan2(b[2] - a[2], b[0] - a[0]), ym = (a[1] + b[1]) / 2;
+      C.surf(a[0], a[1] + 0.05, a[2], b[0], b[1] + 0.05, b[2], hw + (br ? 0.2 : 0.6), dirt ? 'dirt' : 'road', br);
+      if ((ja && i < uA - 0.05) || (jb && i + 1 > uB + 0.05)) continue; // inside a junction
       if (i > 0 && (br || e.bridge[i - 1])) { // the outside of a bend on a bridge: two straight pieces leave a wedge open there
         const f0 = Math.atan2(p[i * 3 + 2] - p[i * 3 - 1], p[i * 3] - p[i * 3 - 3]), w = wrapAngle(Math.atan2(p[i * 3 + 5] - p[i * 3 + 2], p[i * 3 + 3] - p[i * 3]) - f0), m = Math.ceil(Math.abs(w) / 0.22);
         if (0.6 / Math.sin(Math.abs(w) / 2) < hw + 0.2) for (let k = 0; k < m; k++) { const f = f0 + w * (k + 0.5) / m - Math.sign(w) * Math.PI / 2, r = hw - 0.3; C.surf(p[i * 3], p[i * 3 + 1] + 0.05, p[i * 3 + 2], p[i * 3] + Math.cos(f) * r, p[i * 3 + 1] + 0.05, p[i * 3 + 2] + Math.sin(f) * r, (hw + 0.3) * Math.sin(Math.abs(w) / m / 2) + 0.05, e.type === 'dirt' ? 'dirt' : 'road', true); }
@@ -235,14 +251,14 @@ function* countryRoads(C, def) {
           if (e.w > 10 && i % 4 === 0) C.lamp(new Frame(a[0] + n0[0] * s * (hw + 0.1), a[2] + n0[1] * s * (hw + 0.1), ang, a[1]), 0, 0, 0.05, s > 0 ? Math.PI : 0, 'lamp');
         }
         const U = [...corner(a, n0, W, -1.5), ...corner(a, n0, -W, -1.5), ...corner(b, n1, -W, -1.5), ...corner(b, n1, W, -1.5)]; C.pb.quadP(U, c.map((v) => v * 0.7));
-        if (i % 3 === 1) { const g = terrainHeight(a[0], a[2]), y1 = a[1] - 1.5; if (y1 - g > 3) { const Q = new Frame(a[0], a[2], ang, 0); C.pb.box(Q, 0, 0, 0.8, hw * 0.92, y1 - 1.1, y1, c, true); for (const s of [-1, 1]) { C.pb.cyl(Q, 0, s * hw * 0.55, 0.95, 0.85, Math.max(g, -24) - 2, y1 - 1.05, 10, c, false); C.circ(Q, 0, s * hw * 0.55, 0.95, g - 2, y1); } } }
+        if (i % 3 === 1) { const g = terrainHeight(a[0], a[2]), y1 = a[1] - 1.5; if (y1 - g > 3) { const Q = new Frame(a[0], a[2], ang, 0); C.pb.box(Q, 0, 0, 0.8, hw * 0.92, y1 - 1.1, y1, c, true); for (const s of [-1, 1]) { const h = Math.min(g, terrainHeight(Q.X(0, s * hw * 0.55), Q.Z(0, s * hw * 0.55))); C.pb.cyl(Q, 0, s * hw * 0.55, 0.95, 0.85, Math.max(h, -24) - 2, y1 - 1.05, 10, c, false); C.circ(Q, 0, s * hw * 0.55, 0.95, h - 2, y1); } } }
       } else if (e.type !== 'dirt' && e.w < 30) {
         for (const s of [-1, 1]) {
-          const x = (a[0] + b[0]) / 2 + n0[0] * s * (hw + 10), z = (a[2] + b[2]) / 2 + n0[1] * s * (hw + 10); if (ym - terrainHeight(x, z) < 3.6) continue; const o = nearestRoad((a[0] + b[0]) / 2 + n0[0] * s * (hw + 1.5), (a[2] + b[2]) / 2 + n0[1] * s * (hw + 1.5), 30, (q) => q !== e); if (o && o.d < o.e.w / 2 + 2) continue;
+          const x = (a[0] + b[0]) / 2 + n0[0] * s * (hw + 10), z = (a[2] + b[2]) / 2 + n0[1] * s * (hw + 10); if (ym - terrainHeight(x, z) < 3.6) continue; if ([a, b].some((q, k) => { const m = k ? n1 : n0; return roadGap(q[0] + m[0] * s * (hw + 1.5), q[2] + m[1] * s * (hw + 1.5), 6, (o) => o !== e) < 2.2; })) continue;
           const r = hw + 1.1, A = [a[0] + n0[0] * s * r, a[1], a[2] + n0[1] * s * r], B = [b[0] + n1[0] * s * r, b[1], b[2] + n1[1] * s * r]; C.pb.beam(ORIGIN, A[0], A[1] + 0.62, A[2], B[0], B[1] + 0.62, B[2], 0.12, rail); C.pb.beam(ORIGIN, A[0], A[1] - 0.5, A[2], A[0], A[1] + 0.62, A[2], 0.06, post);
           C.t.boxes.push(makeBox((A[0] + B[0]) / 2, (A[2] + B[2]) / 2, ang, L / 2 + 0.1, 0.14, ym - 0.6, ym + 0.78, 'rail'));
         }
-        if (e.type === 'highway' && i % 5 === 2 && districtAt(a[0], a[2], 320)) C.lamp(new Frame(a[0] + n0[0] * (hw + 1), a[2] + n0[1] * (hw + 1), ang, a[1]), 0, 0, 0, Math.PI, 'lamp');
+        if (e.type === 'highway' && i % 5 === 2 && districtAt(a[0], a[2], 320) && roadGap(a[0] + n0[0] * (hw + 1), a[2] + n0[1] * (hw + 1), 6, (o) => o !== e) > 0.8) C.lamp(new Frame(a[0] + n0[0] * (hw + 1), a[2] + n0[1] * (hw + 1), ang, a[1]), 0, 0, 0, Math.PI, 'lamp');
       }
       if ((i - i0) % 24 === 23) yield;
     }
@@ -272,9 +288,9 @@ function* plants(C, t) {
       const den = des > 0.5 ? 0 : forest * 0.95 * (0.35 + clump * 0.9) + (1 - forest) * (0.06 + Math.max(0, clump - 0.5) * 0.75) * (1 - farm * 0.86);
       if (des > 0.45) { if (r0 < 0.045) type = 'cactus'; else if (r0 < 0.16) type = 'scrub'; else if (r0 < 0.19) type = 'rockRed'; else if (r0 < 0.196) type = 'dead'; } else if (r0 < den * clamp(grass * 1.6 + 0.15, 0, 1) && sl < 0.75) type = y > 170 || forest > 0.35 ? (rng.chance(0.88) ? 'pine' : 'elm') : coastDist(x, z) < 260 && z > 1500 ? 'palm' : rng.pick(['oak', 'elm', 'maple', 'oak']); else if (r0 > 0.955 && grass > 0.5) type = 'bush'; else if (r0 > 0.9 && (rocky > 0.3 || sl > 0.5)) type = 'rock';
       if (y > 430) type = r0 < 0.03 ? 'rock' : null; if (!type) continue;
-      const nr = nearestRoad(x, z, 24); if (nr && nr.d < nr.e.w / 2 + (type === 'bush' || type === 'scrub' ? 3 : 5.5)) continue;
+      if (roadGap(x, z, 8) < (type === 'bush' || type === 'scrub' ? 3 : 5.5)) continue;
       if (Math.abs(x - 2540) < 420 && Math.abs(z - 1040) < 360) { let bad = false; for (const p of circuit.pts) if (Math.hypot(p[0] - x, p[1] - z) < 26) { bad = true; break; } if (bad) continue; }
-      let bad = false; for (const f of features) if (Math.abs(f.x - x) < f.r + 6 && Math.abs(f.z - z) < f.r + 6) { bad = true; break; } if (bad) continue;
+      if (padGap(x, z) < (type === 'bush' || type === 'scrub' ? 1.5 : 4)) continue;
       sc = type === 'pine' ? rng.range(0.75, 1.45) : type.startsWith('rock') ? rng.range(0.6, 2.4) : rng.range(0.8, 1.25);
       const u = fx - (fx | 0), v = fz - (fz | 0), H = t.H, yy = u + v < 1 ? y + (H[o + 1] - y) * u + (H[o + TN] - y) * v : H[o + TN + 1] + (H[o + TN] - H[o + TN + 1]) * (1 - u) + (H[o + 1] - H[o + TN + 1]) * (1 - v);
       if (type === 'bush' || type === 'scrub') pushProp(t, type, x, yy - 0.08, z, rng.range(0, 6.28), sc * 1.3, [rng.range(0.85, 1.1), 1, 0.9]); else if (type.startsWith('rock')) { pushProp(t, type, x, yy - 0.25 * sc, z, rng.range(0, 6.28), sc, null); t.circs.push(makeCirc(x, z, sc * 1.05, yy - 1, yy + sc * 0.95, 'rock')); } else C.tree(type, O, x, z, yy, rng, sc);
