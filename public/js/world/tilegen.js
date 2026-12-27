@@ -206,6 +206,12 @@ function junction(C, n) {
     for (const k of ks) { const [x, y, z, dx, dz] = a.pts[k], q = [v(x + dz * a.hw, y, z - dx * a.hw), v(x - dz * a.hw, y, z + dx * a.hw)]; if (p) gr.ix.push(p[0], p[1], q[1], p[0], q[1], q[0]); p = q; } for (const m of [0, 1]) { const S = m * 2 - 1; for (let k = a.open[m]; ; k = Math.min(a.k, k + 4)) { const [x, y, z, dx, dz] = a.pts[k]; E[m].push([x - dz * a.hw * S, y, z + dx * a.hw * S, -dz * S, dx * S]); if (k >= a.k) break; } edge(E[m]); }
     if (a.stub) { const [x, y, z, dx, dz] = a.pts[a.k], e = a.stub - circuit.w / 2 + 0.4; ribbon(C, [[x, y, z], [n.x + dx * e, n.y, n.z + dz * e]], a.hw * 2, 'road', 0.05, 0); C.surf(n.x, n.y + dy, n.z, n.x + dx * e, n.y + dy, n.z + dz * e, a.hw + 0.6, 'road'); }
   }
+  for (const { P, dx, dz } of n.wedges) { // gravel between two roads that part at a sharp angle
+    const sg = 1 / GROUNDS.gravel, g = (q) => gr.vert(q[0], q[1] + dy - 0.035, q[2], q[0] * sg, q[2] * sg, G, GT), tri = (p, q, r, a, b, c) => { if ((q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2]) > 0) gr.ix.push(a, b, c); else gr.ix.push(a, c, b); }; let p = null, o = null;
+    for (const q of P) { const w = [g(q[0]), g(q[1])]; if (p) { tri(o[0], o[1], q[1], p[0], p[1], w[1]); tri(o[0], q[1], q[0], p[0], w[1], w[0]); } p = w; o = q; }
+    for (let k = 3; k < P.length; k += 3) { const a = P[k - 3], b = P[k], m = (q, i) => (q[0][i] + q[1][i]) / 2, w = Math.min(Math.hypot(b[0][0] - b[1][0], b[0][2] - b[1][2]), Math.hypot(a[0][0] - a[1][0], a[0][2] - a[1][2]) + 1) / 2; C.surf(m(a, 0), m(a, 1) + dy - 0.035, m(a, 2), m(b, 0), m(b, 1) + dy - 0.035, m(b, 2), w, 'dirt'); }
+    const [A, B] = P[P.length - 1]; edge([[...A, dx, dz], [...B, dx, dz]].map((q) => [q[0], q[1] - 0.015, q[2], q[3], q[4]]));
+  }
   for (const [A, X, B] of n.corners) {
     const P = []; for (let i = 0; i <= 7; i++) { const t = i / 7, u = 1 - t, m = (k) => u * u * A[k] + 2 * u * t * X[k] + t * t * B[k], tx = 2 * u * (X[0] - A[0]) + 2 * t * (B[0] - X[0]), tz = 2 * u * (X[2] - A[2]) + 2 * t * (B[2] - X[2]), h = Math.hypot(tx, tz) || 1, x = m(0), z = m(2); let nx = -tz / h, nz = tx / h; if (nx * (x - X[0]) + nz * (z - X[2]) < 0) { nx = -nx; nz = -nz; } P.push([x, m(1), z, nx, nz]); }
     const x = v(...X); let p = -1; for (const q of P) { const w = v(q[0], q[1], q[2]); if (p >= 0) gr.ix.push(x, w, p); p = w; } edge(P); const M = P[3], w = Math.hypot(A[0] - B[0], A[2] - B[2]); if (Math.hypot(M[0] - X[0], M[2] - X[2]) > 0.3) C.surf(X[0], X[1] + dy, X[2], M[0], M[1] + dy, M[2], w * 0.26, all ? 'dirt' : 'road');

@@ -293,10 +293,11 @@ export function terrainHeight(x, z) {
   const l = segCells.get(key);
   if (l) {
     // under a road only that road counts; between two at different heights the ground goes over from one to the other
-    let wm = 0, sw = 0, sy = 0, um = 1e9, ym = 0, deck = 1e9;
+    let wm = 0, sw = 0, sy = 0, um = 1e9, ym = 0, deck = 1e9, cap = 1e9;
     for (const id of l) {
       const s = segs[id], q2 = segDist2(x, z, s.x0, s.z0, s.x1, s.z1, tOut);
       if (s.bridge) { const r = s.hw + 7; if (q2 < r * r) deck = Math.min(deck, lerp(s.y0, s.y1, tOut[0]) + Math.max(0, Math.sqrt(q2) - s.hw - 1.5) * 0.5); continue; }
+      if (s.cap) { if (q2 < 121) cap = Math.min(cap, lerp(s.y0, s.y1, tOut[0]) + Math.max(0, Math.sqrt(q2) - 5) * 0.5); continue; }
       const R = s.hw + FLAT; if (q2 >= (R + 42) * (R + 42)) continue;
       const q = Math.sqrt(q2), u = q - s.hw, y = lerp(s.y0, s.y1, tOut[0]) - GAP, blend = clamp(Math.abs(h - y) * 1.7, 9, 42);
       if (q >= R + blend) continue;
@@ -309,6 +310,7 @@ export function terrainHeight(x, z) {
     }
     if (um < FLAT) h = Math.min(h, ym + Math.max(0, um - FLAT + 1) * 0.5); // never through the surface
     if (deck < 1e9) h = Math.min(h, deck - GAP - 1.6 * clamp01(um / FLAT)); // nor through a bridge
+    if (cap < 1e9) h = Math.min(h, cap - GAP);
   }
   return h;
 }

@@ -366,6 +366,15 @@ function shapeJunction(n, stub) {
     const edge = (o, k, s) => { const p = o.pts[k]; return [p[0] - p[4] * s * o.hw, p[1], p[2] + p[3] * s * o.hw]; }, last = (o, q, s) => { let k = Math.min(M, o.k); while (k > 0) { const e = edge(o, k, s); if (off(q, e[0], e[2]) < 0) break; k--; } return k; };
     const ka = last(a, b, 1), kb = last(b, a, -1), X = edge(a, ka, 1), ea = Math.min(a.k, ka + Math.round((4 + a.hw * 0.35) / D)), eb = Math.min(b.k, kb + Math.round((4 + b.hw * 0.35) / D)); a.open[1] = ea; b.open[0] = eb; n.corners.push([edge(a, ea, 1), X, edge(b, eb, -1)]);
   }
+  // the wedge between two roads that part at a sharp angle is filled with gravel: pairs of points on both edges until they are well apart, and the ground stays below it
+  n.wedges = []; if (one || arms.length < 2) return; const F = 90, long = arms.map((a) => { const L = a.pts.slice(); if (a.e) for (let i = M + 1; i <= F && i * D < a.e.len - 20; i++) { const s = a.first ? i * D : a.e.len - i * D, f = Math.floor(s / a.e.len * (a.e.n - 1)); if (a.e.bridge[f] || a.e.bridge[f + 1]) break; edgePoint(a.e, s, q); const k = a.first ? 1 : -1; L.push([q[0], q[1], q[2], q[3] * k, q[4] * k]); } return L; });
+  for (let i = 0; i < arms.length; i++) {
+    const j = (i + 1) % arms.length, a = arms[i], b = arms[j]; let w = b.ang - a.ang; if (w <= 0) w += Math.PI * 2; if (w > 1.2) continue;
+    const N = Math.min(long[i].length, long[j].length), side = (o, p, s) => [p[0] - p[4] * s * o.hw, p[1], p[2] + p[3] * s * o.hw], pair = (k) => { const p = long[i][k], A = side(a, p, 1), B = side(b, long[j][k], -1); return [A, B, (B[2] - A[2]) * p[3] - (B[0] - A[0]) * p[4]]; };
+    let k0 = 0; const W = []; for (let k = 0; k < N; k++) { const g = pair(k)[2]; if (g <= 0.05) k0 = k; else if (g > 9) break; } for (let k = k0; k < N; k++) { const q = pair(k); if (q[2] > 6.5 || Math.abs(q[0][1] - q[1][1]) > 1.1) break; W.push(q[2] < 0 ? [q[0].map((v, m) => (v + q[1][m]) / 2), q[0].map((v, m) => (v + q[1][m]) / 2)] : [q[0], q[1]]); }
+    if (W.length < 6) continue; const e = W[W.length - 1], p = long[i][k0 + W.length - 1], r = long[j][k0 + W.length - 1], l = Math.hypot(p[3] + r[3], p[4] + r[4]) || 1; n.wedges.push({ P: W, dx: (p[3] + r[3]) / l, dz: (p[4] + r[4]) / l });
+    for (let k = 0; k < W.length; k += 2) { const [A, B] = W[k]; addSegment({ x0: A[0], z0: A[2], y0: A[1], x1: B[0], z1: B[2], y1: B[1], hw: 2, sh: 0, bridge: false, cap: true, edge: -3, i: 0 }); } addSegment({ x0: e[0][0], z0: e[0][2], y0: e[0][1], x1: e[1][0], z1: e[1][2], y1: e[1][1], hw: 2, sh: 0, bridge: false, cap: true, edge: -3, i: 0 });
+  }
 }
 export const circuit = { pts: null, y: 0, w: CIRCUIT.width };
 const norm = (x, z) => { const l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
