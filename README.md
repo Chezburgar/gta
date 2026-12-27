@@ -47,6 +47,11 @@ Robberies and jobs are open from the start, and robberies aren't missions: you w
 | Armoured trucks | They drive around the island with guards on board. Stop one and get the back doors open. |
 | Jewellers and car showrooms | Smash the glass cases, or drive the show car out through the window. |
 | Second Coat spray shops | Drive in for a new colour. If the police didn't see you go in, they lose you. The same screen registers a stolen car, and then it's yours. |
+| Time trials | A striped arch across the road is a start line. Drive through it and the clock runs. There are 13, with bronze, silver and gold times, and your own best run drives along as a ghost. One of them is a hot lap on the Cinder Ring. |
+| Street races | Cars wait at eight start lines. Stop behind them and you're in, with whatever you drive. |
+| Honk at somebody | Pull up next to a fast car, or next to another player, and honk. If they accept, the first one across town wins. |
+| Quarter mile | Two strips with start lights. Stop in the free lane and wait for green. |
+| Speed cameras and drift stretches | Twelve cameras keep your top speed, and eight twisty roads count points for going sideways. |
 | Airport | Take any plane from the stands or the hangars, from a small propeller plane to an airliner. The planes overhead follow a timetable, the same one for everybody. |
 
 Stolen money is yours once you're away and nobody is after you. Die or get arrested before that and it's gone.
@@ -216,6 +221,7 @@ There is no build step: edit a file, reload the page.
 | Vehicles, their speed and price | `public/js/data/vehicles.js` |
 | Weapons | `public/js/data/guns.js` |
 | Jobs | `public/js/data/jobs.js` |
+| Race routes, speed cameras, drift stretches | `public/js/data/tracks.js` |
 | Towns, roads, coast and mountains | `public/js/world/layout.js` |
 | Rooms you can walk into | `public/js/world/interiors.js` |
 | Robberies | `public/js/game/venues.js`, `public/js/game/cashvan.js` |

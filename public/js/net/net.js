@@ -175,7 +175,7 @@ export class Net {
       case 'up': if (Number.isFinite(m.i)) this.used(m.i); return;
       case 'fw': if (/^f\d+_\d+$/.test(m.u)) g.flights?.taken(String(m.u), P); return;
       case 'pb': { const x = num(m.x, -7000, 7000), z = num(m.z, -7000, 7000), L2 = []; near(x, z, 0.6, (b) => b.prop && L2.push(b), (c) => c.prop && L2.push(c)); const c = L2.find((q) => !q.dead && Math.hypot(q.x - x, q.z - z) < 0.4); if (c) { this.echo = true; g.breakProp(c, m.v ? new V3(num(m.v[0], -60, 60), 0, num(m.v[1], -60, 60)) : null, null); this.echo = false; } return; }
-      case 'vn': case 'vb': case 'vx': case 'vr': g.venues?.net(m, P); return; case 'cv': g.cash?.net(m); return; case 'cb': g.caldera?.net(m); return;
+      case 'vn': case 'vb': case 'vx': case 'vr': g.venues?.net(m, P); return; case 'cv': g.cash?.net(m); return; case 'cb': g.caldera?.net(m); return; case 'rr': g.races?.net(m, P); return;
       default: this.crew.msg(P, m);
     }
   }
