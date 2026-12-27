@@ -2,7 +2,7 @@
 // depends on its kind: four sprung tyres, a hull in water, wings or a rotor.
 // Body axes: +x left, +y up, +z forward. Yaw grows to the left.
 import { clamp, lerp, smooth, damp } from '../core/util.js';
-import { groundAt, surfaceKind, near, waterLevel, ceilAt, sizeAt } from '../world/collide.js';
+import { groundAt, tileHeight, surfaceKind, near, waterLevel, ceilAt, sizeAt } from '../world/collide.js';
 
 export const GRAV = 11.6;
 const SURF = { road: [1, 0], walk: [0.98, 0], bridge: [1, 0], roof: [0.92, 0], deck: [0.9, 0], grass: [0.74, 0.9], sand: [0.62, 2.2], dirt: [0.8, 0.5], rock: [0.78, 0.8], land: [0.74, 0.9] };
@@ -19,7 +19,9 @@ export function bodyOf(D, M) {
   const ws = M.wheels || [], zs = ws.map((w) => w.z), rad = ws.length ? Math.max(...ws.map((w) => w.r)) : 0.35; const gr = M.gear || []; if (gr.length) { zs.push(...gr.map((g) => g[2])); } let zF = zs.length ? Math.max(...zs) : Lz * 0.33, zR = zs.length ? Math.min(...zs) : -Lz * 0.33, tx = ws.length ? Math.max(...ws.map((w) => Math.abs(w.x))) : gr.length ? Math.max(...gr.map((g) => Math.abs(g[0]))) : W * 0.4; if (k === 'bike') tx = 0.16; if (k === 'tank' || M.tracks) { zF = Lz * 0.36; zR = -Lz * 0.36; tx = W * 0.4; } if (k === 'heli') { const g = M.skid; zF = g?.[2] ?? 1.2; zR = -(g?.[2] ?? 1.2); tx = 0.95; }
   if (k === 'plane' && zF - zR < 1.5) { zF = Math.max(zF, 1.2); zR = Math.min(zR, -1.6); } if (tx < 0.5 && k !== 'bike') tx = 0.6; const cz = k === 'plane' || k === 'heli' || k === 'boat' ? 0 : (zF + zR) / 2, cg = k === 'boat' ? 0.25 + H * 0.12 : k === 'bike' ? 0.52 : k === 'plane' ? H * 0.42 : k === 'heli' ? H * 0.42 : Math.min(H * 0.37, 0.95), T = [Math.hypot(Lz, H), Math.hypot(Lz, W), Math.hypot(W, H)];
   const R = Math.min(W / 2, 1.5), cn = clamp(Math.ceil((Lz - R) / (R * 1.35)), 2, k === 'plane' ? 14 : 8), circ = Array.from({ length: cn }, (_, i) => ({ z: lerp(-Lz / 2 + R, Lz / 2 - R, i / (cn - 1)) - cz, r: R })); if (k === 'bike') circ.forEach((c) => (c.r = 0.36)); if (k === 'plane') circ.push({ z: 0, r: R }, { z: 0, r: R * 0.7, x: (M.span || 8) * 0.4 }, { z: 0, r: R * 0.7, x: -(M.span || 8) * 0.4 });
-  return { m, I: [m * T[0] * T[0] / 12 * (k === 'bike' ? 1.6 : 1.1), m * T[1] * T[1] / 12 * 1.08, m * T[2] * T[2] / 12 * (k === 'bike' ? 5 : 1.6)], cg, cz, zF: zF - cz, zR: zR - cz, tx, rad, L: Lz, W, H, circ, reach: Math.hypot(Lz, W) / 2 + 0.3, s0: k === 'bike' ? 0.07 : D.cls === 'super' || D.cls === 'race' ? 0.05 : D.cls === 'offroad' || D.cls === 'heavy' || D.cls === 'suv' ? 0.11 : 0.08 };
+  // what may not end up in the ground: [x, y, z, slack, 0 wheel, 1 below a bumper, 2 roof, 3 any other part]
+  const feet = [], hw = W * 0.43, zb = Lz / 2; if (k === 'boat') { for (const s of [-1, 1]) for (const e of [-1, 1]) feet.push([s * W * 0.36, -cg, e * Lz * 0.4, 0.12, 3]); feet.push([0, 0.3 - cg, zb, 0, 3], [0, H - cg, 0, 0.15, 2]); } else { const fly = k === 'plane' || k === 'heli'; for (const z of [zF - cz, zR - cz]) for (const s of k === 'bike' ? [0] : [-1, 1]) feet.push([s * tx, -cg, z, fly ? 0.3 : k === 'bike' ? 0.12 : 0.17, 0]); if (fly) { feet.push([0, H * 0.3 - cg, zb * 0.96, 0, 3], [0, H * 0.45 - cg, -zb * 0.96, 0, 3], [0, H * 0.95 - cg, 0, 0.1, 2]); if (k === 'plane') for (const s of [-1, 1]) feet.push([s * (M.span || 8) * 0.46, H * 0.5 - cg, 0, 0, 3]); } else { const c = k === 'tank' ? 0.55 : Math.max(0.27, rad * 0.8); for (const e of [-1, 1]) for (const s of k === 'bike' ? [0] : [-1, 1]) feet.push([s * hw, c - cg, e * zb - cz, 0, 1], [s * hw * 0.8, H * 0.94 - cg, e * zb * 0.55 - cz, 0.1, 2]); } }
+  return { feet, rmin: Math.min(...circ.map((c) => c.r)), m, I: [m * T[0] * T[0] / 12 * (k === 'bike' ? 1.6 : 1.1), m * T[1] * T[1] / 12 * 1.08, m * T[2] * T[2] / 12 * (k === 'bike' ? 5 : 1.6)], cg, cz, zF: zF - cz, zR: zR - cz, tx, rad, L: Lz, W, H, circ, reach: Math.hypot(Lz, W) / 2 + 0.3, s0: k === 'bike' ? 0.07 : D.cls === 'super' || D.cls === 'race' ? 0.05 : D.cls === 'offroad' || D.cls === 'heavy' || D.cls === 'suv' ? 0.11 : 0.08 };
 }
 
 /** One physics step of h seconds. */
@@ -30,8 +32,11 @@ export function stepVehicle(V, h, t) {
   // hull corners against the ground when it is on its side, nose or roof
   if (k !== 'boat' && (U[1] < 0.8 || V.air || k === 'plane' || k === 'heli')) corners(V, h);
   v.x += S[0] / m * h; v.y += S[1] / m * h; v.z += S[2] / m * h; const I = B.I, tl = (S[3] * L[0] + S[4] * L[1] + S[5] * L[2]) / I[0] * h, tu = (S[3] * U[0] + S[4] * U[1] + S[5] * U[2]) / I[1] * h, tf = (S[3] * F[0] + S[4] * F[1] + S[5] * F[2]) / I[2] * h; w.x += L[0] * tl + U[0] * tu + F[0] * tf; w.y += L[1] * tl + U[1] * tu + F[1] * tf; w.z += L[2] * tl + U[2] * tu + F[2] * tf;
-  const wl = Math.hypot(w.x, w.y, w.z); if (wl > 9) w.multiplyScalar(9 / wl); const sp = v.length(); if (sp > 220) v.multiplyScalar(220 / sp);
-  statics(V, h); V.p.x += v.x * h; V.p.y += v.y * h; V.p.z += v.z * h; const a = h / 2, x = q.x, y = q.y, z = q.z, s = q.w; q.x += a * (w.x * s + w.y * z - w.z * y); q.y += a * (w.y * s + w.z * x - w.x * z); q.z += a * (w.z * s + w.x * y - w.y * x); q.w += a * (-w.x * x - w.y * y - w.z * z); q.normalize();
+  const wl = w.length(); if (wl > 9) w.multiplyScalar(9 / wl); const sp = v.length(); if (sp > 220) v.multiplyScalar(220 / sp);
+  // a fast one covers more than its own nose in one step, so the way is walked in pieces that nothing can slip between
+  V.ox = V.p.x; V.oz = V.p.z; const n = clamp(Math.ceil(sp * h / (B.rmin * 0.6)), 1, 10), d = h / n; for (let i = 0; i < n; i++) { statics(V, d); if (sp > 2.5) earth(V, d); V.p.x += v.x * d; V.p.y += v.y * d; V.p.z += v.z * d; }
+  const we = w.length(); if (k !== 'plane' && k !== 'heli' && we > 3) w.multiplyScalar(Math.min(1, 6.5 / we) * (1 - Math.min(0.5, (we - 3) * 0.8 * h))); // knocked about, but not a spinning top
+  const a = h / 2, x = q.x, y = q.y, z = q.z, s = q.w; q.x += a * (w.x * s + w.y * z - w.z * y); q.y += a * (w.y * s + w.z * x - w.x * z); q.z += a * (w.z * s + w.x * y - w.y * x); q.w += a * (-w.x * x - w.y * y - w.z * z); q.normalize();
 }
 
 const gh = [0, 0, 0, 0];
@@ -75,6 +80,20 @@ function corners(V, h) {
   V.onHull = hit;
 }
 
+const N3 = [0, 1, 0];
+/** Which way the ground pushes at a point. Steps and roofs push straight up. */
+function upFrom(g, x, z) { const s = g.surf; let a = 0, b = 0; if (s) { const k = (s.y1 - s.y0) / s.l; a = -k * s.dx; b = -k * s.dz; } else if (g.kind === 'land') { const e = 0.7; a = (tileHeight(x - e, z) - tileHeight(x + e, z)) / (2 * e); b = (tileHeight(x, z - e) - tileHeight(x, z + e)) / (2 * e); } const l = Math.hypot(a, 1, b); N3[0] = a / l; N3[1] = 1 / l; N3[2] = b / l; return N3; }
+/** The ground is hard: what would get into it is stopped along its slope, a gentle one is a ramp and a steep one a wall. Springs alone are far too soft for that at speed. */
+function earth(V, h) {
+  const B = V.body, v = V.v, w = V.w, up = U[1] > 0.45; for (const f of B.feet) {
+    const k = f[4]; if (k === 2 ? up : k === 0 && !up) continue; const rx = L[0] * f[0] + U[0] * f[1] + F[0] * f[2], rz = L[2] * f[0] + U[2] * f[1] + F[2] * f[2]; if (k === 1 && rx * v.x + rz * v.z < 0) continue; const ry = L[1] * f[0] + U[1] * f[1] + F[1] * f[2], x = V.p.x + rx + v.x * h, y = V.p.y + ry, z = V.p.z + rz + v.z * h, g = groundAt(x, z, y, 0.45), pen = g.h - y - v.y * h - f[3]; if (pen <= 0) continue;
+    const kind = g.kind, n = upFrom(g, x, z), d = pen * n[1]; V.p.x += n[0] * d; V.p.y += n[1] * d; V.p.z += n[2] * d; const qx = rx * 0.4, qy = ry * 0.4, qz = rz * 0.4, vx = v.x + w.y * qz - w.z * qy, vy = v.y + w.z * qx - w.x * qz, vz = v.z + w.x * qy - w.y * qx, vn = vx * n[0] + vy * n[1] + vz * n[2]; if (vn >= 0) continue;
+    const cx = qy * n[2] - qz * n[1], cy = qz * n[0] - qx * n[2], cz = qx * n[1] - qy * n[0], cl = cx * L[0] + cy * L[1] + cz * L[2], cu = cx * U[0] + cy * U[1] + cz * U[2], cf = cx * F[0] + cy * F[1] + cz * F[2], I = B.I, j = -1.02 * vn / (1 / B.m + cl * cl / I[0] + cu * cu / I[1] + cf * cf / I[2]), tx = v.x - vn * n[0], ty = v.y - vn * n[1], tz = v.z - vn * n[2], ts = Math.hypot(tx, ty, tz) || 1, fr = Math.min((k ? 0.3 : 0.04) * j / B.m, ts * 0.5) / ts, jm = j / B.m;
+    v.x += n[0] * jm - tx * fr; v.y += n[1] * jm - ty * fr; v.z += n[2] * jm - tz * fr; const a = cl * j / I[0], b = cu * j / I[1], c = cf * j / I[2]; w.x += L[0] * a + U[0] * b + F[0] * c; w.y += L[1] * a + U[1] * b + F[1] * c; w.z += L[2] * a + U[2] * b + F[2] * c;
+    const wall = n[1] < 0.72, dv = wall ? jm : k ? jm - 2.5 : jm * 0.6 - 3; if (dv > 1) V.impact(dv, x, y, z, n[0], n[1], n[2], wall ? 'wall' : 'ground'); void kind;
+  }
+}
+
 const seen = [];
 /** Solid scenery: the footprint is a row of circles. */
 function statics(V, h) {
@@ -84,7 +103,7 @@ function statics(V, h) {
     const ox = fx * c.z + (c.x ? fz * c.x : 0), oz = fz * c.z - (c.x ? fx * c.x : 0), hitOne = (nx, nz, pen, col) => {
       const px = -nx * c.r, pz = -nz * c.r, rx = ox + px, rz = oz + pz, vx = v.x + w.y * rz, vz = v.z - w.y * rx, vn = vx * nx + vz * nz;
       if (col.prop && col.brk !== undefined) { const need = col.brk * clamp(1500 / B.m, 0.15, 5); if (-vn > need) { const o = V.g.breakProp(col, v, V); if (o) { const loss = Math.min(0.3, col.brk * 0.02 * 1300 / B.m); v.x *= 1 - loss; v.z *= 1 - loss; V.impact(Math.min(6, -vn * 0.12), V.p.x + rx, V.p.y, V.p.z + rz, nx, 0, nz, 'prop'); } return; } }
-      V.p.x += nx * pen; V.p.z += nz * pen; if (vn >= 0) return; const rn = rx * nz - rz * nx, j = -(1.18) * vn / (1 / B.m + rn * rn / B.I[1]), tx = -nz, tz = nx, vt = vx * tx + vz * tz, rt = rx * tz - rz * tx, jt = clamp(-vt / (1 / B.m + rt * rt / B.I[1]), -j * 0.32, j * 0.32), Jx = nx * j + tx * jt, Jz = nz * j + tz * jt; v.x += Jx / B.m; v.z += Jz / B.m; w.y += (rz * Jx - rx * Jz) / B.I[1]; V.impact(j / B.m, V.p.x + rx, V.p.y, V.p.z + rz, nx, 0, nz, 'wall');
+      V.p.x += nx * pen; V.p.z += nz * pen; if (vn >= 0) return; const I1 = B.I[1] * 1.5, rn = rx * nz - rz * nx, j = -(vn < -12 ? 1.05 : 1.18) * vn / (1 / B.m + rn * rn / I1), tx = -nz, tz = nx, vt = vx * tx + vz * tz, rt = rx * tz - rz * tx, jt = clamp(-vt / (1 / B.m + rt * rt / I1), -j * 0.32, j * 0.32), Jx = nx * j + tx * jt, Jz = nz * j + tz * jt; v.x += Jx / B.m; v.z += Jz / B.m; w.y += (rz * Jx - rx * Jz) / I1; V.impact(j / B.m, V.p.x + rx, V.p.y, V.p.z + rz, nx, 0, nz, 'wall');
     };
     const x = V.p.x + ox + v.x * h, z = V.p.z + oz + v.z * h, r = c.r, ey = F[1] * (c.z + Math.sign(c.z) * r * 0.8), y0 = Y0 + ey, y1 = Y1 + ey; seen.length = 0; // the body leans with the slope it is on
     near(x, z, r + 0.05, (b) => { if (b.y1 <= y0 + step || b.y0 >= y1 || (b.slab && b.y0 > y0 + B.H * 0.45)) return; const [ba, bb] = sizeAt(b, y0 + step), dx = x - b.x, dz = z - b.z, a = dx * b.c + dz * b.s, e = -dx * b.s + dz * b.c, cu = clamp(a, -ba, ba), cv = clamp(e, -bb, bb); let nu = a - cu, nv = e - cv, d2 = nu * nu + nv * nv, pen; if (d2 >= r * r) return; if (d2 > 1e-9) { const d = Math.sqrt(d2); nu /= d; nv /= d; pen = r - d; } else { const pu = ba - Math.abs(a), pv = bb - Math.abs(e); if (pu < pv) { nu = a < 0 ? -1 : 1; nv = 0; pen = pu + r; } else { nu = 0; nv = e < 0 ? -1 : 1; pen = pv + r; } } seen.push([nu * b.c - nv * b.s, nu * b.s + nv * b.c, pen, b]); },
@@ -93,14 +112,20 @@ function statics(V, h) {
   }
 }
 
-/** Two vehicles touching. Returns the closing speed, or 0. */
-export function pairVehicles(A, B) {
-  const a = A.body, b = B.body, dx = B.p.x - A.p.x, dz = B.p.z - A.p.z, R = a.reach + b.reach; if (dx * dx + dz * dz > R * R) return 0; const ay = A.p.y - a.cg, by = B.p.y - b.cg; if (ay > by + b.H * 0.85 || by > ay + a.H * 0.85) return 0; let best = 0, bx = 0, bz = 0, px = 0, pz = 0;
-  basis(A.q); let l = Math.hypot(F[0], F[2]) || 1; const afx = F[0] / l, afz = F[2] / l; basis(B.q); l = Math.hypot(F[0], F[2]) || 1; const bfx = F[0] / l, bfz = F[2] / l;
-  for (const p of a.circ) { const x = A.p.x + afx * p.z + afz * (p.x || 0), z = A.p.z + afz * p.z - afx * (p.x || 0); for (const q of b.circ) { const X = B.p.x + bfx * q.z + bfz * (q.x || 0), Z = B.p.z + bfz * q.z - bfx * (q.x || 0), ex = x - X, ez = z - Z, r = p.r + q.r, d2 = ex * ex + ez * ez; if (d2 >= r * r) continue; const d = Math.sqrt(d2) || 1e-3, pen = r - d; if (pen > best) { best = pen; bx = ex / d; bz = ez / d; px = X + bx * q.r; pz = Z + bz * q.r; } } }
-  if (!best) return 0; const ma = A.fixed ? 1e9 : a.m, mb = B.fixed ? 1e9 : b.m, sh = ma + mb, pa = best * mb / sh * 0.8, pb = best * ma / sh * 0.8; A.p.x += bx * pa; A.p.z += bz * pa; B.p.x -= bx * pb; B.p.z -= bz * pb;
-  const rax = px - A.p.x, raz = pz - A.p.z, rbx = px - B.p.x, rbz = pz - B.p.z, vx = A.v.x + A.w.y * raz - B.v.x - B.w.y * rbz, vz = A.v.z - A.w.y * rax - B.v.z + B.w.y * rbx, vn = vx * bx + vz * bz; if (vn >= 0) return 0.01; const Ia = A.fixed ? 1e12 : a.I[1], Ib = B.fixed ? 1e12 : b.I[1], ra = rax * bz - raz * bx, rb = rbx * bz - rbz * bx, j = -1.2 * vn / (1 / ma + 1 / mb + ra * ra / Ia + rb * rb / Ib), tx = -bz, tz = bx, vt = vx * tx + vz * tz, jt = clamp(-vt / (1 / ma + 1 / mb), -j * 0.25, j * 0.25), Jx = bx * j + tx * jt, Jz = bz * j + tz * jt;
-  A.v.x += Jx / ma; A.v.z += Jz / ma; A.w.y += (raz * Jx - rax * Jz) / Ia; B.v.x -= Jx / mb; B.v.z -= Jz / mb; B.w.y -= (rbz * Jx - rbx * Jz) / Ib; const lift = Math.min(3, -vn * 0.08); if (-vn > 7) { if (ma < mb * 3) A.v.y += lift * mb / sh; if (mb < ma * 3) B.v.y += lift * ma / sh; }
+const CA = [], CB = [];
+const circles = (V, out) => { basis(V.q); const l = Math.hypot(F[0], F[2]) || 1, fx = F[0] / l, fz = F[2] / l; let n = 0; for (const p of V.body.circ) { const o = (out[n++] ||= [0, 0, 0]); o[0] = fx * p.z + fz * (p.x || 0); o[1] = fz * p.z - fx * (p.x || 0); o[2] = p.r; } return n; };
+/**
+ * Two vehicles touching. Returns the closing speed, or 0. h: the length of the step just taken.
+ * Both ways are walked back to where they first touched (ox, oz is where the step began), otherwise two fast ones would swap places between two looks.
+ */
+export function pairVehicles(A, B, h = 0) {
+  const a = A.body, b = B.body, ax = A.p.x - (A.ox ?? A.p.x), az = A.p.z - (A.oz ?? A.p.z), qx = B.p.x - (B.ox ?? B.p.x), qz = B.p.z - (B.oz ?? B.p.z), mx = ax - qx, mz = az - qz, mv = Math.hypot(mx, mz), dx = A.p.x - B.p.x, dz = A.p.z - B.p.z, R = a.reach + b.reach, R1 = R + mv; if (dx * dx + dz * dz > R1 * R1) return 0; const ay = A.p.y - a.cg, by = B.p.y - b.cg; if (ay > by + b.H * 0.85 || by > ay + a.H * 0.85) return 0;
+  const na = circles(A, CA), nb = circles(B, CB), k = clamp(Math.ceil(mv / 0.4), 1, 16); let best = 0, bx = 0, bz = 0, px = 0, pz = 0, f = 0;
+  for (let s = 1; s <= k && !best; s++) { f = 1 - s / k; const X = dx - mx * f, Z = dz - mz * f; if (X * X + Z * Z > R * R) continue; for (let i = 0; i < na; i++) { const p = CA[i], x = X + p[0], z = Z + p[1]; for (let j = 0; j < nb; j++) { const q = CB[j], ex = x - q[0], ez = z - q[1], r = p[2] + q[2], d2 = ex * ex + ez * ez; if (d2 >= r * r) continue; const d = Math.sqrt(d2) || 1e-3, pen = r - d; if (pen > best) { best = pen; bx = ex / d; bz = ez / d; px = q[0] + bx * q[2]; pz = q[1] + bz * q[2]; } } } }
+  if (!best) return 0; if (f > 0) { A.p.x -= ax * f; A.p.z -= az * f; B.p.x -= qx * f; B.p.z -= qz * f; } px += B.p.x; pz += B.p.z; const ma = A.fixed ? 1e9 : a.m, mb = B.fixed ? 1e9 : b.m, sh = ma + mb, pa = best * mb / sh * 0.8, pb = best * ma / sh * 0.8; A.p.x += bx * pa; A.p.z += bz * pa; B.p.x -= bx * pb; B.p.z -= bz * pb;
+  const rax = px - A.p.x, raz = pz - A.p.z, rbx = px - B.p.x, rbz = pz - B.p.z, vx = A.v.x + A.w.y * raz - B.v.x - B.w.y * rbz, vz = A.v.z - A.w.y * rax - B.v.z + B.w.y * rbx, vn = vx * bx + vz * bz, rest = (V) => { if (f > 0 && V.mode === 'phys' && !V.fixed) { V.p.x += V.v.x * h * f; V.p.z += V.v.z * h * f; } }; if (vn >= 0) { rest(A); rest(B); return 0.01; }
+  const Ia = A.fixed ? 1e12 : a.I[1] * 1.5, Ib = B.fixed ? 1e12 : b.I[1] * 1.5, ra = rax * bz - raz * bx, rb = rbx * bz - rbz * bx, j = -(vn < -12 ? 1.06 : 1.2) * vn / (1 / ma + 1 / mb + ra * ra / Ia + rb * rb / Ib), tx = -bz, tz = bx, vt = vx * tx + vz * tz, jt = clamp(-vt / (1 / ma + 1 / mb), -j * 0.25, j * 0.25), Jx = bx * j + tx * jt, Jz = bz * j + tz * jt;
+  A.v.x += Jx / ma; A.v.z += Jz / ma; A.w.y += (raz * Jx - rax * Jz) / Ia; B.v.x -= Jx / mb; B.v.z -= Jz / mb; B.w.y -= (rbz * Jx - rbx * Jz) / Ib; const lift = Math.min(2.4, -vn * 0.06); if (-vn > 7) { if (ma < mb * 3) A.v.y += lift * mb / sh; if (mb < ma * 3) B.v.y += lift * ma / sh; } rest(A); rest(B);
   A.impact(j / a.m, px, A.p.y, pz, bx, 0, bz, 'car', B); B.impact(j / b.m, px, B.p.y, pz, -bx, 0, -bz, 'car', A); return -vn;
 }
 
