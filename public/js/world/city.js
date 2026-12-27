@@ -33,7 +33,9 @@ function kerbLine(C, F, ax, az, bx, bz, L, shut) {
   // nobody wants a bus stop in front of the door
   for (const r of C.t.rooms || []) for (const q of [...(r.doors || []).map((d) => [d.ox, d.oz, d.w / 2]), ...(r.lock ? [[r.lock.s[0], r.lock.s[2], 0.6]] : [])]) { const [m, off] = onto(q[0], q[1]); if (off < 9) B.push([m, q[2] + 0.5, 0, 'door']); }
   for (const c of C.t.circs || []) { const [m, off] = onto(c.x, c.z); if (off < 1.3 + c.r && m > -1 && m < L + 1 && c.y0 < F.y + 2 && c.y1 > F.y + 0.3) B.push([m, c.r, off - c.r, c.kind]); }
-  return (type, at, far = 0) => { const [w, h] = ROOM[type], ok = (q) => q - w > 1 && q + w < L - 1 && !shut(q - w) && !shut(q + w) && B.every(([p, v, off, k]) => off > h || Math.abs(p - q) > v + w + ((type === 'tree' && k === 'pole') ? 2 : 0.3)); for (let d = 0; d <= far; d += 0.35) for (const q of d ? [at + d, at - d] : [at]) if (ok(q)) { B.push([q, w, 0, type[0] === 'l' ? 'pole' : type]); return q; } return null; };
+  // canopies over the pavement are in the way of everything tall
+  const wx = ux * F.c - uz * F.s, wz = ux * F.s + uz * F.c; for (const b of C.t.boxes || []) { if (b.y0 < F.y + 2.2 || b.y0 > F.y + 7) continue; const [m, off] = onto(b.x, b.z), p = Math.abs(b.c * wx + b.s * wz), q = Math.abs(b.c * wz - b.s * wx); if (off < b.a * q + b.b * p + 0.15 && m > -b.a - b.b && m < L + b.a + b.b) B.push([m, b.a * p + b.b * q, 0, 'roof']); }
+  return (type, at, far = 0) => { const [w, h] = ROOM[type], tall = type === 'tree' || type[0] === 'l', ok = (q) => q - w > 1 && q + w < L - 1 && !shut(q - w) && !shut(q + w) && B.every(([p, v, off, k]) => (k === 'roof' && !tall) || off > h || Math.abs(p - q) > v + w + ((type === 'tree' && k === 'pole') ? 2 : 0.3)); for (let d = 0; d <= far; d += 0.35) for (const q of d ? [at + d, at - d] : [at]) if (ok(q)) { B.push([q, w, 0, type[0] === 'l' ? 'pole' : type]); return q; } return null; };
 }
 /** Lamps, trees and clutter along a block's kerb. */
 function furnish(C, F, d, i, j, u0, v0, u1, v1, rng, o = {}) {
@@ -44,12 +46,12 @@ function furnish(C, F, d, i, j, u0, v0, u1, v1, rng, o = {}) {
     const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 34)), at = (m) => [lerp(ax, bx, m / L), lerp(az, bz, m / L)], shut = (m) => s < 2 && pl.some((p) => p.side === 'sn'[s] && bayAt(p, at(m)[0])); // in front of a drive-in bay
     const take = kerbLine(C, F, ax, az, bx, bz, L, shut), put = (type, m, far, r, turn = 0) => { const q = take(type, m, far); if (q === null) return null; const [x, z] = at(q); C.inst(type, F, x, z, CURB, rot + turn, 1, null, r); return [x, z]; };
     for (let k = 0; k < n; k++) { const q = take(lampType, ((k + 0.5) / n + (s % 2 ? 0.08 : -0.08)) * L, 4); if (q !== null) C.lamp(F, ...at(q), CURB, rot, lampType); }
-    if (trees.length && !o.noTrees) { const m = Math.floor(L / (d.style === 'city' ? 13 : 16)); for (let k = 1; k < m; k++) { if (rng.chance(o.treeGap ?? 0.28)) continue; const q = k / m * L; if (shut(q)) continue; const [x, z] = at(take('tree', q, 5) ?? q); C.tree(rng.pick(trees), F, x, z, CURB, rng, d.style === 'city' ? 0.78 : 0.95); } }
+    if (trees.length && !o.noTrees) { const m = Math.floor(L / (d.style === 'city' ? 13 : 16)); for (let k = 1; k < m; k++) { if (rng.chance(o.treeGap ?? 0.28)) continue; const q = k / m * L; if (shut(q)) continue; const free = take('tree', q, 5); if (free === null) continue; const [x, z] = at(free); C.tree(rng.pick(trees), F, x, z, CURB, rng, d.style === 'city' ? 0.78 : 0.95); } }
     if (o.plain) return;
     // first the wishes, then the places: the biggest things choose first
     const want = [], ask = (p, type, r = 0.3) => { if (rng.chance(p)) want.push([type, rng.range(0.12, 0.88) * L, r, 0]); }; ask(0.5, 'hydrant'); ask(0.65, 'bin'); ask(0.4, 'bench', 0.5); ask(0.22, 'mailbox'); ask(0.25, 'newsbox');
     // machines have their backs to the traffic; their own dice, so that nothing else moves
-    if (L > 40) for (const [k, p, type] of [[1, 0.2, 'vend'], [2, big ? 0.2 : 0.08, 'cashbox']]) if (rand2(i * 31 + s, j * 17 + k, 4711 + d.nu) <= p) want.push([type, (0.2 + 0.6 * rand2(i * 13 + s, j * 29 + k, 911)) * L, 0.42, Math.PI]);
+    if (L > 40) for (const [k, p, type] of [[1, big ? 0.2 : 0.07, 'vend'], [2, big ? 0.2 : 0.08, 'cashbox']]) if (rand2(i * 31 + s, j * 17 + k, 4711 + d.nu) <= p) want.push([type, (0.2 + 0.6 * rand2(i * 13 + s, j * 29 + k, 911)) * L, 0.42, Math.PI]);
     if (rng.chance(0.14) && L > 60) { const q = put('busstop', 0.3 * L, 26, 0); if (q) { C.t.stops?.push([F.X(...q), F.y + CURB, F.Z(...q), F.ang + rot]); C.box(F.child(...q, rot), 0, -0.55, 1.9, 0.08, CURB, 2.5); } }
     for (const [type, m, r, turn] of want.reverse()) put(type, m, 9, r, turn);
     if (o.meters) for (let k = 0; k < L / 7; k++) { if (rng.chance(0.4)) continue; const m = k * 7 + 5; if (m < L - 5) put('meter', m, 1.4, 0.12); }
@@ -134,10 +136,11 @@ function houseRows(C, F, R, rng, pl, o = {}) {
     const m = g.sign(), hz = dp / 2 - 13; // front is +z
     (o.make || B.house)(C, f.child(-m * 1.4, hz), { seed: g.int(1e9), garage: m });
     if (!o.noDrive) { C.gr.rect(f, m * 6.6 - m * 1.4 - 1.9 + (m > 0 ? 0 : 0), hz + 1, m * 6.6 - m * 1.4 + 1.9, dp / 2, CURB + 0.02, 'concrete'); C.gr.rect(f, -m * 1.4 - 0.6, hz + 6, -m * 1.4 + 0.6, dp / 2, CURB + 0.02, 'concrete'); if (g.chance(0.45)) C.spot(f, m * 6.6 - m * 1.4, hz + 9.2, g.chance(0.5) ? 0 : Math.PI, 'house'); }
-    if (g.chance(0.75)) C.tree(g.pick(o.trees || ['oak', 'elm', 'maple']), f, -m * w * 0.33, dp / 2 - 4, CURB, g, 0.9); if (g.chance(0.7)) C.tree(g.pick(o.trees || ['oak', 'elm', 'maple']), f, g.range(-0.35, 0.35) * w, -dp / 2 + 5, CURB, g, 1);
+    if (g.chance(0.75)) C.tree(g.pick(o.trees || ['oak', 'elm', 'maple']), f, -m * w * 0.33, dp / 2 - 4, CURB, g, 0.9); let tx = null; if (g.chance(0.7)) { const kind = g.pick(o.trees || ['oak', 'elm', 'maple']); tx = g.range(-0.35, 0.35) * w; C.tree(kind, f, tx, -dp / 2 + 5, CURB, g, 1); }
     for (let k = 0; k < 4; k++) if (g.chance(0.6)) C.inst('bush', f, -m * 1.4 + g.range(-5, 5), hz + 5.4, CURB, g.range(0, 6), g.range(0.6, 1), null, 0);
     if (g.chance(0.55)) { const t = g.pick(['hedge', 'picket', 'picket']); for (let k = 0; k < Math.floor(dp / 3); k++) C.inst(t, f, w / 2 - 0.2, -dp / 2 + 1.5 + k * 3, CURB, 1.5708, 1, null, k > dp / 3 - 3 ? 0 : 'panel'); }
-    if (g.chance(o.pool ?? 0.16)) { C.pb.box(f, m * 1, -dp / 2 + 7, 4.4, 2.8, CURB, CURB + 0.12, COL.white); C.gb.box(f, m * 1, -dp / 2 + 7, 4, 2.4, CURB + 0.1, CURB + 0.14, [0.05, 0.45, 0.58]); }
+    if (g.chance(o.pool ?? 0.16)) { const e = w / 2 - 4.7, px = tx === null || Math.abs(tx - m) > 5.3 ? m : tx < 0 ? Math.min(tx + 5.3, e) : Math.max(tx - 5.3, -e); // beside the tree, not round it
+      C.pb.box(f, px, -dp / 2 + 7, 4.4, 2.8, CURB, CURB + 0.12, COL.white); C.gb.box(f, px, -dp / 2 + 7, 4, 2.4, CURB + 0.1, CURB + 0.14, [0.05, 0.45, 0.58]); }
   });
 }
 function suburbBlock(C, F, d, i, j, r, rng, pl) { const [u0, v0, u1, v1] = r, R = pavement(C, F, u0, v0, u1, v1, 'grass', LAWN, 2.6); houseRows(C, F, R, rng, pl); furnish(C, F, d, i, j, u0, v0, u1, v1, rng, { treeGap: 0.45, plain: rng.chance(0.4) }); }

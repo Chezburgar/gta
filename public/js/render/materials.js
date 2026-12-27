@@ -114,7 +114,8 @@ export function buildMaterials() {
         }`],
     ],
   });
-  M.facade = patch(new THREE.MeshStandardMaterial({ envMapIntensity: 1.25 }), {
+  // both faces cast: with the back faces alone a strip of sun stays between a wall and its shadow, and the house seems to hover
+  M.facade = patch(new THREE.MeshStandardMaterial({ envMapIntensity: 1.25, shadowSide: THREE.DoubleSide }), {
     ...facadeOpts(false), key: 'facade',
     vm: 'vFuv = uv; vHb = aF.z; vTintC = aTint; vF = vec4( aF.x, uCells[ int( aF.x + 0.5 ) ], aF.y );',
   });
@@ -201,9 +202,9 @@ export function buildMaterials() {
     fp: 'uniform float uNight; uniform vec3 uGlowCol;',
     frag: [['#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * uGlowCol * uNight * 0.1;']],
   });
-  M.prop = prop(); M.solid = prop({ side: THREE.DoubleSide, shadowSide: THREE.BackSide }); // solid: trim on buildings, seen from below and behind as well
+  M.prop = prop({ shadowSide: THREE.DoubleSide }); M.solid = prop({ side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }); // solid: trim on buildings, seen from below and behind as well
   // indoors: the scene's light comes in through the windows, the lamps do the rest
-  M.room = patch(new THREE.MeshLambertMaterial({ vertexColors: true, map: TEX.inside, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), {
+  M.room = patch(new THREE.MeshLambertMaterial({ vertexColors: true, map: TEX.inside, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }), {
     key: 'room', vp: 'attribute float aG; varying float vG;', vm: 'vG = aG;', fp: 'varying float vG;',
     frag: [['#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vG;'],
       ['vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', 'vec3 outgoingLight = reflectedLight.directDiffuse * 0.85 + reflectedLight.indirectDiffuse * 0.42 + totalEmissiveRadiance;']],

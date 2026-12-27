@@ -355,6 +355,12 @@ export function biome(x, z, h, slope, col, wt) {
   const shore = coastDist(x, z);
   const sandy = Math.max(smooth(5.2, 3.2, h + n * 0.8) * (shore < 420 ? 1 : 0.35), smooth(2000, 1600, Math.abs(x + 600)) * smooth(5015, 5035, z));
   if (sandy > 0) { r = lerp(r, 0.86, sandy); g = lerp(g, 0.77, sandy); b = lerp(b, 0.58, sandy); ws += sandy; wg *= 1 - sandy; }
+  // lakes: a strip of pale gravel round the water, mud under it
+  for (const l of LAKES) {
+    const dx = x - l.x, dz = z - l.z; if (dx * dx + dz * dz > l.r * l.r * 2.1) continue;
+    const k = smooth(l.level + 0.75 + n * 0.5, l.level + 0.2 + n * 0.3, h); if (k <= 0) continue;
+    const deep = smooth(l.level + 0.1, l.level - 3.5, h); r = lerp(r, lerp(0.64, 0.3, deep), k); g = lerp(g, lerp(0.58, 0.27, deep), k); b = lerp(b, lerp(0.45, 0.2, deep), k); ws += k * (1 - deep); wd += k * deep; wg *= 1 - k;
+  }
   // steep rock
   const rock = smooth(0.42, 0.72, slope + n * 0.08);
   if (rock > 0) {
