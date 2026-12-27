@@ -9,7 +9,6 @@ import { makeBox, addBox, removeBox, groundAt, pushCircle } from '../world/colli
 import { PROPS } from '../world/props.js';
 import { nearestRoad, edgePoint } from '../world/roads.js';
 import { walkTo } from './npc.js';
-import { SAY } from './peds.js';
 import { inside, wx, wz, lx, lz } from './rooms.js';
 
 const R = Math.random, rr = (a, b) => a + (b - a) * R();
@@ -18,10 +17,6 @@ const SPAN = { food: 210, house: 420, bank: 600, casino: 600, museum: 600, jewel
 /** Changes that cost the owner something. */
 export const HARM = new Set(['tl', 'at', 'cs', 'cg', 'lt', 'sf', 'vd', 'gb', 'gw', 'al']);
 const NEVER = new Set(['hospital', 'police']), STAY = 26, LAW = 0.62;
-Object.assign(SAY, {
-  post: ['Nothing to see here. Somebody already took it.', 'It’s closed. Somebody beat you to it.', 'You look just like the sketch. The sketch is a stick figure, mind.', 'Move along. Slowly. Suspiciously slowly, now.', 'Third one this week. I should open a hardware shop.', 'They got away with everything. Even my sandwich.'],
-  mend: ['Don’t lean on that. Any of that.', 'Same shop, same boards. I keep them in the van now.', 'New locks, new glass. Same people, though.', 'Open soon. Try to be surprised.', 'I only do straight. This is as straight as it gets.'],
-});
 
 const count = (n) => { let c = 0; for (; n; n &= n - 1) c++; return c; };
 /** A sheet with everything the boards need: plywood, planks, tape and notes. Drawn once. */

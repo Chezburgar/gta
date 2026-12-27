@@ -12,18 +12,11 @@ import { TRIALS, STRIPS, QUARTER, TRAPS, DRIFTS } from '../data/tracks.js';
 import { modelOf } from '../entities/models.js';
 import { Actor } from './actor.js';
 import { Beacons, roadLine, lineAt, trackLine, row } from './jobs.js';
-import { SAY } from './peds.js';
 
 const R = Math.random, P = [0, 0, 0, 0, 0], pick = (L) => L[Math.floor(R() * L.length)], S0 = 44, NTH = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth'];
 const LAND = (v) => !!v && !v.dead && !v.gone && (v.type === 'car' || v.type === 'bike'), KEY = 'heat-island-ghosts';
 export const MEDAL = [['None yet', '#ff2e63'], ['Bronze', '#d08a4a'], ['Silver', '#c9d6dc'], ['Gold', '#ffc145']];
 const NAMES = ['Flip', 'Marguerite', 'Buzz', 'Oyster', 'Silvia', 'Count Dieter', 'Lucky', 'Mo', 'Nine Toes', 'Tilly', 'Big Fern', 'Hector', 'Apex Annie', 'Slow Joe', 'Pepper', 'Dmitri', 'Yuki', 'Half Pint'];
-Object.assign(SAY, {
-  'race wait': ['You racing, or just parking?', 'There’s room at the back. Get in line.', 'Hope you brought the good tyres.', 'Pull up. We go when you go.'],
-  'race yes': ['Oh, you’re on.', 'Seriously? Fine. Let’s go!', 'Try to keep up!', 'I was hoping you’d ask.', 'Alright, alright. First one there!'],
-  'race lost': ['Okay, that was good. Damn.', 'What have you got in that thing?!', 'I missed a gear. I swear I missed a gear.', 'Yeah, yeah. Next time.'],
-  'race won': ['Was that it?', 'Better luck next time!', 'I didn’t even use all the gears.', 'Thanks for the money!'],
-});
 
 /** Seconds a good driver needs for a line: it brakes for corners and speeds up again. */
 export function pace(L, from, o = {}) { const top = o.top || 74, acc = o.acc || 10.5, k = o.k || 0.84; let v = o.v ?? 14, t = 0; for (let i = Math.floor(from / 6); i < L.n - 1; i++) { const a = acc * Math.max(0.02, 1 - Math.pow(v / top, 1.7)); v = Math.max(4, Math.min(L.v[i] * k, top, Math.sqrt(v * v + 12 * a))); t += 6 / v; } return t; }

@@ -6,10 +6,8 @@ import { groundAt } from '../world/collide.js';
 import { lookOf } from '../data/people.js';
 import { Actor } from './actor.js';
 import { fight, walkTo } from './npc.js';
-import { SAY } from './peds.js';
 
 const ID = 'aegis', LOCK = 340, R = Math.random, rr = (a, b) => a + (b - a) * R(), V3 = THREE.Vector3, A = new V3(), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-SAY.van = ['Contact! Keep driving!', 'We’ve got company!', 'Foot down! Foot down!', 'They told me this route was quiet!']; SAY.vanout = ['Step away from the truck!', 'It’s insured! We’re not!', 'Nobody touches the doors!'];
 let MAT = null;
 export class CashVan {
   constructor(g) {

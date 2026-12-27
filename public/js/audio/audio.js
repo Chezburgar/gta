@@ -9,6 +9,7 @@ import { ENG, SIRENS } from './synth.js';
 import { Radio, STATIONS } from './radio.js';
 import { Feed } from './feed.js';
 import { Tube, thumb } from './tube.js';
+import { Voices } from './voices.js';
 
 const R = Math.random, rr = (a, b) => a + (b - a) * R(), LOOKS = ['fire', 'waves', 'city', 'crickets', 'wind', 'rain', 'lava'];
 /** name: [volume, distance at which it is half as loud, pitch spread]. */
@@ -57,7 +58,7 @@ export class Audio {
     // every tap may be the one that lets sound through: the first, or the first after a call or another app had the loudspeaker
     const wake = () => { if (this.ctx?.state === 'running') this.nudge(); else this.start(); }; for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, wake, true);
     document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.visibilityState === 'hidden') { this.tube.keep(); this.tube.hush(); this.ctx.suspend(); } else this.ctx.resume().catch(() => {}); }); g.on('ui', (dt) => { try { this.update(dt); } catch (e) { g.fail(e); } });
-    g.on('say', (a, t) => this.talk(a, t)); g.on('thunder', (d) => this.play('thunder', { vol: clamp(1.1 - d * 0.25, 0.3, 0.9), delay: d, rate: rr(0.8, 1.15) })); g.on('shot', (a, W, mz, ends) => a !== g.player && this.whiz(mz, ends)); g.on('death', (a) => { if (a.kind !== 'player' && R() < 0.5) this.voice(a, true); }); g.on('hurtBy', () => { if (R() < 0.4 && g.player) this.play(`syl:${this.fem(g.player) ? 'f' : 'm'}:${[0, 3][R() * 2 | 0]}`, { p: g.player.p, vol: 0.3, rate: rr(0.75, 0.9), ref: 5 }); }); g.on('enter', (v) => { if (g.player?.veh === v && g.player.seat === 0 && ENG[engineOf(v.D)] && v.rpm < 0.2) v.rpm = 0.5; });
+    this.voices = new Voices(this); g.on('say', (a, t, q, o) => { if (!this.voices.speak(a, q, o)) this.talk(a, t); }); g.on('thunder', (d) => this.play('thunder', { vol: clamp(1.1 - d * 0.25, 0.3, 0.9), delay: d, rate: rr(0.8, 1.15) })); g.on('shot', (a, W, mz, ends) => a !== g.player && this.whiz(mz, ends)); g.on('death', (a) => { if (a.kind !== 'player' && R() < 0.5) this.voice(a, true); }); g.on('hurtBy', () => { if (R() < 0.4 && g.player) this.play(`syl:${this.fem(g.player) ? 'f' : 'm'}:${[0, 3][R() * 2 | 0]}`, { p: g.player.p, vol: 0.3, rate: rr(0.75, 0.9), ref: 5 }); }); g.on('enter', (v) => { if (g.player?.veh === v && g.player.seat === 0 && ENG[engineOf(v.D)] && v.rpm < 0.2) v.rpm = 0.5; });
   }
   // ---------------------------------------------------------------- samples
   /** A finished sample, or null while it is still being made. */
@@ -137,7 +138,7 @@ export class Audio {
   // ---------------------------------------------------------------- every frame
   update(dt) {
     this.tube.face();
-    const g = this.g; if (!this.ctx) return; if (this.ctx.state !== 'running') return; this.car(); this.t += dt; if (this.t < 0.03) return; dt = this.t; this.t = 0; const p = g.player, v = p?.veh, cam = g.camPos, wl = waterLevel(cam.x, cam.z), under = cam.y < wl - 0.1 && terrainHeight(cam.x, cam.z) < wl, busy = g.paused || g.studio?.on, T = this.ctx.currentTime; this.inside = !!v && !v.M.open && g.rig.first; this.quietEng = busy; this.muf.frequency.setTargetAtTime(under ? 420 : p?.dead ? 900 : 20000, T, 0.12); this.engines(dt, p, v); this.wheels(dt, p, v, busy); this.warn(dt, busy); this.shops(busy); this.feet(p); this.world(dt, cam, v, busy);
+    const g = this.g; if (!this.ctx) return; if (this.ctx.state !== 'running') return; this.voices.update(dt); this.car(); this.t += dt; if (this.t < 0.03) return; dt = this.t; this.t = 0; const p = g.player, v = p?.veh, cam = g.camPos, wl = waterLevel(cam.x, cam.z), under = cam.y < wl - 0.1 && terrainHeight(cam.x, cam.z) < wl, busy = g.paused || g.studio?.on, T = this.ctx.currentTime; this.inside = !!v && !v.M.open && g.rig.first; this.quietEng = busy; this.muf.frequency.setTargetAtTime(under ? 420 : p?.dead ? 900 : 20000, T, 0.12); this.engines(dt, p, v); this.wheels(dt, p, v, busy); this.warn(dt, busy); this.shops(busy); this.feet(p); this.world(dt, cam, v, busy);
   }
   /** Relative speed towards the listener changes the pitch. */
   doppler(S, v) { const c = this.g.camPos, w = this.g.camVel || { x: 0, y: 0, z: 0 }, dx = v.p.x - c.x, dy = v.p.y - c.y, dz = v.p.z - c.z, d = Math.max(1, S.d), u = ((v.v.x - w.x) * dx + (v.v.y - w.y) * dy + (v.v.z - w.z) * dz) / d; S.dop = clamp(340 / (340 + clamp(u, -140, 140)), 0.7, 1.5); return S; }

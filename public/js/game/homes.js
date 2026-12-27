@@ -5,20 +5,12 @@ import * as THREE from 'three';
 import { clamp, damp, hash2, rand2 } from '../core/util.js';
 import { makeBox, addBox, removeBox, raycast } from '../world/collide.js';
 import { indoors } from '../render/materials.js';
-import { SAY } from './peds.js';
+import { SAY } from '../data/lines.js';
 import { inside, lz } from './rooms.js';
 
 const R = Math.random, rr = (a, b) => a + (b - a) * R(), pick = (L) => L[Math.floor(R() * L.length)];
 /** Seconds between the first beep and the bell. */
 export const COUNT = 28;
-Object.assign(SAY, {
-  'home sleep': ['Zzz… five more minutes…', 'Zzz… sell the boat, Linda…', 'Mmmh… no, officer… zzz…', 'Zzz… it was like that when I got here…'],
-  'home stir': ['…hm? Is that the cat?', '…we don’t have a cat.', 'Who’s there? If it’s ghosts, I’m not in.'],
-  'home wake': ['HEY! What are you doing in my house?!', 'Who ARE you?!', 'Is that my television?!', 'We have a doorbell, you know!'],
-  'home brave': ['Wrong house, pal!', 'I’ve been waiting my whole life for this!', 'Get off my rug!'], 'home phone': ['I’m calling the police!', 'Hello? Police? Yes. Yes, again.', 'They’re still here! Come quickly! And bring milk!'],
-  'home cower': ['Take what you want! Just not the cat!', 'I’m not here. Nobody is here. This is a very quiet lamp.', 'I didn’t see anything! I don’t even have my glasses on!'],
-  'home hands': ['Okay! The jewellery is in the bedroom!', 'Take the guitar. PLEASE take the guitar.', 'Mind the plants! Take anything but the plants!'], 'home bell': ['Whatever it is, I already have two!', 'We gave at the office!', 'Nobody’s home! …Wait.', 'If it’s about the lawn, I know!'],
-});
 
 export class Homes {
   constructor(V) { this.V = V; this.g = V.g; }

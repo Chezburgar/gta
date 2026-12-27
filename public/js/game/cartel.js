@@ -11,19 +11,8 @@ import { GUN } from '../data/guns.js';
 import { Actor } from './actor.js';
 import { at } from './traffic.js';
 import { NAV, fight, walkTo, steerTo, hoverTo, sees } from './npc.js';
-import { SAY } from './peds.js';
 
 const V3 = THREE.Vector3, A = new V3(), P = [0, 0, 0, 0, 0], O = {}, R = Math.random, rr = (a, b) => a + (b - a) * R(), pick = (L) => L[Math.floor(R() * L.length)], far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-Object.assign(SAY, {
-  'cal front': ['Private power station. Turn around.', 'Tours are cancelled. Since 1987.', 'Geothermal stuff in there. Very boring. Goodbye.', 'Nothing to see here but steam.', 'You’re lost. Trust me on that.'],
-  'cal warn': ['I won’t say it again. Leave.', 'You have five seconds to find another view.', 'The boss doesn’t want visitors. Neither do I.'],
-  'cal spot': ['Who let YOU in?!', 'Intruder!', 'Wrong volcano, friend!', 'You’re not on the list!'],
-  'cal alarm': ['Hit the alarm! HIT IT!', 'Lock it down! LOCK IT DOWN!', 'Everybody down here! NOW!'],
-  'cal wave': ['Keep them away from that door!', 'Feed them to the lake!', 'Double pay for whoever ends this!', 'Protect the vault!'],
-  'cal lava': ['Who opened the vault?! THE LAVA!', 'Forget the money! RUN!', 'A bank in a volcano. I SAID it was stupid!', 'My other job was in a cheese shop!'],
-  'cal chase': ['That’s OUR money!', 'Nobody robs the Caldera!', 'Pull over and we’ll only be a little bit angry!'],
-});
-SAY.idle.push('Trucks go up to that power station every night. Come down empty.', 'My cousin works at Cinder Geothermal. Drives a gold car. On a technician’s wage!', 'The volcano hums at night. My neighbour says it’s counting money.');
 
 // ---------------------------------------------------------------- who stands where
 const bag = (i) => { const [s, q] = BAGS[i], o = along(s + 1.7, {}); return { x: o.x - o.dz * q, z: o.z + o.dx * q, y: o.y, yaw: Math.atan2(-o.dx, -o.dz) }; }, W = -Math.PI / 2;

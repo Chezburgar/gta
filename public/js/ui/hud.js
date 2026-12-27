@@ -26,7 +26,7 @@ export class Hud {
       <div class="low"><div class="say"></div><div class="goal" hidden></div><div class="prompt" hidden></div></div><div class="bust" hidden><span>They’re cuffing you</span><i><b></b></i></div>
       <div class="side" hidden></div><div class="kills"></div><div class="banner" hidden></div><div class="card" hidden></div><div class="tags"></div><div class="lockmsg" hidden>Click to grab the mouse</div><div class="ping" hidden></div></div>`)); document.body.append(H);
     this.e = Object.fromEntries(['hint', 'feed', 'cash', 'delta', 'xp', 'bag', 'therm', 'bars', 'street', 'veh', 'rev', 'nos', 'gun', 'cross', 'nose', 'hitm', 'scope', 'say', 'goal', 'prompt', 'bust', 'side', 'kills', 'banner', 'card', 'tags', 'lockmsg', 'ping'].map((k) => [k, $('.' + k, H)])); this.mini = $('.stamp canvas', H); this.mc = this.mini.getContext('2d'); this.e.rev.innerHTML = '<i></i>'.repeat(22); this.shown = g.prof.cash; this.last = {}; this.tagPool = []; this.says = new Map(); this.areaT = 0; this.zoom = 1.15; this.hints = []; this.marks = [];
-    g.on('hit', (a, n, head) => { this.hitT = 0.16; this.e.hitm.className = 'hitm on' + (head ? ' head' : '') + (a.dead || a.hp <= 0 ? ' dead' : ''); }); g.on('death', (a, by) => { if (by === g.player && a !== g.player) { this.hitT = 0.3; this.e.hitm.className = 'hitm on dead'; } }); g.on('say', (a, t) => this.say(a, t)); g.on('heat', (l, up) => { this.e.therm.classList.toggle('pop', up); setTimeout(() => this.e.therm.classList.remove('pop'), 500); if (up && l === 1) this.tip('heat', `The police are after you. Get out of the circle on your map and stay out of sight until the thermometer cools.`); if (!l) this.note('You’re cold. The police lost interest.', 'police'); });
+    g.on('hit', (a, n, head) => { this.hitT = 0.16; this.e.hitm.className = 'hitm on' + (head ? ' head' : '') + (a.dead || a.hp <= 0 ? ' dead' : ''); }); g.on('death', (a, by) => { if (by === g.player && a !== g.player) { this.hitT = 0.3; this.e.hitm.className = 'hitm on dead'; } }); g.on('say', (a, t, q) => this.say(a, t, q)); g.on('heat', (l, up) => { this.e.therm.classList.toggle('pop', up); setTimeout(() => this.e.therm.classList.remove('pop'), 500); if (up && l === 1) this.tip('heat', `The police are after you. Get out of the circle on your map and stay out of sight until the thermometer cools.`); if (!l) this.note('You’re cold. The police lost interest.', 'police'); });
   }
   show(on) { this.root.hidden = !on; }
   set(k, v, f) { if (this.last[k] !== v) { this.last[k] = v; f(v); } }
@@ -42,7 +42,7 @@ export class Hud {
   goal(html) { this.set('goal', html || '', (v) => { this.e.goal.hidden = !v; this.e.goal.innerHTML = v; }); }
   side(html) { this.set('side', html || '', (v) => { this.e.side.hidden = !v; this.e.side.innerHTML = v; }); }
   kill(who, what, whom, mine) { const n = el(`<div class="${mine ? 'me' : ''}"><b>${esc(who)}</b> <span>${esc(what)}</span> <b>${esc(whom)}</b></div>`); this.e.kills.append(n); while (this.e.kills.children.length > 5) this.e.kills.firstChild.remove(); setTimeout(() => n.remove(), 7000); }
-  say(a, t) { this.says.set(a, { t, till: this.g.time + 1.4 + t.length * 0.055 }); }
+  say(a, t, q) { this.says.set(a, { t, till: this.g.time + Math.max(1.4 + t.length * 0.055, (q?.sec || 0) + 0.6) }); }
   weapon(force) { if (force) this.last.gun = null; }
   // ------------------------------------------------------------ frame
   project(x, y, z) { V.set(x, y, z).project(this.g.cam); if (V.z > 1) return null; return [(V.x * 0.5 + 0.5) * this.g.W, (-V.y * 0.5 + 0.5) * this.g.H]; }
