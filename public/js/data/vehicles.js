@@ -44,13 +44,15 @@ function tweaks(str, S, D) {
 }
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const VEH = {}, VLIST = [], MAKES = {};
+/** What one of a kind can do. */
+const UNIQUE = { 'contessa-caldera': { top: 72, acc: 11.5, grip: 1.3, brake: 14, hp: 4200, offroad: 0.8, drive: 'awd' } };
 const ODDS = { buggy: 1, quad: 1, cart: 1, tuk: 1 };
 const round3 = (v) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 2); return Math.round(v / p) * p; };
 
 function add(D) {
   const C = CLASSES[D.cls], h = hashStr(D.id), r = new RNG(h), t = clamp(D.tier, 0, 1), j = (k) => 1 + (r.next() - 0.5) * k, L = ([a, b], k = 0) => lerp(a, b, t) * (k ? j(k) : 1);
   D.clsName = C[0]; D.price = D.price || round3(C[1][0] * Math.pow(C[1][1] / C[1][0], Math.pow(t, 0.9))); D.shop = D.special ? null : C[6]; if (D.special) D.price = Math.round(D.price * 0.6);
-  const p = (D.phys = { top: L(C[2], 0.05), acc: L(C[3], 0.08), grip: L(C[4], 0.05), brake: L(C[5], 0.05), drive: D.drive || null, ...(D.phys || {}) });
+  const p = (D.phys = { top: L(C[2], 0.05), acc: L(C[3], 0.08), grip: L(C[4], 0.05), brake: L(C[5], 0.05), drive: D.drive || null, ...(D.phys || {}), ...(UNIQUE[D.id] || {}) }); if (UNIQUE[D.id]) D.price = 1450000;
   if (D.kind === 'car' && !p.drive) p.drive = { super: 'rwd', sports: 'rwd', classic: 'rwd', muscle: 'rwd', sedan: t > 0.6 ? 'rwd' : 'fwd', coupe: 'rwd', compact: 'fwd', suv: 'awd', offroad: 'awd', van: 'rwd', pickup: t > 0.5 ? 'awd' : 'rwd', lux: 'rwd', vintage: 'rwd', emergency: 'rwd', military: 'awd', armored: 'rwd', race: 'rwd', heavy: 'rwd' }[D.cls] || 'rwd';
   p.slide = { super: 0.2, race: 0.08, sports: 0.42, classic: 0.6, muscle: 0.8, vintage: 0.85, coupe: 0.5, sedan: 0.4, compact: 0.3, suv: 0.35, offroad: 0.5, pickup: 0.6, van: 0.4, lux: 0.4, emergency: 0.45, military: 0.3, armored: 0.3, heavy: 0.25 }[D.cls] ?? 0.4; if (p.drive === 'awd') p.slide *= 0.6; if (p.drive === 'fwd') p.slide *= 0.45; if (/drift|touge|onibi|ronin|gillie/i.test(D.name)) p.slide = 0.95;
   p.hp ??= { military: 2600, armored: 2400, heavy: 1700, emergency: 1200, suv: 1100, offroad: 1100, pickup: 1100, van: 1100, moto: 420, boat: 900, plane: 800, heli: 900 }[D.cls] || 1000; p.offroad ??= { offroad: 0.92, suv: 0.62, pickup: 0.7, military: 0.95, race: 0.2, super: 0.25, sports: 0.35 }[D.cls] ?? 0.45;

@@ -138,6 +138,7 @@ Boulevardier;coupe;coupe;.6;7a1a22;slim egg vert;chromeline;turbine|low;L5.0 W1.
 Chandelier;lux;limo;.7;f1efe8;slim upright vert;chromeline;turbine|low;
 Chandelier Noir;lux;limo;.85;0b0c0e;slim upright bar;chromeline,sunroof;ten|low:15171a;
 Contessa XL;suv;bigsuv;.8;0d0e10;stack egg vert;rack,steps,chromeline;ten|mid;
+Contessa Caldera;suv;bigsuv;1;100e0d,c99a3c;stack egg vert;rack,steps,chromeline;ten|mid:c99a3c;special two=top
 Montrose 66;classic;land;.45;b8a26a,f1efe8;stack full tri;chromeline;cap|white;L5.7 doors4 g.B=.56 two=top
 Maharani V16;lux;lux;.95;123a36,c9a04a;slim upright bar;chromeline,hoodvents;turbine|low:c9a04a;L5.6 two=top`],
   buckthorn: ['Buckthorn', 'Hauls hay, boats and grudges.', `

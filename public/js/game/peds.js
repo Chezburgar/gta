@@ -17,7 +17,7 @@ export const SAY = {
   call: ['Police? You won’t believe this.', 'Hello, police? Yes, I’ll hold.', 'I’d like to report… that. All of that.', 'It’s an emergency. No, not the volcano.', 'Send everyone! And a coffee!', 'I saw the whole thing!'], hushed: ['Hanging up! I’m hanging up!', 'Wrong number! It was a wrong number!', 'I was ordering a pizza!', 'What phone? This is a sandwich.'], search: ['Spread out!', 'Can’t have gone far. It’s an island.', 'Check behind the palm trees!', 'Anyone get a description? Anyone?'],
 };
 /** These never call the police. */
-const MUM = new Set(['gang', 'army', 'police', 'swat', 'guard']);
+const MUM = new Set(['gang', 'army', 'police', 'swat', 'guard', 'cartel', 'sicario', 'capo']);
 export class Peds {
   constructor(g) {
     this.g = g; g.peds = this; this.list = new Set(); this.t = 0; this.on = true; this.fresh = 50; this.callers = new Set(); this.wheels = new Map(); g.on('dropActor', (a) => { this.list.delete(a); if (this.callers.has(a)) this.lose(a); }); g.on('noise', (x, z, r) => this.alarm(x, z, r * 0.6)); g.on('shot', (a, W, mz, ends) => { if (W.silent) return this.alarm(mz.x, mz.z, 9, a); this.alarm(mz.x, mz.z, 52, a); const e = ends[0]; if (e) this.alarm(e.x, e.z, 7, a); });

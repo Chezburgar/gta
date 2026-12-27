@@ -71,6 +71,7 @@ Sheriff's Regret|tallow|.42|nickel,ivory|L.15 mag6 lug0
 Snubnose Nancy|tallow|.08|blued,brown|L.05 mag5 r.019
 Widow's Peak .357|tallow|.4|blued,cherry|L.11 mag6 g=square
 Big Regret .44|tallow|.66|steel,black|L.18 mag6 rib g=square lug=full r.023
+Last Eruption|lava|1|gold,red|L.2 mag6 rib g=square lug=full r.026 br.012 muz=comp fx=boombolt dmg170 rpm150 uniq
 Bigger Regret .500|tallow|.9|steel,black|L.24 mag5 rib g=square lug=full r.026 br.012 muz=comp
 Constable Mk IV|rowe|.12|blued,walnut|L.12 mag6 g=square
 Brigadier Mk VI|rowe|.36|blued,birch|L.15 mag6 g=square lug=full
@@ -355,6 +356,7 @@ for (const cls in ROWS) for (const row of ROWS[cls].trim().split('\n')) {
   g.rank = Math.round(Math.pow(t, 1.35) * ({ mini: 40, launcher: 32, sniper: 24, lmg: 26, odd: 24, rifle: 20, dmr: 20, smg: 14, shotgun: 14, mpistol: 12, cannon: 12, pistol: 7, melee: 5, thrown: 8 }[cls] ?? 10)); if (cls === 'mini') g.rank = 26 + Math.round(t * 10);
   const dps = g.dmg * g.pellets * g.rpm / 60; g.bars = cls === 'melee' || cls === 'thrown' ? [clamp(g.dmg / (cls === 'melee' ? 100 : 250), 0.03, 1), clamp(g.rpm / 160, 0.03, 1), clamp(g.range / (cls === 'melee' ? 2.4 : 45), 0.03, 1), 0.5] : [clamp(Math.log2(g.dmg * g.pellets / 12) / 5, 0.04, 1), clamp(Math.log2(g.rpm / 30) / 6, 0.04, 1), clamp(1 - g.spread / 6 * 0.9, 0.04, 1), clamp(Math.log2(g.range / 16) / 5.5, 0.04, 1)]; g.dps = Math.round(dps);
   /* ammo pool shared by class */ g.ammo = cls === 'cannon' ? 'heavy' : { pistol: 'light', mpistol: 'light', smg: 'light', shotgun: 'shell', rifle: 'rifle', dmr: 'rifle', sniper: 'long', lmg: 'rifle', mini: 'rifle', launcher: 'boom', odd: 'cell', thrown: id }[cls] || null;
+  /* one of a kind: no shop has it */ if (S.uniq) { g.uniq = true; g.price = 0; g.rank = 0; }
   if (GUN[id]) throw new Error('duplicate gun ' + id); GUN[id] = g; GLIST.push(g);
 }
 export const AMMO = { light: ['Pistol & SMG rounds', 300, 1.2], heavy: ['Magnum rounds', 90, 4], shell: ['Shells', 80, 5], rifle: ['Rifle rounds', 400, 2.4], long: ['Sniper rounds', 50, 14], boom: ['Rockets & grenades', 15, 450], cell: ['Odd ammo', 160, 8] };
