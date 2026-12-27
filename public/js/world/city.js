@@ -29,7 +29,10 @@ function pavement(C, F, u0, v0, u1, v1, inner = 'concrete', tint = WHITE, sw = S
 const ROOM = { lamp: [0.2, 0.2], lampS: [0.2, 0.2], tree: [0.6, 0.6], hydrant: [0.35, 0.3], bin: [0.4, 0.35], bench: [1.05, 0.4], mailbox: [0.45, 0.35], newsbox: [0.65, 0.3], vend: [0.6, 0.5], cashbox: [0.55, 0.5], busstop: [2.35, 0.95], meter: [0.15, 0.15] };
 /** One kerb, L metres long. take(what, where, far) gives the nearest place that is still free, so that nothing ends up inside something else. */
 function kerbLine(C, F, ax, az, bx, bz, L, shut) {
-  const B = [], ux = (bx - ax) / L, uz = (bz - az) / L; for (const c of C.t.circs || []) { const X = c.x - F.x, Z = c.z - F.z, lx = X * F.c + Z * F.s - ax, lz = -X * F.s + Z * F.c - az, m = lx * ux + lz * uz, off = Math.abs(-lx * uz + lz * ux); if (off < 1.3 + c.r && m > -1 && m < L + 1 && c.y0 < F.y + 2 && c.y1 > F.y + 0.3) B.push([m, c.r, off - c.r, c.kind]); }
+  const B = [], ux = (bx - ax) / L, uz = (bz - az) / L, onto = (x, z) => { const X = x - F.x, Z = z - F.z, lx = X * F.c + Z * F.s - ax, lz = -X * F.s + Z * F.c - az; return [lx * ux + lz * uz, Math.abs(-lx * uz + lz * ux)]; };
+  // nobody wants a bus stop in front of the door
+  for (const r of C.t.rooms || []) for (const q of [...(r.doors || []).map((d) => [d.ox, d.oz, d.w / 2]), ...(r.lock ? [[r.lock.s[0], r.lock.s[2], 0.6]] : [])]) { const [m, off] = onto(q[0], q[1]); if (off < 9) B.push([m, q[2] + 0.5, 0, 'door']); }
+  for (const c of C.t.circs || []) { const [m, off] = onto(c.x, c.z); if (off < 1.3 + c.r && m > -1 && m < L + 1 && c.y0 < F.y + 2 && c.y1 > F.y + 0.3) B.push([m, c.r, off - c.r, c.kind]); }
   return (type, at, far = 0) => { const [w, h] = ROOM[type], ok = (q) => q - w > 1 && q + w < L - 1 && !shut(q - w) && !shut(q + w) && B.every(([p, v, off, k]) => off > h || Math.abs(p - q) > v + w + ((type === 'tree' && k === 'pole') ? 2 : 0.3)); for (let d = 0; d <= far; d += 0.35) for (const q of d ? [at + d, at - d] : [at]) if (ok(q)) { B.push([q, w, 0, type[0] === 'l' ? 'pole' : type]); return q; } return null; };
 }
 /** Lamps, trees and clutter along a block's kerb. */
