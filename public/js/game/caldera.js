@@ -7,7 +7,7 @@ import { clamp, damp, fmtMoney, fmtTime, TAU } from '../core/util.js';
 import { makeBox, addBox, removeBox, groundAt, raycast } from '../world/collide.js';
 import { PROPS } from '../world/props.js';
 import { G as U, indoors } from '../render/materials.js';
-import { TOP, DECK, LAVA, DOOR, GATE, BARRACKS, BALCONY, HALL, VAULT, LAKE, LOOT, LONG, TH, along, down, tube, whereIn, inCanal } from '../world/caldera.js';
+import { TOP, DECK, LAVA, DOOR, GATE, BARRACKS, BALCONY, HALL, VAULT, LAKE, LOOT, LONG, TH, along, tube, whereIn, inCanal } from '../world/caldera.js';
 import { explode, addFire } from '../combat/combat.js';
 import { gunModel } from './actor.js';
 import { Cartel } from './cartel.js';
@@ -155,4 +155,3 @@ function gems() {
   for (let n = 0; n < 17; n++) { const s = 0.045 + (n * 37 % 11) / 11 * 0.05, a = n * 2.4, r = 0.03 + Math.sqrt(n / 17) * 0.2, c = new V3(Math.cos(a) * r * 1.25, 0.05 + s * 0.8 + (n < 5 ? 0.09 : 0), Math.sin(a) * r * 0.85), k = T[n % T.length], ring = (y, m, o) => Array.from({ length: 6 }, (_, i) => new V3(c.x + Math.cos(i / 6 * TAU + o) * s * m, c.y + y * s, c.z + Math.sin(i / 6 * TAU + o) * s * m)), t = ring(0.55, 0.6, a), g = ring(0.15, 1, a), tip = new V3(c.x, c.y - s * 0.9, c.z), top = new V3(c.x, c.y + s * 0.55, c.z); for (let i = 0; i < 6; i++) { const j = (i + 1) % 6, b = k.clone().multiplyScalar(0.8 + (i % 3) * 0.25); tri(top, t[j], t[i], k); tri(t[i], t[j], g[j], b); tri(t[i], g[j], g[i], b); tri(g[i], g[j], tip, b.clone().multiplyScalar(0.7)); } }
   GEMS = new THREE.BufferGeometry(); GEMS.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); GEMS.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); GEMS.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return GEMS;
 }
-export { down };

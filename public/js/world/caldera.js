@@ -186,7 +186,7 @@ function* bank(C, B) {
 
 /** What the money lies on. Positions are filled in below for the game to use. */
 export const LOOT = [];
-{ // six counting tables outside the vault, sixteen piles inside
+{ // five counting tables outside the vault, sixteen piles inside
   for (const x of [1470.5, 1477]) for (const z of [-1758.5, -1751, -1743.5]) if (Math.abs(z + 1751) > 1 || x > 1475) LOOT.push({ k: 'table', kind: 'cashpile', v: 24000, x, z, y: DECK + 0.86, sx: x + 1.75, sz: z });
   const row = (z, dir) => { for (let i = 0; i < 6; i++) LOOT.push({ k: 'vault', kind: i % 3 === 1 ? 'goldpile' : 'cashpile', v: i % 3 === 1 ? 185000 : 95000, x: VAULT.x0 + 3 + i * 2.55, z, y: DECK + 0.62, sx: VAULT.x0 + 3 + i * 2.55, sz: z + dir * 1.35 }); }; row(VAULT.z0 + 1.2, 1); row(VAULT.z1 - 1.2, -1);
   for (const [x, z] of [[1441, -1753.6], [1441, -1748.4], [1446.5, -1753.6], [1446.5, -1748.4]]) LOOT.push({ k: 'vault', kind: 'gems', v: 260000, x, z, y: DECK + 1.02, sx: x, sz: z + (z < -1751 ? 1.2 : -1.2) });

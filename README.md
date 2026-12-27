@@ -1,6 +1,6 @@
 # Heat Island
 
-An original open-world online crime sandbox that runs in the browser. One volcanic island, 12 by 12 km, with a big city, beaches, farmland, desert, forest and snow. There are 332 vehicles, 299 weapons, 30 jobs, shops, banks, casinos, museums and houses you can walk into and rob, police that hunt you, an airport with planes coming and going, homes, a garage without a limit, nine radio stations, and room for up to 16 players in one session.
+An original open-world online crime sandbox that runs in the browser. One volcanic island, 12 by 12 km, with a big city, beaches, farmland, desert, forest and snow. There are 333 vehicles, 300 weapons, 30 jobs, shops, banks, casinos, museums and houses you can walk into and rob, police that hunt you, an airport with planes coming and going, homes, a garage without a limit, nine radio stations, and room for up to 16 players in one session.
 
 It is its own game: the island, the characters, the vehicles, the weapons, the sounds and the music were all made for it.
 
@@ -50,6 +50,26 @@ Robberies and jobs are open from the start, and robberies aren't missions: you w
 | Airport | Take any plane from the stands or the hangars, from a small propeller plane to an airliner. The planes overhead follow a timetable, the same one for everybody. |
 
 Stolen money is yours once you're away and nobody is after you. Die or get arrested before that and it's gone.
+
+A place that has been robbed closes. Boards go up over the broken windows and a police officer stands outside, two at banks, casinos and museums. A small shop is repaired and restocked after three to five minutes, a bank after six to ten. Everybody on the island sees the same thing, so there is no point in dying and coming straight back.
+
+People also say that something is going on inside the volcano.
+
+<details>
+<summary>What is going on inside the volcano (spoiler)</summary>
+
+Behind the gate of the "Cinder Geothermal" power station, at the end of the road up Mount Cinder, a cartel runs its own bank. You can try it alone. It's made for a group.
+
+1. **The gate.** The captain outside has a keycard. You can also hotwire the reader or blow the gate open, but both set off the alarm.
+2. **The tunnel.** 280 metres down, wide enough for a lorry, with gunmen behind sandbags.
+3. **The hall.** The vault opens with two keys, on two balconies at opposite corners, turned within 24 seconds of each other. The other way is a drill, which takes a minute and a half and gets stuck three times. More guards come while you're at it.
+4. **The vault.** Cash, gold, diamonds and the boss's own revolver, about $2.7 million together with the tables in the hall. Everybody who is inside gets the full amount, nobody has to share.
+5. **The lava.** It starts to rise as soon as the vault opens. After a minute it's in the hall, then it follows you up the tunnel. The boss's armoured car is parked by the water channel, unlocked.
+6. **The way home.** The volcano erupts, and the cartel comes after you in cars and a helicopter. The money counts once you've shaken them off.
+
+Nobody there calls the police. Afterwards the place stays full of lava for 21 minutes.
+
+</details>
 
 ## The police only know what they're told
 

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { clamp, damp, angleDiff, TAU } from '../core/util.js';
 import { groundAt, pushCircle } from '../world/collide.js';
 import { nearestRoad, gpsRoute } from '../world/roads.js';
-import { DECK, LONG, BALCONY, BARRACKS, BRIDGES, BAGS, HALL, GATE, along, down, tube, whereIn, inCanal } from '../world/caldera.js';
+import { DECK, LONG, BALCONY, BARRACKS, BRIDGES, BAGS, GATE, along, tube, whereIn, inCanal } from '../world/caldera.js';
 import { lookOf } from '../data/people.js';
 import { GUN } from '../data/guns.js';
 import { Actor } from './actor.js';
@@ -168,4 +168,3 @@ export class Cartel {
   lean(a, p, dt) { const m = a.ai, v = a.veh; m.gt = (m.gt ?? 1 + R()) - dt; if (m.gt > 0) return; m.gt = 0.3 + R() * 0.5 + (R() < 0.22 ? 2 : 0); this.g.heat.shot(a, v, v.at((R() < 0.5 ? 1 : -1) * (v.body.W / 2 + 0.15), v.body.H * 0.66, 0.3, new V3()), p, GUN['levanter-nine'], 1.3); }
   fly(v, p, dt) { const m = v.hunt, d = far(v.p, p.p), a = v.seats[1], dr = v.driver; if (!dr || dr.dead) return; m.ph += dt * 0.2; hoverTo(v, p.p.x + Math.cos(m.ph) * 34, p.p.y + 9, p.p.z + Math.sin(m.ph) * 34, p.p.x, p.p.z, dt); if (!a || a.dead || d > 110) return; m.gt = (m.gt ?? 2) - dt; if (m.gt > 0) return; m.bn = (m.bn || 0) + 1; m.gt = m.bn % 6 ? 0.15 : 2.4 + R(); if (sees(this.g, a, p, 120)) this.g.heat.shot(a, v, v.at((R() < 0.5 ? 1 : -1) * 1.2, 0.8, 0.4, new V3()), p, GUN['samovar'], 1.6); }
 }
-export { HALL, A as TMP, down };
