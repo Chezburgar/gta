@@ -8,6 +8,8 @@ export const SERVER = '';
 export const MEET = 'https://bgoxonxxutkporbqbtbh.supabase.co/functions/v1/heat-meet';
 /** The function that hands out the owner's radio stations (supabase/functions/heat-radio). '' leaves only the built-in ones. */
 export const RADIO = 'https://bgoxonxxutkporbqbtbh.supabase.co/functions/v1/heat-radio';
+/** Looks for songs on YouTube: the same functions Orion uses, which keep the keys. */
+export const MUSIC = 'https://bgoxonxxutkporbqbtbh.supabase.co/functions/v1/';
 export const MAX_PLAYERS = 16;
 /** Put data-online="off" on the <html> tag for a copy of the game without multiplayer. */
 export const ONLINE = globalThis.document?.documentElement.dataset.online !== 'off';

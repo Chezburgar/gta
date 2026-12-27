@@ -1,6 +1,6 @@
 # Heat Island
 
-An original open-world online crime sandbox that runs in the browser. One volcanic island, 12 by 12 km, with a big city, beaches, farmland, desert, forest and snow. There are 333 vehicles, 300 weapons, 30 jobs, shops, banks, casinos, museums and houses you can walk into and rob, police that hunt you, an airport with planes coming and going, homes, a garage without a limit, nine radio stations, your own music in the car and in your earbuds, and room for up to 16 players in one session.
+An original open-world online crime sandbox that runs in the browser. One volcanic island, 12 by 12 km, with a big city, beaches, farmland, desert, forest and snow. There are 333 vehicles, 300 weapons, 30 jobs, shops, banks, casinos, museums and houses you can walk into and rob, police that hunt you, an airport with planes coming and going, homes, a garage without a limit, nine radio stations, any song from YouTube in the car and in your earbuds, and room for up to 16 players in one session.
 
 It is its own game: the island, the characters, the vehicles, the weapons, the sounds and the music were all made for it.
 
@@ -113,16 +113,17 @@ To use another Supabase project, run `supabase/migrations/20261226190000_heat_ra
 npm run radio-check
 ```
 
-## Players can bring their own music
+## Music from YouTube
 
-This is separate from your stations. Every player can put two places of their own on the dial, and nobody else hears them. Both are under **Your music** on the title screen, and in the game when you hold `N` or the music button.
+This is separate from your stations. Every player can search for any song and play it in the car or through earbuds, and nobody else hears it. It's under **Music** on the title screen, and in the game when you hold `N` or the music button.
 
-- **My songs.** Pick music files on the phone or computer you're playing on. They're stored in that browser and never uploaded.
-- **My own app.** Start your music in Spotify, Apple Music or any other app on the same device. The island then plays no music of its own and leaves you the engines, the sirens and the sea.
+- Search by song or artist, paste a YouTube link, or pick from the charts of eleven countries.
+- Like songs, make lists, and see what comes up next. All of that is kept in the player's browser.
+- Whatever is on the dial plays in every vehicle. On foot, put your earbuds in and it goes with you. Other players see the earbuds.
 
-Whatever is on the dial plays in every vehicle. On foot, put your earbuds in and it goes with you. Other players see the earbuds.
+The songs come out of YouTube's own player, which stays in view as a small picture while it plays. YouTube's rules ask for that. On an iPhone the first song may need a tap on the picture.
 
-There is no Spotify login, because Spotify's [developer policy](https://developer.spotify.com/policy) doesn't allow games to be made with its service.
+**The keys** are not in the game. It asks the Supabase functions `yt` and `radio`, the same ones Orion uses, and those hold the YouTube and Groq keys. When you change a key there, nothing changes here. YouTube allows about 100 new searches a day, and Orion and the game share them. The game remembers what it found for four days, and when the day's searches are used up, saved lists and pasted links still play.
 
 ## Switch on the relay
 
@@ -203,7 +204,7 @@ The full list is under Controls on the title screen.
 - Players are connected to each other directly and every computer runs its own surroundings. That keeps hosting cheap, but it also means a determined cheater can cheat. For fair fights, use a private room.
 - Automated tests have run with up to five players at once. Sixteen is the limit in the code, not something that has been tried.
 - Playing through the relay was tested with a local TURN server. With Metered, only logging in was tested.
-- Phones were only simulated. Whether the music of another app keeps playing next to the game depends on the phone and its browser. If it stops, press play again on your earbuds or the lock screen.
+- Phones were only simulated. On an iPhone the volume of YouTube songs follows the phone's own volume buttons, because Safari doesn't let a page change it.
 - The game lowers its own resolution when it runs slowly. Graphics quality is under Settings.
 
 ## Changing the game
@@ -222,7 +223,7 @@ There is no build step: edit a file, reload the page.
 | Planes and helicopters overhead | `public/js/game/flights.js` |
 | Built-in radio stations | `public/js/audio/radio.js` |
 | Radio studio | `public/js/ui/desk.js`, `supabase/functions/heat-radio/` |
-| Players' own music | `public/js/audio/mine.js`, `public/js/ui/music.js` |
+| Music from YouTube | `public/js/audio/tube.js`, `public/js/ui/music.js` |
 | Network | `public/js/net/`, `server/server.js` |
 | Meeting point for plain web hosting | `supabase/functions/heat-meet/` |
 | A copy without multiplayer | add `data-online="off"` to the `<html>` tag in `public/index.html` |
