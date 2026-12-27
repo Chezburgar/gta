@@ -14,10 +14,14 @@ const GRAVEL = lin('#e8dcc4');
 /** Where the road edge lies in front of a plot at x: [z, height above the plot]; and how much higher or lower the ground is on the slope up to it. */
 const front = (F, x) => { const E = F.front, f = clamp((x - E[0][0]) / (E[8][0] - E[0][0]) * 8, 0, 7.999), i = f | 0, t = f - i; return [lerp(E[i][1], E[i + 1][1], t), lerp(E[i][2], E[i + 1][2], t)]; };
 const lift = (F, x, z) => { if (!F.front) return 0; const [zf, yf] = front(F, x); return yf * clamp((z - F.front[4][1] + 6.5) / (zf - F.front[4][1] + 6.5), 0, 1); };
+/** Height of the bare ground at a spot of the plot, seen from the plot. */
+const land = (F, x, z) => terrainHeight(F.X(x, z), F.Z(x, z)) - F.y;
 const paved = (C, F, x, z0, y0, z1, y1, hw, kind) => { const s = C.surf(F.X(x, z0), F.y + y0, F.Z(x, z0), F.X(x, z1), F.y + y1, F.Z(x, z1), hw, kind); if (s) s.lot = true; };
+/** Banks around a lot, down into the ground, so its edge never hangs in the air. P: points [x, z, y, outward x, outward z] going front left, back, front right. */
+const skirt = (C, F, P, tex, tint) => { const L = GID[tex], s = 1 / GROUNDS[tex]; let p = null, d = 0; P.forEach(([x, z, y, ox, oz], i) => { if (i) d += Math.hypot(x - P[i - 1][0], z - P[i - 1][1]); const nx = ox * F.c - oz * F.s, nz = ox * F.s + oz * F.c, a = C.gr.vert(F.X(x, z), F.y + y, F.Z(x, z), 0, d * s, L, tint, nx * 0.6, 1, nz * 0.6), b = C.gr.vert(F.X(x + ox * 0.8, z + oz * 0.8), F.y + y - 2.4, F.Z(x + ox * 0.8, z + oz * 0.8), 2.5 * s, d * s, L, tint, nx, 0.4, nz); if (p) C.gr.ix.push(p[0], a, b, p[0], b, p[1]); p = [a, b]; }); };
 /** Paved area. One that reaches the front of the plot ends in a short slope that meets the edge of the road, whatever that does. */
 const slab = (C, F, x0, z0, x1, z1, tex = 'asphalt', tint = WHITE, y = 0.06) => {
-  const E = F.front, kind = tex === 'gravel' || tex === 'dirtlot' ? 'dirt' : 'road', z2 = E && z1 > E[4][1] - 4 ? Math.min(z1, E[4][1]) - 6.5 : z1, m = (x0 + x1) / 2; C.gr.rect(F, x0, z0, x1, z2, y, tex, tint); paved(C, F, m, z0, y, z2, y, (x1 - x0) / 2, kind); if (z2 === z1) return;
+  const E = F.front, kind = tex === 'gravel' || tex === 'dirtlot' ? 'dirt' : 'road', z2 = E && z1 > E[4][1] - 4 ? Math.min(z1, E[4][1]) - 6.5 : z1, m = (x0 + x1) / 2; C.gr.rect(F, x0, z0, x1, z2, y, tex, tint); paved(C, F, m, z0, y, z2, y, (x1 - x0) / 2, kind); const side = tex === 'dirtlot' ? tex : 'gravel', E0 = [x0, z2, y, -1, 0], E1 = [x1, z2, y, 1, 0]; if (z2 === z1) { if (y < 0.08) skirt(C, F, [[x0, z1, y, -1, 1], [x0, z0, y, -1, -1], [x1, z0, y, 1, -1], [x1, z1, y, 1, 1], [x0, z1, y, -1, 1]], side, tint); return; } { const f0 = front(F, x0), f1 = front(F, x1); skirt(C, F, [[x0, f0[0], f0[1] + 0.04, -1, 0], E0, [x0, z0, y, -1, -1], [x1, z0, y, 1, -1], E1, [x1, f1[0], f1[1] + 0.04, 1, 0]], side, tint); }
   const s = 1 / GROUNDS[tex], L = GID[tex], n = Math.max(1, Math.ceil((x1 - x0) / 5)), at = (x) => { const [a, b] = front(F, x); return [a, b + 0.045]; }; let p = null;
   for (let i = 0; i <= n; i++) {
     const x = lerp(x0, x1, i / n), [zf, yf] = at(x), a = C.gr.vert(F.X(x, z2), F.y + y, F.Z(x, z2), x * s, z2 * s, L, tint), b = C.gr.vert(F.X(x, zf), F.y + yf, F.Z(x, zf), x * s, zf * s, L, tint);
@@ -43,7 +47,7 @@ const KIND = {
   },
   billboard(C, F, rng) { B.billboard(C, F.child(0, 0, rng.sign() * 1.15), 12, rng.int(AD_COUNT), 5); C.circ(F, 0, 0, 0.4, 0, 9); },
   house(C, F, rng) {
-    const g = rng.sign(); B.house(C, F, { seed: rng.int(1e9), garage: g }); slab(C, F, g * 7.4 - 1.9, 4, g * 7.4 + 1.9, 21, 'gravel', GRAVEL); C.spot(F, g * 7.4, 9.5, rng.chance(0.5) ? 0 : Math.PI, 'house'); for (let i = 0; i < 4; i++) C.tree(rng.pick(['oak', 'elm', 'maple']), F, rng.sign() * rng.range(12.4, 16), rng.range(-13, 9), 0, rng, 1.05); C.inst('mailbox', F, g * 7.4 - 2.8, 17, lift(F, g * 7.4 - 2.8, 17), 0, 0.9, null, 0.3); if (rng.chance(0.5)) for (let k = 0; k < 8; k++) C.inst('picket', F, -12 + k * 3, 15.4, lift(F, -12 + k * 3, 15.4), 0, 1, null, Math.abs(-12 + k * 3 - g * 7.4) < 3.4 ? 0 : 'panel');
+    const g = rng.sign(); B.house(C, F, { seed: rng.int(1e9), garage: g }); slab(C, F, g * 7.4 - 1.9, 4, g * 7.4 + 1.9, 21, 'gravel', GRAVEL); C.spot(F, g * 7.4, 9.5, rng.chance(0.5) ? 0 : Math.PI, 'house'); for (let i = 0; i < 4; i++) C.tree(rng.pick(['oak', 'elm', 'maple']), F, rng.sign() * rng.range(12.4, 16), rng.range(-13, 9), 0, rng, 1.05); C.inst('mailbox', F, g * 7.4 - 2.8, 17, land(F, g * 7.4 - 2.8, 17), 0, 0.9, null, 0.3); if (rng.chance(0.5)) for (let k = 0; k < 8; k++) C.inst('picket', F, -12 + k * 3, 15.4, land(F, -12 + k * 3, 15.4), 0, 1, null, Math.abs(-12 + k * 3 - g * 7.4) < 3.4 ? 0 : 'panel');
   },
   barn(C, F, rng) {
     B.barn(C, F.child(6, -6, rng.pick([0, 0.4, -0.3])), { seed: rng.int(1e9) }); B.house(C, F.child(-13, -2), { seed: rng.int(1e9), garage: 0, mat: 'siding' }); slab(C, F, -6, 4, 8, 30, 'dirtlot', [0.9, 0.86, 0.78]); C.spot(F, 0, 14, 0.2, 'truck'); C.spot(F, 5, 10, -0.4, 'farm');

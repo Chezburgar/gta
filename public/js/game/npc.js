@@ -30,7 +30,7 @@ function straight(a, x, z, sp, dt) { const dx = x - a.p.x, dz = z - a.p.z, l = M
 
 /** Armed person against a target. o: {range, acc, speed, hold} */
 export function fight(g, a, t, dt, o = {}) {
-  if (a.out && !a.out.free) return; const m = a.ai, G = a.D; a.emote = null; const dx = t.p.x - a.p.x, dz = t.p.z - a.p.z, d = Math.hypot(dx, dz), see = sees(g, a, t, 110), sp = o.speed || 4.6, range = o.range || (G ? clamp(G.range * 0.4, 7, 42) : 1.3); if (see) { m.lastX = t.p.x; m.lastZ = t.p.z; m.lastT = g.time; }
+  if (a.out && !a.out.free) return; const m = a.ai, G = a.D; a.emote = null; const dx = t.p.x - a.p.x, dz = t.p.z - a.p.z, d = Math.hypot(dx, dz) || 0.01, see = sees(g, a, t, 110), sp = o.speed || 4.6, range = o.range || (G ? clamp(G.range * 0.4, 7, 42) : 1.3); if (see) { m.lastX = t.p.x; m.lastZ = t.p.z; m.lastT = g.time; }
   if (!G || G.cls === 'melee') { a.aim = false; if (d > 1.35) walkTo(a, t.p.x, t.p.z, sp * 1.15, dt); else { a.wx = a.wz = 0; a.face(Math.atan2(dx, dz), 10, dt); } if (d < 1.9 && !t.veh) { m.sw = (m.sw ?? 0.3) - dt; if (m.sw <= 0) { m.sw = 0.75 + R() * 0.7; useWeapon(g, a, true, true, t.p, dt); } } return; }
   if (!see || d > range * 1.25) { a.aim = false; a.crouch = false; const far = !see && m.lastT && g.time - m.lastT > 0.5; const l = walkTo(a, far ? m.lastX : t.p.x, far ? m.lastZ : t.p.z, sp, dt); if (far && l < 1.5) m.lastT = 0; m.warm = Math.max(0, (m.warm || 0) - dt); return; }
   a.aim = true; m.warm = (m.warm || 0) + dt; t.chest(T); if (t.veh) T.y += 0.35; const chest = a.chest(A); a.face(Math.atan2(T.x - a.p.x, T.z - a.p.z), 7, dt); a.pitch = damp(a.pitch, Math.atan2(T.y - chest.y - 0.15, d), 10, dt);

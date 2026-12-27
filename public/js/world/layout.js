@@ -181,7 +181,7 @@ export const AREAS = [
   { name: 'Cinder Ring', x: 2650, z: 1080, r: 420 },
   { name: 'Lake Mercer', x: -2350, z: -420, r: 640 },
   { name: 'Mirror Tarn', x: -1950, z: -3150, r: 260 },
-  { name: 'Skywatch Observatory', x: -2400, z: -2356, r: 180 },
+  { name: 'Skywatch Observatory', x: -2653, z: -2090, r: 180 },
   { name: 'Belvedere Hills', x: -4250, z: 3000, r: 950 },
   { name: 'Frostback Range', x: -2300, z: -3150, r: 1500 },
   { name: 'Timberline', x: -4300, z: -2200, r: 1500 },
