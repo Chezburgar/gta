@@ -90,25 +90,42 @@ npm run radio-check
 
 Most players connect to each other directly. Some networks (mobile data, offices, schools) block that, and then the traffic has to go through your Metered TURN server. Its addresses and user name are already filled in. **The password is not, because this repository is public.**
 
+For the GitHub Pages copy:
+
+1. Open your project in the [Supabase dashboard](https://supabase.com/dashboard) and go to Edge Functions, then Secrets.
+2. Add a secret with the name `HEAT_TURN_PASSWORD` and the password as the value.
+
+For a server of your own:
+
 1. Copy `.env.example` to a new file called `.env`.
 2. Write the password after `TURN_CREDENTIAL=`.
 3. Restart the server.
 
 `.env` is ignored by git, so the password stays on your machine. On a hosting service, set `TURN_CREDENTIAL` as an environment variable instead.
 
-The server gives the password to everyone who joins, because their browser needs it to use the relay. That is how TURN works everywhere. If somebody misuses it, make a new one in your Metered dashboard.
+Everyone who joins gets the password from the game, because their browser needs it to use the relay. That is how TURN works everywhere. If somebody misuses it, make a new one in your Metered dashboard.
 
 ## Put it online
 
 Any host that runs Node and allows WebSockets will do. The start command is `npm start`, and the port comes from `PORT`. Use an `https` address.
 
-It also works on plain web hosting: publish the `public` folder. There is no server of your own then, so players find each other through the free public PeerJS service, and each player who needs the relay has to type its password under Settings.
+It also works on plain web hosting: publish the `public` folder. Players then find each other through a small function in your Supabase project. It knows who is on which island right now and passes on the few lines two browsers need to connect. The game itself never goes through it, and if it stops answering, everybody who is already connected plays on.
 
 The GitHub Pages copy works like that. It is the `public` folder on the `gh-pages` branch. To update it, commit your changes and run:
 
 ```bash
 npm run pages
 ```
+
+This tests the function on the project you play with. It makes two players meet in an empty room and takes them out again:
+
+```bash
+npm run meet-check
+```
+
+Supabase's free plan includes 500,000 function calls a month, for all your functions together. Somebody who plays online uses about 100 an hour. A free project that nobody uses for a week is paused; you can wake it up again in the dashboard.
+
+To use another Supabase project, run `supabase/migrations/20261227000000_heat_meet.sql` there, deploy `supabase/functions/heat-meet` without JWT verification, and change `MEET` in `public/js/net/config.js`.
 
 | Setting | Meaning |
 | --- | --- |
@@ -142,7 +159,7 @@ The full list is under Controls on the title screen.
 - Your progress is saved in your browser, on that device.
 - Players are connected to each other directly and every computer runs its own surroundings. That keeps hosting cheap, but it also means a determined cheater can cheat. For fair fights, use a private room.
 - Automated tests have run with up to five players at once. Sixteen is the limit in the code, not something that has been tried.
-- The relay was tested with a local TURN server, not with Metered, because that needs your password. The route for plain web hosting was tested with a local copy of the PeerJS server, not the public one.
+- The relay was tested with a local TURN server, not with Metered, because that needs your password.
 - The game lowers its own resolution when it runs slowly. Graphics quality is under Settings.
 
 ## Changing the game
@@ -162,6 +179,7 @@ There is no build step: edit a file, reload the page.
 | Built-in radio stations | `public/js/audio/radio.js` |
 | Radio studio | `public/js/ui/desk.js`, `supabase/functions/heat-radio/` |
 | Network | `public/js/net/`, `server/server.js` |
+| Meeting point for plain web hosting | `supabase/functions/heat-meet/` |
 | A copy without multiplayer | add `data-online="off"` to the `<html>` tag in `public/index.html` |
 
 If you change the shape of the island, paint the two map images again. This needs Playwright with Chromium:
