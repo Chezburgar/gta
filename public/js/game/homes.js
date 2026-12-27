@@ -16,6 +16,7 @@ Object.assign(SAY, {
   'home stir': ['…hm? Is that the cat?', '…we don’t have a cat.', 'Who’s there? If it’s ghosts, I’m not in.'],
   'home wake': ['HEY! What are you doing in my house?!', 'Who ARE you?!', 'Is that my television?!', 'We have a doorbell, you know!'],
   'home brave': ['Wrong house, pal!', 'I’ve been waiting my whole life for this!', 'Get off my rug!'], 'home phone': ['I’m calling the police!', 'Hello? Police? Yes. Yes, again.', 'They’re still here! Come quickly! And bring milk!'],
+  'home cower': ['Take what you want! Just not the cat!', 'I’m not here. Nobody is here. This is a very quiet lamp.', 'I didn’t see anything! I don’t even have my glasses on!'],
   'home hands': ['Okay! The jewellery is in the bedroom!', 'Take the guitar. PLEASE take the guitar.', 'Mind the plants! Take anything but the plants!'], 'home bell': ['Whatever it is, I already have two!', 'We gave at the office!', 'Nobody’s home! …Wait.', 'If it’s about the lawn, I know!'],
 });
 
@@ -38,7 +39,7 @@ export class Homes {
   /** The first step inside, and everything forced open: from now on there is something to report. */
   enter(r, at) { const g = this.g, H = g.heat; r.guiltT = g.time; if (r.crime && (r.crime.done || H?.open(r.crime))) { r.crime.t = g.time; return; } r.crime = H?.crime('break', { at: at || r }) || null; }
   /** Glass, in the middle of the night. */
-  smash(r, by) { this.bang(r, 0.72, by); if (by === this.g.player) this.enter(r, { x: by.p.x, y: by.p.y, z: by.p.z }); }
+  smash(r, by) { this.bang(r, 0.72, by); if (by === this.g.player && !inside(r, by.p, 0) && Math.hypot(by.v.x, by.v.z) < 5) this.g.hud?.tip('window', '[jump] climbs in through the window. Next time, run and jump straight through it.'); if (by === this.g.player) this.enter(r, { x: by.p.x, y: by.p.y, z: by.p.z }); }
 
   tick(r, dt) {
     const g = this.g, V = this.V, S = V.st(r.id), p = g.player, L = r.lock; if (r.leaf) { r.sw = damp(r.sw, S.dn ? 1 : 0, 4, dt); r.leaf.rotation.y = L.yaw + r.sw * 1.75; } if (S.dn && r.col) this.opened(r);
@@ -57,7 +58,7 @@ export class Homes {
     const g = this.g, V = this.V, m = a.ai, now = g.time, b = r.rob; if (q.job === 'sleeper' && !m.up) { if (!this.awake(r) && !b) { a.wx = a.wz = 0; a.emote = 'sleep'; a.yaw = q.at.yaw; if (R() < dt * 0.05) g.peds.say(a, 'home sleep'); return; } m.up = true; m.t = rr(0.2, 0.9); }
     if (m.t0 === undefined && q.job === 'sleeper') { m.t0 = now + rr(0.3, 1.2); } if (m.t0 > now) { a.wx = a.wz = 0; a.emote = 'sleep'; return; } if (q.job === 'sleeper' && !m.out) { m.out = true; const u = r.up[r.beds.indexOf(q.at)] || r.up[0]; a.p.set(u.x, u.y + 0.02, u.z); a.v.set(0, 0, 0); a.yaw = u.yaw; a.emote = null; if (q.rug) q.rug.visible = false; }
     if (m.gun) return V.shootOut(a, r, q, dt); const by = m.by && !m.by.gone && !m.by.dead ? m.by : b?.by; if (now - (m.aim ?? -99) < 0.5) m.press = now; if (!m.alert && !b) return this.quiet(a, r, q, dt); if (!by || by.dead || by.gone) return this.quiet(a, r, q, dt); m.alert = true;
-    if (!m.n) { m.n = now + rr(0.5, 1.2); g.peds.say(a, 'home wake'); } if (now < m.n) return V.stand(a, by, dt, null); if (!m.plan) { const k = R(); m.plan = k < 0.3 ? 'gun' : k < 0.86 ? 'phone' : 'cower'; if (now - (m.press ?? -99) < 0.6 && m.plan === 'gun' && R() < 0.6) m.plan = 'phone'; g.peds.say(a, m.plan === 'gun' ? 'home brave' : 'home phone'); }
+    if (!m.n) { m.n = now + rr(0.5, 1.2); g.peds.say(a, 'home wake'); } if (now < m.n) return V.stand(a, by, dt, null); if (!m.plan) { const k = R(); m.plan = k < 0.3 ? 'gun' : k < 0.86 ? 'phone' : 'cower'; if (now - (m.press ?? -99) < 0.6 && m.plan === 'gun' && R() < 0.6) m.plan = 'phone'; g.peds.say(a, m.plan === 'gun' ? 'home brave' : m.plan === 'phone' ? 'home phone' : 'home cower'); }
     if (now - (m.press ?? -99) < 5) { if (!m.beg) { m.beg = true; g.peds.say(a, 'home hands'); } return V.stand(a, by, dt, 'hands'); } if (m.plan === 'gun') { m.gun = true; a.pack = 'samovar'; return; } if (m.plan === 'cower') return V.stand(a, null, dt, 'cower');
     // away from the stranger, then the phone
     if (!m.den) { let bd = -1; m.den = a.p.clone(); for (const h of [...r.hide, ...r.folk]) { const d = Math.hypot(h.x - by.p.x, h.z - by.p.z) - Math.hypot(h.x - a.p.x, h.z - a.p.z) * 0.6; if (d > bd) { bd = d; m.den = h; } } m.walk = now + 5; } if (now < m.walk && !V.go(a, m.den.x, m.den.z, 4.2, dt, 0.5)) return; V.stand(a, null, dt, 'phone'); if (m.called) { a.emote = 'cower'; return; } m.call = (m.call || 0) + dt / 6.5; if (m.call >= 1) { m.called = true; if (by.isMe) V.report(r, 'call'); else V.alarm(r); }

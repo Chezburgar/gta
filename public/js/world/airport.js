@@ -65,7 +65,8 @@ export function airport(C, d) {
   // ---------------------------------------------------------------- tower, car park, fire station
   C.pb.cyl(F, 330, -190, 5.5, 4, 0, 42, 14, COL.conc); C.fb.walls(F, 330, -190, 8, 8, 42, 48, 'glassGrid', PAL.glass[0], 0.4); C.pb.box(F, 330, -190, 9, 9, 48, 49, white, true); C.pb.box(F, 330, -190, 9, 9, 41.4, 42, white, true); C.gb.box(F, 330, -190, 0.4, 0.4, 49, 54, lin('#ff2a1a')); C.circ(F, 330, -190, 5.2, 0, 41.4); C.box(F, 330, -190, 9, 9, 41.4, 49); C.far(F, 330, -190, 6, 6, 0, 48, 'glassGrid', PAL.glass[0], 0.4);
   for (let k = 0; k < 7; k++) { const n = k * Math.PI / 3.5; C.pb.beam(F, 330 + Math.cos(n) * 4.2, 40, -190 + Math.sin(n) * 4.2, 330 + Math.cos(n) * 8.6, 41.6, -190 + Math.sin(n) * 8.6, 0.3, COL.conc); } C.gb.box(F, 330, -182.95, 5, 0.03, 39.9, 40.3, lin('#26e0ff'));
-  lot(C, F, -374, -385, 374, -300, 0.05, rng, 0.42); for (let k = 0; k < 14; k++) C.lamp(F, -390 + k * 60, -342, y, 0, 'lamp'); for (let k = 0; k < 12; k++) C.tree('palm', F, -400 + k * 72, -296, y, rng, 1);
+  lot(C, F, -374, -385, 374, -300, 0.05, rng, 0.42); for (let k = 0; k < 14; k++) { const x = -390 + k * 60; C.lamp(F, Math.abs(x) > 374 ? x : -374 + 17 * Math.round((x + 374) / 17), -342.5, y, 0, 'lamp'); } // on the lines between four bays
+  for (let k = 0; k < 12; k++) C.tree('palm', F, -400 + k * 72, -296, y, rng, 1);
   { const f = F.child(430, -110); B.warehouse(C, f, { w: 46, d: 24, h: 8.5, seed: 9, tint: lin('#c4402c') }); for (const x of [-12, 0, 12]) C.spot(f, x, 18.5, 0, 'rescue'); C.sb.put(f, 0, 7, 12.4, 14, 1.6, signUV(11)); G.rect(F, 404, -92, 456, -60, 0.05, 'asphalt'); }
 
   // ---------------------------------------------------------------- hangars and the private apron

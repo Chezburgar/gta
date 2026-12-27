@@ -25,22 +25,31 @@ function pavement(C, F, u0, v0, u1, v1, inner = 'concrete', tint = WHITE, sw = S
   if (inner) C.gr.rect(F, u0 + sw, v0 + sw, u1 - sw, v1 - sw, CURB, inner, tint);
   return [u0 + sw, v0 + sw, u1 - sw, v1 - sw];
 }
+/** Half the length and half the depth each thing needs along the kerb. */
+const ROOM = { lamp: [0.2, 0.2], lampS: [0.2, 0.2], tree: [0.6, 0.6], hydrant: [0.35, 0.3], bin: [0.4, 0.35], bench: [1.05, 0.4], mailbox: [0.45, 0.35], newsbox: [0.65, 0.3], vend: [0.6, 0.5], cashbox: [0.55, 0.5], busstop: [2.35, 0.95], meter: [0.15, 0.15] };
+/** One kerb, L metres long. take(what, where, far) gives the nearest place that is still free, so that nothing ends up inside something else. */
+function kerbLine(C, F, ax, az, bx, bz, L, shut) {
+  const B = [], ux = (bx - ax) / L, uz = (bz - az) / L; for (const c of C.t.circs || []) { const X = c.x - F.x, Z = c.z - F.z, lx = X * F.c + Z * F.s - ax, lz = -X * F.s + Z * F.c - az, m = lx * ux + lz * uz, off = Math.abs(-lx * uz + lz * ux); if (off < 1.3 + c.r && m > -1 && m < L + 1 && c.y0 < F.y + 2 && c.y1 > F.y + 0.3) B.push([m, c.r, off - c.r, c.kind]); }
+  return (type, at, far = 0) => { const [w, h] = ROOM[type], ok = (q) => q - w > 1 && q + w < L - 1 && !shut(q - w) && !shut(q + w) && B.every(([p, v, off, k]) => off > h || Math.abs(p - q) > v + w + ((type === 'tree' && k === 'pole') ? 2 : 0.3)); for (let d = 0; d <= far; d += 0.35) for (const q of d ? [at + d, at - d] : [at]) if (ok(q)) { B.push([q, w, 0, type[0] === 'l' ? 'pole' : type]); return q; } return null; };
+}
 /** Lamps, trees and clutter along a block's kerb. */
 function furnish(C, F, d, i, j, u0, v0, u1, v1, rng, o = {}) {
-  const trees = o.trees ?? TREE[d.style], e = 0.75, lampType = o.lamp || (d.style === 'city' || d.style === 'casino' || d.style === 'beach' ? 'lamp' : 'lampS');
+  const trees = o.trees ?? TREE[d.style], e = 0.75, big = d.style === 'city' || d.style === 'casino' || d.style === 'beach', lampType = o.lamp || (big ? 'lamp' : 'lampS');
   const sides = [[u0, v1 - e, u1, v1 - e, 0], [u1, v0 + e, u0, v0 + e, Math.PI], [u1 - e, v1, u1 - e, v0, -Math.PI / 2], [u0 + e, v0, u0 + e, v1, Math.PI / 2]];
   const pl = poiByBlock.get(`${d.id}:${i},${j}`) || [];
   sides.forEach(([ax, az, bx, bz, rot], s) => {
-    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 34)), at = (t) => [lerp(ax, bx, t), lerp(az, bz, t)], shut = (x) => s < 2 && pl.some((p) => p.side === 'sn'[s] && bayAt(p, x)); // in front of a drive-in bay
-    for (let k = 0; k < n; k++) { const [x, z] = at((k + 0.5) / n + (s % 2 ? 0.08 : -0.08)); if (!shut(x)) C.lamp(F, x, z, CURB, rot, lampType); }
-    if (trees.length && !o.noTrees) { const m = Math.floor(L / (d.style === 'city' ? 13 : 16)); for (let k = 1; k < m; k++) { if (rng.chance(o.treeGap ?? 0.28)) continue; const [x, z] = at(k / m); if (shut(x)) continue; C.tree(rng.pick(trees), F, x, z, CURB, rng, d.style === 'city' ? 0.78 : 0.95); } }
+    const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 34)), at = (m) => [lerp(ax, bx, m / L), lerp(az, bz, m / L)], shut = (m) => s < 2 && pl.some((p) => p.side === 'sn'[s] && bayAt(p, at(m)[0])); // in front of a drive-in bay
+    const take = kerbLine(C, F, ax, az, bx, bz, L, shut), put = (type, m, far, r, turn = 0) => { const q = take(type, m, far); if (q === null) return null; const [x, z] = at(q); C.inst(type, F, x, z, CURB, rot + turn, 1, null, r); return [x, z]; };
+    for (let k = 0; k < n; k++) { const q = take(lampType, ((k + 0.5) / n + (s % 2 ? 0.08 : -0.08)) * L, 4); if (q !== null) C.lamp(F, ...at(q), CURB, rot, lampType); }
+    if (trees.length && !o.noTrees) { const m = Math.floor(L / (d.style === 'city' ? 13 : 16)); for (let k = 1; k < m; k++) { if (rng.chance(o.treeGap ?? 0.28)) continue; const q = k / m * L; if (shut(q)) continue; const [x, z] = at(take('tree', q, 5) ?? q); C.tree(rng.pick(trees), F, x, z, CURB, rng, d.style === 'city' ? 0.78 : 0.95); } }
     if (o.plain) return;
-    const put = (p, type, off = 0.2, r = 0.3) => { if (rng.chance(p)) { const [x, z] = at(rng.range(0.12, 0.88)); if (!shut(x)) C.inst(type, F, x - Math.sin(rot) * -off * 0, z, CURB, rot, 1, null, r); } };
-    put(0.5, 'hydrant'); put(0.65, 'bin'); put(0.4, 'bench', 0.4, 0.5); put(0.22, 'mailbox'); put(0.25, 'newsbox');
+    // first the wishes, then the places: the biggest things choose first
+    const want = [], ask = (p, type, r = 0.3) => { if (rng.chance(p)) want.push([type, rng.range(0.12, 0.88) * L, r, 0]); }; ask(0.5, 'hydrant'); ask(0.65, 'bin'); ask(0.4, 'bench', 0.5); ask(0.22, 'mailbox'); ask(0.25, 'newsbox');
     // machines have their backs to the traffic; their own dice, so that nothing else moves
-    if (L > 40) for (const [k, p, type] of [[1, 0.2, 'vend'], [2, d.style === 'city' || d.style === 'casino' || d.style === 'beach' ? 0.2 : 0.08, 'cashbox']]) { if (rand2(i * 31 + s, j * 17 + k, 4711 + d.nu) > p) continue; const [x, z] = at(0.2 + 0.6 * rand2(i * 13 + s, j * 29 + k, 911)); if (!shut(x)) C.inst(type, F, x, z, CURB, rot + Math.PI, 1, null, 0.42); }
-    if (rng.chance(0.14) && L > 60 && !shut(at(0.3)[0])) { const [x, z] = at(0.3); C.inst('busstop', F, x, z, CURB, rot, 1, null, 0); C.t.stops?.push([F.X(x, z), F.y + CURB, F.Z(x, z), F.ang + rot]); C.box(F.child(x, z, rot), 0, -0.55, 1.9, 0.08, CURB, 2.5); }
-    if (o.meters) for (let k = 0; k < L / 7; k++) { if (rng.chance(0.4)) continue; const [x, z] = at((k * 7 + 5) / L); if ((k * 7 + 5) < L - 5 && !shut(x)) C.inst('meter', F, x, z, CURB, rot, 1, null, 0.12); }
+    if (L > 40) for (const [k, p, type] of [[1, 0.2, 'vend'], [2, big ? 0.2 : 0.08, 'cashbox']]) if (rand2(i * 31 + s, j * 17 + k, 4711 + d.nu) <= p) want.push([type, (0.2 + 0.6 * rand2(i * 13 + s, j * 29 + k, 911)) * L, 0.42, Math.PI]);
+    if (rng.chance(0.14) && L > 60) { const q = put('busstop', 0.3 * L, 26, 0); if (q) { C.t.stops?.push([F.X(...q), F.y + CURB, F.Z(...q), F.ang + rot]); C.box(F.child(...q, rot), 0, -0.55, 1.9, 0.08, CURB, 2.5); } }
+    for (const [type, m, r, turn] of want.reverse()) put(type, m, 9, r, turn);
+    if (o.meters) for (let k = 0; k < L / 7; k++) { if (rng.chance(0.4)) continue; const m = k * 7 + 5; if (m < L - 5) put('meter', m, 1.4, 0.12); }
   });
 }
 /** Splits a frontage into lots. */
@@ -109,7 +118,7 @@ function industrialBlock(C, F, d, i, j, r, rng, pl) {
   if (k < 0.45) rows(C, F, R, rng, 26, 44, 14, pl, (f, w, dp, g) => (g.chance(0.3) ? B.factory(C, f, { w: w - 6, d: dp - 9, seed: g.int(1e9) }) : B.warehouse(C, f, { w: w - 4, d: dp - 6, seed: g.int(1e9) })));
   else if (k < 0.62) { B.factory(C, F.child(cu, cv + 4), { w: 62, d: 44, seed: rng.int(1e9) }); for (let q = 0; q < 6; q++) C.inst('barrel', F, R[0] + 8 + rng.range(0, 6), R[1] + 8 + rng.range(0, 5), CURB, 0, 1, null, 0.35); }
   else if (k < 0.8) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (rng.chance(0.75)) B.tank(C, F, cu + a * 27, cv + b * 24, rng.range(6.5, 10), rng.range(7, 13), rng.pick([COL.white, COL.steel, COL.white, COL.rust])); yardFence(C, F, R[0] + 1, R[1] + 1, R[2] - 1, R[3] - 1); }
-  else { for (let q = 0; q < 26; q++) { const x = rng.range(R[0] + 5, R[2] - 5), z = rng.range(R[1] + 5, R[3] - 5); if (Math.abs(x - cu) < 5) continue; C.inst('wreck', F, x, z, CURB + (rng.chance(0.3) ? 1.1 : 0), rng.range(0, 6.28), 1, rng.pick(PAL.metal), 1.6); } B.containerStack(C, F, R[0] + 9, R[1] + 5, 2, rng); yardFence(C, F, R[0] + 1, R[1] + 1, R[2] - 1, R[3] - 1); }
+  else { const P = []; for (let q = 0; q < 34; q++) { const x = rng.range(R[0] + 5, R[2] - 5), z = rng.range(R[1] + 5, R[3] - 5); if (Math.abs(x - cu) < 5) continue; const up = rng.chance(0.35), a = rng.range(0, 6.28), col = rng.pick(PAL.metal), on = up && P.find((o) => !o.up); if (on) { on.up = true; C.inst('wreck', F, on.x + 0.1, on.z - 0.1, CURB + 1.12, on.a + (a - 3.14) * 0.05, 1, col, 1.6); continue; } if (P.some((o) => Math.hypot(o.x - x, o.z - z) < 4) || (x < R[0] + 18 && z < R[1] + 10)) continue; P.push({ x, z, a }); C.inst('wreck', F, x, z, CURB, a, 1, col, 1.6); } B.containerStack(C, F, R[0] + 9, R[1] + 5, 2, rng); yardFence(C, F, R[0] + 1, R[1] + 1, R[2] - 1, R[3] - 1); }
   furnish(C, F, d, i, j, u0, v0, u1, v1, rng, { plain: true });
 }
 

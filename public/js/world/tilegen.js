@@ -55,6 +55,7 @@ export function pushProp(t, type, X, Y, Z, A, s, col, sy = s) {
   return p.n++;
 }
 const BREAK = { hydrant: 5, bin: 2, bench: 4, mailbox: 5, newsbox: 3, meter: 3, vend: 9, cashbox: 10, lamp: 8, lampS: 6, hedge: 5, picket: 3, fence: 7, crate: 5, barrel: 4, signal: 9, cone: 1, umbrella: 1, lounger: 1, bush: 0 };
+const LOOSE = new Set(['barrel', 'crate', 'dumpster', 'hay', 'bench']);
 const PANEL_H = { fence: 2.3, picket: 0.95, hedge: 1.3 };
 const BULK = { busstop: [[0, -0.1, 2, 0.85, 2.45, 2.56], [0, -0.68, 1.75, 0.06, 0.3, 2.3], [1.78, -0.1, 0.06, 0.55, 0.4, 2.2]], umbrella: [[0, 0, 1.1, 1.1, 1.95, 2.45]], tent: [[0, 0, 1.4, 0.7, 0, 1.4]], dumpster: [[0, 0, 1.04, 0.66, 0, 1.3]], crate: [[0, 0, 0.63, 0.63, 0, 1.22]], wreck: [[0, 0, 0.92, 2.1, 0.2, 1.2]], newsbox: [[0, 0, 0.55, 0.22, 0.1, 1.05]], vend: [[0, 0, 0.5, 0.4, 0, 1.9]], cashbox: [[0, 0, 0.45, 0.4, 0, 1.95]] }; // what a camera could get into: x, z, half sizes, bottom, top
 const bulbC = lin('#ffcf94'), bulbW = lin('#dfeaff');
@@ -77,8 +78,10 @@ export function makeContext(t) {
   /** A ramp or tilted roof panel between two local points, half width hw. */
   C.ramp = (F, x0, y0, z0, x1, y1, z1, hw, kind = 'roof', th = 0.3) => { const s = C.surf(F.X(x0, z0), F.y + y0, F.Z(x0, z0), F.X(x1, z1), F.y + y1, F.Z(x1, z1), hw, kind, true); s.th = th; return s; };
   C.circ = (F, cx, cz, r, y0, y1, kind) => { const o = makeCirc(F.X(cx, cz), F.Z(cx, cz), r, F.y + y0, F.y + y1, kind); t.circs.push(o); return o; };
+  /** Loose things make room for whatever stood there first. */
+  const aside = (F, x, z, y, r) => { for (let k = 0; k < 9; k++) { const X = F.X(x, z), Z = F.Z(x, z), Y = F.y + y; let hit = null, d = 0; for (const c of t.circs) { if (Math.abs(c.x - X) > 4 || Math.abs(c.z - Z) > 4 || c.y0 > Y + 1 || c.y1 < Y + 0.15) continue; const o = c.r + r + 0.04 - Math.hypot(c.x - X, c.z - Z); if (o > d) { d = o; hit = c; } } if (!hit) break; let u = X - hit.x, v = Z - hit.z; const l = Math.hypot(u, v); if (l < 0.05) { u = F.c; v = F.s; } else { u /= l; v /= l; } x += (u * F.c + v * F.s) * d; z += (v * F.c - u * F.s) * d; } return [x, z]; };
   C.inst = (type, F, x, z, y, rot, scale = 1, col = null, r) => {
-    const X = F.X(x, z), Z = F.Z(x, z), A = F.ang + rot, n = pushProp(t, type, X, F.y + y, Z, A, scale, col), bk = BREAK[type]; if (BULK[type]) { const f = F.child(x, z, rot, y); for (const q of BULK[type]) C.view(f, ...q); }
+    if (LOOSE.has(type) && r > 0) [x, z] = aside(F, x, z, y, r * scale); const X = F.X(x, z), Z = F.Z(x, z), A = F.ang + rot, n = pushProp(t, type, X, F.y + y, Z, A, scale, col), bk = BREAK[type]; if (BULK[type]) { const f = F.child(x, z, rot, y); for (const q of BULK[type]) C.view(f, ...q); }
     let o = null;
     if (r === 'panel') { o = makeBox(X, Z, A, 1.5, type === 'hedge' ? 0.42 : 0.08, F.y + y, F.y + y + (PANEL_H[type] || 1.2), type); t.boxes.push(o); } else if (r) { o = makeCirc(X, Z, r * scale, F.y + y, F.y + y + (type === 'wreck' || type === 'crate' ? 1.2 : type === 'vend' || type === 'cashbox' ? 1.9 : 1), type); t.circs.push(o); }
     if (o && bk) { o.prop = { t, type, n }; o.brk = bk; } else if (o) o.what = { t, type, n };
@@ -264,7 +267,7 @@ function* countryRoads(C, def) {
           const r = hw + 1.1, A = [a[0] + n0[0] * s * r, a[1], a[2] + n0[1] * s * r], B = [b[0] + n1[0] * s * r, b[1], b[2] + n1[1] * s * r]; C.pb.beam(ORIGIN, A[0], A[1] + 0.62, A[2], B[0], B[1] + 0.62, B[2], 0.12, rail); C.pb.beam(ORIGIN, A[0], A[1] - 0.5, A[2], A[0], A[1] + 0.62, A[2], 0.06, post);
           C.t.boxes.push(makeBox((A[0] + B[0]) / 2, (A[2] + B[2]) / 2, ang, L / 2 + 0.1, 0.14, ym - 0.6, ym + 0.78, 'rail'));
         }
-        if (e.type === 'highway' && i % 5 === 2 && districtAt(a[0], a[2], 320) && roadGap(a[0] + n0[0] * (hw + 1), a[2] + n0[1] * (hw + 1), 6, (o) => o !== e) > 0.8) C.lamp(new Frame(a[0] + n0[0] * (hw + 1), a[2] + n0[1] * (hw + 1), ang, a[1]), 0, 0, 0, Math.PI, 'lamp');
+        if (e.type === 'highway' && i % 5 === 2 && districtAt(a[0], a[2], 320) && roadGap(a[0] + n0[0] * (hw + 1), a[2] + n0[1] * (hw + 1), 6, (o) => o !== e) > 0.8) C.lamp(new Frame(a[0] + n0[0] * (hw + 1.75), a[2] + n0[1] * (hw + 1.75), ang, a[1]), 0, 0, 0, Math.PI, 'lamp');
       }
       if ((i - i0) % 24 === 23) yield;
     }

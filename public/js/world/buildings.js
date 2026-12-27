@@ -32,12 +32,13 @@ export function roofBits(C, F, cx, cz, a, b, y, rng, n) {
   C.pb.box(F, cx, cz + b - 0.15, a, 0.15, y, y + 0.7, C_.conc); C.pb.box(F, cx, cz - b + 0.15, a, 0.15, y, y + 0.7, C_.conc);
   C.pb.box(F, cx + a - 0.15, cz, 0.15, b, y, y + 0.7, C_.conc); C.pb.box(F, cx - a + 0.15, cz, 0.15, b, y, y + 0.7, C_.conc);
   if (a < 3 || b < 3) return;
+  const P = [], fits = (r) => { x = clamp(x, cx - a + r + 0.35, cx + a - r - 0.35); z = clamp(z, cz - b + r + 0.35, cz + b - r - 0.35); if (P.some(([u, v, q]) => Math.hypot(u - x, v - z) < q + r)) return false; P.push([x, z, r]); return true; }; let x, z;
   for (let i = 0; i < n; i++) {
-    const x = cx + rng.range(-0.7, 0.7) * a, z = cz + rng.range(-0.7, 0.7) * b, t = rng.next();
-    if (t < 0.5) { const s = rng.range(0.7, 1.3), h = rng.range(0.9, 1.6); C.pb.box(F, x, z, s, s * 0.8, y, y + h, C_.steel); C.box(F, x, z, s, s * 0.8, y, y + h); }
-    else if (t < 0.7) { C.pb.box(F, x, z, 1.5, 1.9, y, y + 2.6, C_.conc); C.box(F, x, z, 1.5, 1.9, y, y + 2.6); }
-    else if (t < 0.85) C.pb.cyl(F, x, z, 0.35, 0.35, y, y + 1.6, 7, C_.steel);
-    else C.pb.beam(F, x, y, z, x, y + rng.range(3, 6), z, 0.05, C_.dark);
+    x = cx + rng.range(-0.7, 0.7) * a; z = cz + rng.range(-0.7, 0.7) * b; const t = rng.next();
+    if (t < 0.5) { const s = rng.range(0.7, 1.3), h = rng.range(0.9, 1.6); if (!fits(s * 1.28)) continue; C.pb.box(F, x, z, s, s * 0.8, y, y + h, C_.steel); C.box(F, x, z, s, s * 0.8, y, y + h); }
+    else if (t < 0.7) { if (Math.min(a, b) < 4 || !fits(2.3)) continue; C.pb.box(F, x, z, 1.5, 1.9, y, y + 2.6, C_.conc); C.box(F, x, z, 1.5, 1.9, y, y + 2.6); }
+    else if (t < 0.85) { if (fits(0.4)) C.pb.cyl(F, x, z, 0.35, 0.35, y, y + 1.6, 7, C_.steel); }
+    else { const h = rng.range(3, 6); if (fits(0.15)) C.pb.beam(F, x, y, z, x, y + h, z, 0.05, C_.dark); }
   }
 }
 function waterTank(C, F, x, z, y) {
