@@ -57,7 +57,7 @@ export class Actor {
 
   // -------------------------------------------------------------- health
   hurt(n, by, kind, src) {
-    if (this.dead || n <= 0 || this.god) return; if (this.mode === 'remote') { this.g.net?.hitActor(this, n, by, kind); return; } if (this.armor > 0 && kind !== 'fall' && kind !== 'drown' && kind !== 'fire') { const a = Math.min(this.armor, n * 0.75); this.armor -= a; n -= a; } this.hp -= n; this.lastBy = by || this.lastBy; this.hurtT = this.g.time; this.onHurt?.(n, by, kind, src); if (this.hp <= 0) this.die(by, kind); }
+    if (this.dead || n <= 0 || this.god) return; if (this.mode === 'remote') { this.g.net?.hitActor(this, n, by, kind); return; } if (this.numb > this.g.time) n *= 0.65; if (this.armor > 0 && kind !== 'fall' && kind !== 'drown' && kind !== 'fire') { const a = Math.min(this.armor, n * 0.75); this.armor -= a; n -= a; } this.hp -= n; this.lastBy = by || this.lastBy; this.hurtT = this.g.time; this.onHurt?.(n, by, kind, src); if (this.hp <= 0) this.die(by, kind); }
   die(by, kind) { if (this.dead) return; this.dead = true; this.hp = 0; this.aim = false; this.deadT = 0; const v = this.veh; if (v) { if (v.M.open) { this.leave(true); this.knock([v.v.x * 0.7, 2.5, v.v.z * 0.7]); } } else if (!this.human.rag) { const h = this.lastHit; this.knock([this.v.x, this.v.y * 0.5, this.v.z], h && this.g.time - h.t < 0.2 ? h : null, 1e9); } this.down = 1e9; this.onDie?.(by, kind); this.g.onDeath?.(this, by, kind); }
 
   // -------------------------------------------------------------- vehicles

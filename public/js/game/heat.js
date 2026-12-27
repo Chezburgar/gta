@@ -19,7 +19,7 @@ import { GUN } from '../data/guns.js';
 const V3 = THREE.Vector3, A = new V3(), B = new V3(), P = [0, 0, 0, 0, 0], R = Math.random, STILL = new V3();
 export const HEATNAMES = ['', 'Warm', 'Toasty', 'Hot', 'Scorching', 'Meltdown'];
 const STEP = [0, 12, 45, 110, 220, 380, 1e9], CARS = [0, 2, 3, 5, 6, 7], HELIS = [0, 0, 0, 1, 1, 2], CREW = [0, 4, 6, 10, 14, 18], GAP = [9, 5, 4, 3.2, 2.6, 2.1], HIDE = [0, 13, 21, 30, 42, 55], ACC = [0.1, 0.12, 0.2, 0.3, 0.4, 0.5];
-const POINTS = { theft: 9, jack: 15, assault: 7, shots: 3, kill: 27, hitcop: 16, copkill: 46, runover: 16, blast: 20, rob: 52, bank: 124, mug: 13, wreck: 9, bumpcop: 13, vault: 115, van: 70, player: 12, heist: 26 };
+const POINTS = { theft: 9, jack: 15, assault: 7, shots: 3, kill: 27, hitcop: 16, copkill: 46, runover: 16, blast: 20, rob: 52, bank: 124, mug: 13, wreck: 9, bumpcop: 13, vault: 115, van: 70, player: 12, heist: 26, break: 26, petty: 5, cashbox: 24 };
 /** How far they look around the place where they last knew you to be. */
 export const AREA = [0, 90, 120, 155, 195, 235];
 /** Who notices what. see, hear: metres. p: how likely each of them is to phone. n: phones in use at once. own: how likely the victim is. */
@@ -27,6 +27,7 @@ const TALK = {
   theft: { see: 34, hear: 12, p: 0.28, n: 1, say: 'a stolen car' }, jack: { see: 38, hear: 10, p: 0.28, n: 1, own: 0.85, say: 'a carjacking' }, assault: { see: 30, hear: 6, p: 0.2, n: 1, own: 0.4, say: 'a fight' }, mug: { see: 26, hear: 4, p: 0.3, n: 1, own: 0.65, say: 'a mugging' },
   shots: { see: 62, hear: 46, p: 0.22, n: 2, say: 'gunshots' }, kill: { see: 46, hear: 10, p: 0.45, n: 2, say: 'a killing' }, player: { see: 46, hear: 10, p: 0.3, n: 1, say: 'a killing' }, runover: { see: 48, hear: 14, p: 0.4, n: 2, say: 'a hit and run' },
   blast: { see: 150, hear: 120, p: 0.4, n: 3, say: 'an explosion' }, wreck: { see: 110, hear: 80, p: 0.35, n: 2, say: 'a burning wreck' }, copkill: { see: 60, hear: 12, p: 0.6, n: 2, say: 'a dead officer' }, heist: { see: 60, hear: 30, p: 0.35, n: 1, say: 'an attack on an armoured truck' },
+  break: { see: 26, hear: 5, p: 0.24, n: 1, say: 'a break-in' }, petty: { see: 20, hear: 5, p: 0.13, n: 1, say: 'some petty theft' }, cashbox: { see: 34, hear: 20, p: 0.3, n: 1, say: 'an attack on a cash machine' },
   rob: { say: 'a hold-up' }, bank: { say: 'a robbery' }, vault: { say: 'a robbery' }, van: { say: 'a robbery' },
 };
 const NEWS = { call: ['phone', (c) => `Somebody called the police about <b>${c.T.say || 'you'}</b>.`], cctv: ['eye', () => 'You were <b>on camera</b>. The police are on their way.'], alarm: ['bell', () => 'The <b>alarm</b> has gone off. The police are on their way.'], radio: ['mic', () => 'The guards <b>called for help</b>. The police are on their way.'], silent: ['mic', () => 'An officer <b>doesn’t answer the radio</b>. They’re coming to look.'], cop: ['police', () => '<b>The police</b> saw that.'] };
@@ -62,7 +63,7 @@ export class Heat {
     const was = this.level; this.pts = Math.min(520, Math.max(this.pts + n, STEP[1] + 1)); if (!this.seen) this.mark(how === 'cop' ? p.p : top); this.sync(); if (!was) this.t = lag ?? (how === 'cop' ? 2 : 3.5) + R() * 3; if (this.level > was || (!was && this.level)) { const N = NEWS[how] || NEWS.call; g.hud?.note(N[1](top), N[0]); } return true;
   }
   /** Everybody and everything that is about to give the player away, for the HUD and the map. */
-  signs() { const g = this.g, L = []; for (const a of g.peds?.callers || []) { const m = a.ai; if (m?.mode === 'call' && !(m.wait > 0) && !a.dead) L.push({ x: a.p.x, y: a.p.y, z: a.p.z, h: 2.3, icon: 'phone', col: '#e2571e', k: m.ring ? m.k : 0, who: a }); } for (const [v, q] of g.peds?.wheels || []) if (!(q.wait > 0)) L.push({ x: v.p.x, y: v.p.y, z: v.p.z, h: v.body.H + 0.7, icon: 'phone', col: '#e2571e', k: q.k }); for (const r of g.venues?.hot || []) if (r.look) L.push({ x: r.look.x, y: r.look.y, z: r.look.z, h: 0.42, icon: 'eye', col: '#d81e4e', k: r.view || 0 }); return L; }
+  signs() { const g = this.g, L = []; for (const a of g.peds?.callers || []) { const m = a.ai; if (m?.mode === 'call' && !(m.wait > 0) && !a.dead) L.push({ x: a.p.x, y: a.p.y, z: a.p.z, h: 2.3, icon: 'phone', col: '#e2571e', k: m.ring ? m.k : 0, who: a }); } for (const [v, q] of g.peds?.wheels || []) if (!(q.wait > 0)) L.push({ x: v.p.x, y: v.p.y, z: v.p.z, h: v.body.H + 0.7, icon: 'phone', col: '#e2571e', k: q.k }); for (const r of g.venues?.hot || []) { if (r.lock) g.venues.homes.signs(r, L); if (r.look) L.push({ x: r.look.x, y: r.look.y, z: r.look.z, h: 0.42, icon: 'eye', col: '#d81e4e', k: r.view || 0 }); } g.street?.signs(L); return L; }
   add(n) { if (this.g.rules.noHeat || this.safe > this.g.time || this.g.player?.dead) return; this.pts = Math.min(520, this.pts + n); this.sync(); }
   mark(q) { this.last.set(q.x, q.y ?? this.g.player.p.y, q.z); this.lastN++; this.hide = 0; }
   sync() { let l = 0; while (l < 5 && this.pts >= STEP[l + 1]) l++; if (l !== this.level) { const up = l > this.level; this.level = l; if (up) this.t = Math.min(this.t, 1.2); this.g.emit('heat', l, up); } }

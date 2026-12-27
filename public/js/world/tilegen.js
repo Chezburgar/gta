@@ -42,7 +42,7 @@ export function indexTiles() {
 export class Tile {
   constructor(def) {
     this.def = def; this.id = def.id; this.x0 = def.x0; this.z0 = def.z0; this.H = null; this.W = null;
-    this.boxes = []; this.circs = []; this.surfs = []; this.views = []; this.props = new Map(); this.meshes = []; this.spots = []; this.lamps = []; this.fx = []; this.signals = []; this.homes = []; this.rooms = []; this.live = false; this.y = 0;
+    this.boxes = []; this.circs = []; this.surfs = []; this.views = []; this.props = new Map(); this.meshes = []; this.spots = []; this.lamps = []; this.fx = []; this.signals = []; this.homes = []; this.rooms = []; this.stops = []; this.live = false; this.y = 0;
   }
   /** Height on the tile's own mesh. */
   at(x, z) { const fx = (x - this.x0) / TS, fz = (z - this.z0) / TS, a = clamp(fx | 0, 0, 63), b = clamp(fz | 0, 0, 63), u = fx - a, v = fz - b, o = b * TN + a, H = this.H; return lerp(lerp(H[o], H[o + 1], u), lerp(H[o + TN], H[o + TN + 1], u), v); }
@@ -54,9 +54,9 @@ export function pushProp(t, type, X, Y, Z, A, s, col, sy = s) {
   const c = Math.cos(A), q = Math.sin(A); p.m.push(c * s, 0, q * s, 0, 0, sy, 0, 0, -q * s, 0, c * s, 0, X, Y, Z, 1); if (col) p.c.push(col[0], col[1], col[2]); else p.c.push(1, 1, 1);
   return p.n++;
 }
-const BREAK = { hydrant: 5, bin: 2, bench: 4, mailbox: 5, newsbox: 3, meter: 3, lamp: 8, lampS: 6, hedge: 5, picket: 3, fence: 7, crate: 5, barrel: 4, signal: 9, cone: 1, umbrella: 1, lounger: 1, bush: 0 };
+const BREAK = { hydrant: 5, bin: 2, bench: 4, mailbox: 5, newsbox: 3, meter: 3, vend: 9, cashbox: 10, lamp: 8, lampS: 6, hedge: 5, picket: 3, fence: 7, crate: 5, barrel: 4, signal: 9, cone: 1, umbrella: 1, lounger: 1, bush: 0 };
 const PANEL_H = { fence: 2.3, picket: 0.95, hedge: 1.3 };
-const BULK = { busstop: [[0, -0.1, 2, 0.85, 2.45, 2.56], [0, -0.68, 1.75, 0.06, 0.3, 2.3], [1.78, -0.1, 0.06, 0.55, 0.4, 2.2]], umbrella: [[0, 0, 1.1, 1.1, 1.95, 2.45]], tent: [[0, 0, 1.4, 0.7, 0, 1.4]], dumpster: [[0, 0, 1.04, 0.66, 0, 1.3]], crate: [[0, 0, 0.63, 0.63, 0, 1.22]], wreck: [[0, 0, 0.92, 2.1, 0.2, 1.2]], newsbox: [[0, 0, 0.55, 0.22, 0.1, 1.05]] }; // what a camera could get into: x, z, half sizes, bottom, top
+const BULK = { busstop: [[0, -0.1, 2, 0.85, 2.45, 2.56], [0, -0.68, 1.75, 0.06, 0.3, 2.3], [1.78, -0.1, 0.06, 0.55, 0.4, 2.2]], umbrella: [[0, 0, 1.1, 1.1, 1.95, 2.45]], tent: [[0, 0, 1.4, 0.7, 0, 1.4]], dumpster: [[0, 0, 1.04, 0.66, 0, 1.3]], crate: [[0, 0, 0.63, 0.63, 0, 1.22]], wreck: [[0, 0, 0.92, 2.1, 0.2, 1.2]], newsbox: [[0, 0, 0.55, 0.22, 0.1, 1.05]], vend: [[0, 0, 0.5, 0.4, 0, 1.9]], cashbox: [[0, 0, 0.45, 0.4, 0, 1.95]] }; // what a camera could get into: x, z, half sizes, bottom, top
 const bulbC = lin('#ffcf94'), bulbW = lin('#dfeaff');
 
 export function makeContext(t) {
@@ -80,8 +80,8 @@ export function makeContext(t) {
   C.inst = (type, F, x, z, y, rot, scale = 1, col = null, r) => {
     const X = F.X(x, z), Z = F.Z(x, z), A = F.ang + rot, n = pushProp(t, type, X, F.y + y, Z, A, scale, col), bk = BREAK[type]; if (BULK[type]) { const f = F.child(x, z, rot, y); for (const q of BULK[type]) C.view(f, ...q); }
     let o = null;
-    if (r === 'panel') { o = makeBox(X, Z, A, 1.5, type === 'hedge' ? 0.42 : 0.08, F.y + y, F.y + y + (PANEL_H[type] || 1.2), type); t.boxes.push(o); } else if (r) { o = makeCirc(X, Z, r * scale, F.y + y, F.y + y + (type === 'wreck' || type === 'crate' ? 1.2 : 1), type); t.circs.push(o); }
-    if (o && bk) { o.prop = { t, type, n }; o.brk = bk; }
+    if (r === 'panel') { o = makeBox(X, Z, A, 1.5, type === 'hedge' ? 0.42 : 0.08, F.y + y, F.y + y + (PANEL_H[type] || 1.2), type); t.boxes.push(o); } else if (r) { o = makeCirc(X, Z, r * scale, F.y + y, F.y + y + (type === 'wreck' || type === 'crate' ? 1.2 : type === 'vend' || type === 'cashbox' ? 1.9 : 1), type); t.circs.push(o); }
+    if (o && bk) { o.prop = { t, type, n }; o.brk = bk; } else if (o) o.what = { t, type, n };
     return n;
   };
   /** Something that shatters: a sheet of glass or the lid of a display case, stretched to size. */

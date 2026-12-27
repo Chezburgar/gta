@@ -6,11 +6,13 @@ import { RNG, hash2 } from '../core/util.js';
 import { signUV, signsOf } from '../render/textures.js';
 import { IN, part } from '../render/inside.js';
 import { COL as C_, PAL, lin, roofBits } from './buildings.js';
+import { PLACES, PLACE_SIZE } from './places.js';
 
-const T = 0.22, CREAM = lin('#efe9dc'), GLASS = [0.62, 0.8, 0.86], CHROME = lin('#c3c8cb'), GOLD = lin('#d9a441'), INK = lin('#17181b');
+const T = 0.22;
+export const CREAM = lin('#efe9dc'), GLASS = [0.62, 0.8, 0.86], CHROME = lin('#c3c8cb'), GOLD = lin('#d9a441'), INK = lin('#17181b');
 /** Frame angles: something in F.child(x, z, DIR.e) looks towards +x. */
-const DIR = { s: 0, n: Math.PI, e: -Math.PI / 2, w: Math.PI / 2 };
-const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+export const DIR = { s: 0, n: Math.PI, e: -Math.PI / 2, w: Math.PI / 2 };
+export const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 
 /** Drawing helpers for one room. y = 0 is the floor. */
 function kit(C, F, r, fl) {
@@ -51,11 +53,11 @@ function kit(C, F, r, fl) {
   };
   return K;
 }
-const local = (g, a, b, G) => { const X = g.X(a, b) - G.x, Z = g.Z(a, b) - G.z; return [X * G.c + Z * G.s, -X * G.s + Z * G.c]; };
+export const local = (g, a, b, G) => { const X = g.X(a, b) - G.x, Z = g.Z(a, b) - G.z; return [X * G.c + Z * G.s, -X * G.s + Z * G.c]; };
 
 /** Outer walls with openings in the front, roof, floor, ceiling and everything solid about them.
  *  gaps: [x, width, y0, y1, kind] left to right; kind d(oor), w(indow), b(ay) or p(lain hole). zb: where the room ends at the back. */
-function shell(C, F, K, o) {
+export function shell(C, F, K, o) {
   const { a, b, H, h, out, tint, gaps, inn, floor, ceil = CREAM, frame = INK, roof = 'roofGravel', seed = 0.3, fl, zb = -b, panes = 1.75 } = o, R = C.rm, G = K.G, r = K.r, top = h + fl;
   C.fb.walls(F, 0, 0, a, b, 0, H, out, tint, seed, 's'); C.fb.flat(F, 0, 0, a, b, H, roof, C_.conc);
   const put = (x0, x1, y0, y1) => { if (x1 - x0 < 0.02 || y1 - y0 < 0.02) return; C.fb.wall(F, x0, b, x1, b, y0, y1, out, tint, seed); if (y0 >= top - 0.01) return; const q0 = y0 - fl, q1 = Math.min(y1 - fl, h); R.wall(G, x1, b - T, x0, b - T, Math.max(0, q0), q1, inn); const c = C.box(G, (x0 + x1) / 2, b - T / 2, (x1 - x0) / 2, T / 2, q0, q1); if (q0 > 1.5) c.slab = true; };
@@ -78,7 +80,7 @@ function shell(C, F, K, o) {
 const blob = (B, F, x, y, s, col, rng, z) => { const P = Array.from({ length: 10 }, (_, i) => { const q = i / 10 * 6.2832, r = s * rng.range(0.62, 1.12), u = x + Math.cos(q) * r, v = y + Math.sin(q) * r * 0.86; return z === undefined ? [u, 0.014, 2 * y - v] : [u, v, z]; }); for (let i = 1; i < 9; i += 2) B.quad(F, [...P[0], ...P[i], ...P[i + 1], ...P[i + 2 > 9 ? 9 : i + 2]], col); };
 /** The big lit name over the door. */
 const signOver = (C, F, b, w, y, sign) => { C.pb.box(F, 0, b + 0.18, w / 2 + 0.15, 0.12, y - w / 8.6, y + w / 8.6, C_.black); C.sb.put(F, 0, y, b + 0.33, w, w / 4.4, signUV(sign)); };
-const bigSign = (C, F, b, w, y, name, back = C_.black) => { C.pb.box(F, 0, b + 0.18, w / 2 + 0.15, 0.12, y - w / 8 - 0.12, y + w / 8 + 0.12, back); C.rm.tex(F, 0, y, b + 0.31, w, w / 4, IN[name], [1, 1, 1], 1.5); };
+export const bigSign = (C, F, b, w, y, name, back = C_.black) => { C.pb.box(F, 0, b + 0.18, w / 2 + 0.15, 0.12, y - w / 8 - 0.12, y + w / 8 + 0.12, back); C.rm.tex(F, 0, y, b + 0.31, w, w / 4, IN[name], [1, 1, 1], 1.5); };
 
 const ROOM = {
   store(C, F, K, rng, gas) {
@@ -218,6 +220,6 @@ const ROOM = {
 const SIZE = { hospital: [17, 10, 19, 'ribbon'], police: [13, 8.5, 11.5, 'panel'], bank: [10, 8.5, 10.5, 'stone'], cars: [13, 7, 6.4, 'lobby'], club: [11, 9, 8.5], mods: [10, 7, 5.8, 'metal'], spray: [10, 7, 5.8], jewel: [7.5, 6.5, 6.2], store: [7.5, 6.5, 4.8], gas: [7.5, 6.5, 4.8], guns: [7.5, 6.5, 5.6], clothes: [7.5, 6.5, 5.6] };
 /** One shop, bank or lobby in front of place p. */
 export function shop(C, F, kind, p) {
-  const [a, b, H, lay] = SIZE[kind]; C.far(F, 0, 0, a, b, 0, H, lay || 'stuccoPlain', C_.white, 0.3); if (!C.t.boxes) return; // the skyline only needs the block
-  const r = { kind, poi: p, id: p?.id ?? 0, lamps: [] }, K = kit(C, F, r, 0.17), rng = new RNG(hash2(r.id, 3) || 7); const k = kind === 'gas' ? 'store' : kind; ROOM[k](C, F, K, rng, kind === 'gas', p?.label === 'Bellwether Bank'); C.room(r); return r;
+  const [a, b, H, lay, ox = 0, oz = 0] = SIZE[kind] || PLACE_SIZE[kind]; C.far(F, ox, oz, a, b, 0, H, lay || 'stuccoPlain', C_.white, 0.3); if (!C.t.boxes) return; // the skyline only needs the block
+  const r = { kind, poi: p, id: p?.id ?? 0, lamps: [] }, K = kit(C, F, r, 0.17), rng = new RNG(hash2(r.id, 3) || 7); const k = kind === 'gas' ? 'store' : kind; if (PLACES[k]) PLACES[k](C, F, K, rng, p?.label || '', kit); else ROOM[k](C, F, K, rng, kind === 'gas', p?.label === 'Bellwether Bank'); C.room(r); return r;
 }

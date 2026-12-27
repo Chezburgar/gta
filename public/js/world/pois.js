@@ -4,7 +4,8 @@ import { DISTRICT, toWorld } from './terrain.js';
 import { nodes, features } from './roads.js';
 
 export const SIDEWALK = 3.4;
-export const SHOP_SIZE = { guns: [15, 13], clothes: [15, 13], mods: [20, 14], cars: [26, 14], store: [15, 13], spray: [20, 14], jewel: [15, 13], hospital: [34, 20], police: [26, 17], bank: [20, 17], club: [22, 18], home: [20, 16] };
+export const SHOP_SIZE = { guns: [15, 13], clothes: [15, 13], mods: [20, 14], cars: [26, 14], store: [15, 13], spray: [20, 14], jewel: [15, 13], hospital: [34, 20], police: [26, 17], bank: [20, 17], club: [22, 18], home: [20, 16],
+  casino: [32, 28], museum: [30, 25.4], pawn: [15, 13], pharmacy: [15, 13], diner: [19, 11.6], arcade: [18, 15], barber: [13, 12], depot: [24.4, 18], house: [24, 27], food: [14, 11] };
 
 // [district, block i, block j, side, kind, label]
 const PLAN = [
@@ -24,13 +25,27 @@ const PLAN = [
   ['main', 8, 3, 's', 'spray'], ['main', 17, 6, 'n', 'spray'], ['main', 3, 10, 's', 'spray'], ['beach', 11, 1, 'n', 'spray'], ['docks', 4, 3, 's', 'spray'], ['foundry', 4, 1, 's', 'spray'], ['maple', 9, 3, 's', 'spray'], ['orchard', 4, 7, 'n', 'spray'], ['mirage', 2, 3, 's', 'spray'], ['cane', 2, 2, 's', 'spray'], ['ember', 1, 1, 's', 'spray'], ['gannet', 3, 1, 's', 'spray'], ['pine', 2, 1, 's', 'spray'],
   ['main', 12, 5, 's', 'jewel'], ['beach', 12, 0, 's', 'jewel'], ['mirage', 7, 4, 'n', 'jewel'], ['key', 4, 1, 's', 'jewel'],
   ['main', 20, 11, 's', 'bank', 'First Bank of Probably'], ['beach', 7, 1, 'n', 'bank', 'First Bank of Probably'], ['maple', 6, 1, 's', 'bank', 'First Bank of Probably'], ['orchard', 5, 6, 's', 'bank', 'First Bank of Probably'], ['cane', 1, 1, 's', 'bank', 'First Bank of Probably'], ['gannet', 2, 2, 's', 'bank', 'First Bank of Probably'],
+  // casinos, museums and everything else with a door and something behind it
+  ['mirage', 6, 3, 's', 'casino', 'Mirage Royale'], ['mirage', 2, 2, 'n', 'casino', 'Golden Gecko'], ['main', 6, 5, 's', 'casino', 'Lucky Thirteen'], ['beach', 4, 1, 's', 'casino', 'Golden Gecko'],
+  ['main', 12, 10, 's', 'museum'], ['mirage', 4, 5, 's', 'museum'], ['gannet', 0, 1, 's', 'museum'],
+  ['main', 4, 5, 'n', 'pawn'], ['main', 15, 10, 's', 'pawn'], ['beach', 9, 1, 'n', 'pawn'], ['docks', 2, 3, 's', 'pawn'], ['maple', 4, 4, 's', 'pawn'], ['orchard', 5, 8, 'n', 'pawn'], ['mirage', 8, 3, 's', 'pawn'], ['ember', 3, 2, 'n', 'pawn'],
+  ['main', 2, 4, 's', 'pharmacy'], ['main', 17, 4, 'n', 'pharmacy'], ['main', 5, 10, 'n', 'pharmacy'], ['main', 10, 10, 's', 'pharmacy'], ['beach', 2, 1, 'n', 'pharmacy'], ['beach', 15, 1, 'n', 'pharmacy'], ['maple', 11, 4, 'n', 'pharmacy'], ['orchard', 3, 7, 's', 'pharmacy'], ['mirage', 1, 5, 's', 'pharmacy'], ['cane', 2, 0, 's', 'pharmacy'],
+  ['main', 12, 1, 's', 'diner'], ['main', 19, 4, 's', 'diner'], ['main', 1, 8, 's', 'diner'], ['docks', 2, 1, 'n', 'diner'], ['foundry', 3, 3, 's', 'diner'], ['maple', 2, 3, 'n', 'diner'], ['orchard', 8, 4, 's', 'diner'], ['gannet', 5, 1, 's', 'diner'], ['pine', 1, 2, 'n', 'diner'], ['ember', 2, 2, 's', 'diner'],
+  ['beach', 8, 0, 's', 'arcade'], ['beach', 17, 1, 'n', 'arcade'], ['main', 2, 2, 's', 'arcade'], ['main', 11, 11, 's', 'arcade'], ['mirage', 5, 1, 's', 'arcade'], ['maple', 7, 4, 's', 'arcade'],
+  ['main', 3, 6, 's', 'barber'], ['main', 16, 3, 's', 'barber'], ['main', 11, 9, 'n', 'barber'], ['beach', 13, 0, 's', 'barber'], ['maple', 5, 5, 'n', 'barber'], ['orchard', 6, 7, 'n', 'barber'], ['mirage', 4, 1, 'n', 'barber'], ['cane', 1, 2, 'n', 'barber'],
+  ['docks', 1, 2, 's', 'depot'], ['docks', 6, 1, 's', 'depot'], ['foundry', 1, 5, 's', 'depot'], ['foundry', 5, 2, 's', 'depot'], ['main', 19, 12, 's', 'depot'],
+  ['beach', 1, 0, 's', 'food', 'Taco Tsunami'], ['beach', 19, 0, 's', 'food', 'Burger Volcano'], ['main', 15, 12, 's', 'food', 'Noodle Cannon'], ['main', 4, 0, 's', 'food', 'Burger Volcano'], ['main', 18, 5, 's', 'food', 'Taco Tsunami'], ['docks', 5, 4, 'n', 'food', 'Burger Volcano'], ['maple', 9, 5, 's', 'food', 'Noodle Cannon'], ['mirage', 5, 4, 's', 'food', 'Taco Tsunami'],
+  ['maple', 0, 2, 's', 'house'], ['maple', 2, 4, 'n', 'house'], ['maple', 4, 1, 'n', 'house'], ['maple', 5, 3, 's', 'house'], ['maple', 9, 1, 's', 'house'], ['maple', 11, 2, 's', 'house'], ['maple', 13, 3, 'n', 'house'], ['maple', 10, 5, 's', 'house'],
+  ['orchard', 0, 3, 's', 'house'], ['orchard', 1, 5, 'n', 'house'], ['orchard', 6, 4, 's', 'house'], ['orchard', 8, 6, 'n', 'house'], ['orchard', 2, 8, 's', 'house'], ['gannet', 0, 2, 'n', 'house'], ['gannet', 6, 2, 'n', 'house'], ['cane', 0, 0, 's', 'house'], ['cane', 4, 0, 's', 'house'], ['ember', 0, 3, 'n', 'house'], ['ember', 4, 0, 's', 'house'], ['pine', 0, 0, 's', 'house'],
+  ['mirage', 0, 2, 's', 'house'], ['mirage', 8, 5, 'n', 'house'], ['key', 1, 1, 's', 'house', 'Villa'], ['key', 5, 0, 's', 'house', 'Villa'], ['key', 6, 1, 'n', 'house', 'Villa'],
 ];
-export const LABEL = { guns: 'Loud Hardware', clothes: 'Second Skin', mods: 'Wrench & Flame', spray: 'Second Coat', jewel: 'Vanderglint', cars: 'Halcyon Motor Haus', store: 'Nite Owl Mart', hospital: 'Mercy Point Hospital', police: 'Island Police', bank: 'Bellwether Bank', club: 'Nightclub', home: 'Safehouse', gas: 'Zip Fuel', race: 'Cinder Ring' };
+export const LABEL = { guns: 'Loud Hardware', clothes: 'Second Skin', mods: 'Wrench & Flame', spray: 'Second Coat', jewel: 'Vanderglint', cars: 'Halcyon Motor Haus', store: 'Nite Owl Mart', hospital: 'Mercy Point Hospital', police: 'Island Police', bank: 'Bellwether Bank', club: 'Nightclub', home: 'Safehouse', gas: 'Zip Fuel', race: 'Cinder Ring',
+  casino: 'Casino', museum: 'Halcyon Museum', pawn: 'Pawn King', pharmacy: 'Placebo Plus', diner: '24H Diner', arcade: 'Tidepool Arcade', barber: 'Ink & Iron', depot: 'Dropkick Parcels', food: 'Food truck', house: 'Somebody’s house' };
 
 export const pois = [];
 export const poiByBlock = new Map();
 /** Where cars drive in, in metres along the front of the shop. The kerb there stays free of posts, trees and parked cars. */
-const BAYS = { spray: [-5.2], mods: [-5.4, 0.6] }, drives = [];
+const BAYS = { spray: [-5.2], mods: [-5.4, 0.6], depot: [-8.6, -2.4] }, drives = [];
 export const bayAt = (p, u) => (BAYS[p.kind] || []).some((b) => Math.abs(u - p.cu - (p.side === 's' ? b : -b)) < 3.7);
 /** Would a car standing at this kerb be in the way of a drive? */
 export const inDrive = (x, z) => drives.some((q) => { const dx = x - q.x, dz = z - q.z, f = dx * q.fx + dz * q.fz; return f > -2 && f < 8 && Math.abs(dx * q.fz - dz * q.fx) < 5.6; });
@@ -51,9 +66,9 @@ export function buildPois() {
     pois.push(poi); const k = `${did}:${i},${j}`; (poiByBlock.get(k) || poiByBlock.set(k, []).get(k)).push(poi);
   }
   for (const f of features) { // roadside shops sit 8.5 m in front of the feature centre
-    if (f.type !== 'gas' && f.type !== 'store') continue;
-    const fx = -Math.sin(f.ang), fz = Math.cos(f.ang), off = f.type === 'gas' ? -4.2 : 7.4;
-    f.poi = { id: pois.length, kind: f.type, label: f.type === 'gas' ? 'Zip Fuel' : 'Nite Owl Mart', x: f.x + fx * off, z: f.z + fz * off, y: f.y + 0.1, fx, fz, feature: f }; pois.push(f.poi);
+    if (f.type !== 'gas' && f.type !== 'store' && f.type !== 'diner') continue;
+    const fx = -Math.sin(f.ang), fz = Math.cos(f.ang), off = f.type === 'gas' ? -4.2 : f.type === 'diner' ? 3.4 : 7.4;
+    f.poi = { id: pois.length, kind: f.type, label: LABEL[f.type], x: f.x + fx * off, z: f.z + fz * off, y: f.y + 0.1, fx, fz, feature: f }; pois.push(f.poi);
   }
 }
 export const poisOf = (kind) => pois.filter((p) => p.kind === kind);

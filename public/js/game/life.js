@@ -10,6 +10,7 @@ import { groundAt, pushCircle, waterLevel } from '../world/collide.js';
 import { waterY } from './phys.js';
 import { gunModel } from './actor.js';
 import { rankOf, rankName, RANKS } from './profile.js';
+import { service } from './fun.js';
 
 const V3 = THREE.Vector3, A = new V3(), R = Math.random, box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 /** Fixed places where aircraft are kept for you. */
@@ -73,7 +74,7 @@ export class Life {
   }
   /** [prompt, action] for a door, or nothing. */
   offer(q, v) {
-    const g = this.g, P = this.p, ui = g.ui, hot = g.heat?.level || 0, busy = 'Come back when the police have gone', no = () => {}, r = q.room, S = g.venues; if (r && (!v || q.kind === 'mods' || q.kind === 'spray') && !S.serves(r)) return r.rob ? null : ['Nobody is serving here for a while. You can guess why', no]; const shut = hot >= 2 && ['guns', 'clothes', 'cars', 'mods', 'club'].includes(q.kind); if (shut) return [busy, no]; const D = v?.D, w = v || (r && S.parked(r));
+    const g = this.g, P = this.p, ui = g.ui, hot = g.heat?.level || 0, busy = 'Come back when the police have gone', no = () => {}, r = q.room, S = g.venues; if (r && (!v || q.kind === 'mods' || q.kind === 'spray') && !S.serves(r)) return r.rob ? null : ['Nobody is serving here for a while. You can guess why', no]; const shut = hot >= 2 && ['guns', 'clothes', 'cars', 'mods', 'club', 'casino', 'museum', 'pawn', 'barber'].includes(q.kind); if (shut) return [busy, no]; const D = v?.D, w = v || (r && S.parked(r));
     switch (q.kind) {
       case 'guns': return [`[use] ${LABEL.guns}: guns and ammo`, () => ui.open('guns', { poi: q })]; case 'clothes': return [`[use] ${LABEL.clothes}: change your look`, () => ui.open('look', { poi: q })]; case 'cars': return [`[use] ${LABEL.cars}: buy a vehicle`, () => ui.open('cars', { poi: q })];
       case 'mods': return w ? (w.type === 'boat' || w.type === 'plane' || w.type === 'heli' ? null : [`[use] ${LABEL.mods}: work on the ${esc(w.D.name)}`, () => ui.open('mods', { poi: q, v: w })]) : ['Drive a vehicle into the workshop for repairs and upgrades', no];
@@ -84,7 +85,7 @@ export class Life {
       case 'police': if (!hot) return null; { const c = [0, 400, 1800, 7500, 20000, 50000][hot]; return [`[use] Make it go away for ${fmtMoney(c)}`, () => { if (this.pay(c)) { g.heat.clear(); g.heat.safe = g.time + 8; } else this.poor(); }]; }
       case 'bank': return ['[use] Ask about your account', () => g.hud?.note(`“You have <b>${fmtMoney(P.cash)}</b>. The vault behind me is none of your business.”`, 'bank')]; case 'club': return [`[use] ${LABEL.club}: hire muscle, hear rumours`, () => ui.open('club', { poi: q })];
       case 'home': { const own = P.homes.includes(q.id) || this.free; if (v) return own && !v.car && D ? null : own && v.car ? [`[use] Put it in the garage`, () => { const c = v.car; g.player.exit(); this.out.delete(c); g.dropVehicle(v); g.hud?.note(`${esc(VEH[c.id].name)} is in the garage.`, 'home'); }] : null; return own ? [`[use] ${q.label}`, () => ui.open('home', { poi: q })] : [`[use] ${q.label}: for sale`, () => ui.open('home', { poi: q })]; }
-    } return null;
+    } return v ? null : service(g, q);
   }
   /** A cab ride, skipping the ride. */
   async cab(x, z, yaw) { const g = this.g; g.sfx?.('door', g.player.p); await g.teleport(x, z, yaw); g.player.hurtT = -99; g.hud?.note('That was quick.', 'flag'); }

@@ -1,6 +1,6 @@
 // Fills street grids: what stands on every block, how pavements are furnished,
 // and the one-off areas such as parks, the docks and the airport.
-import { RNG, clamp, lerp, hash2 } from '../core/util.js';
+import { RNG, clamp, lerp, hash2, rand2 } from '../core/util.js';
 import { HOODS } from './layout.js';
 import { DISTRICT, toWorld } from './terrain.js';
 import { Frame, WHITE } from './builders.js';
@@ -37,7 +37,9 @@ function furnish(C, F, d, i, j, u0, v0, u1, v1, rng, o = {}) {
     if (o.plain) return;
     const put = (p, type, off = 0.2, r = 0.3) => { if (rng.chance(p)) { const [x, z] = at(rng.range(0.12, 0.88)); if (!shut(x)) C.inst(type, F, x - Math.sin(rot) * -off * 0, z, CURB, rot, 1, null, r); } };
     put(0.5, 'hydrant'); put(0.65, 'bin'); put(0.4, 'bench', 0.4, 0.5); put(0.22, 'mailbox'); put(0.25, 'newsbox');
-    if (rng.chance(0.14) && L > 60 && !shut(at(0.3)[0])) { const [x, z] = at(0.3); C.inst('busstop', F, x, z, CURB, rot, 1, null, 0); C.box(F.child(x, z, rot), 0, -0.55, 1.9, 0.08, CURB, 2.5); }
+    // machines have their backs to the traffic; their own dice, so that nothing else moves
+    if (L > 40) for (const [k, p, type] of [[1, 0.2, 'vend'], [2, d.style === 'city' || d.style === 'casino' || d.style === 'beach' ? 0.2 : 0.08, 'cashbox']]) { if (rand2(i * 31 + s, j * 17 + k, 4711 + d.nu) > p) continue; const [x, z] = at(0.2 + 0.6 * rand2(i * 13 + s, j * 29 + k, 911)); if (!shut(x)) C.inst(type, F, x, z, CURB, rot + Math.PI, 1, null, 0.42); }
+    if (rng.chance(0.14) && L > 60 && !shut(at(0.3)[0])) { const [x, z] = at(0.3); C.inst('busstop', F, x, z, CURB, rot, 1, null, 0); C.t.stops?.push([F.X(x, z), F.y + CURB, F.Z(x, z), F.ang + rot]); C.box(F.child(x, z, rot), 0, -0.55, 1.9, 0.08, CURB, 2.5); }
     if (o.meters) for (let k = 0; k < L / 7; k++) { if (rng.chance(0.4)) continue; const [x, z] = at((k * 7 + 5) / L); if ((k * 7 + 5) < L - 5 && !shut(x)) C.inst('meter', F, x, z, CURB, rot, 1, null, 0.12); }
   });
 }
@@ -52,7 +54,7 @@ function rows(C, F, R, rng, lo, hi, alley, pl, make, set = 0) {
     for (const p of pl) if (p.side === side) { // reserved shop lot at the west end
       const [w, dd] = SHOP_SIZE[p.kind], f = F.child(p.cu, side === 's' ? b1 - dd / 2 - 0.2 : b0 + dd / 2 + 0.2, side === 's' ? 0 : Math.PI);
       if (p.kind === 'home') { if (C.home) C.home(p); B.hotel(C, f, { w: 20, d: 16, floors: p.d.id === 'main' ? 9 : 2, seed: hash2(p.id, 5), tint: PAL.pastel[p.id % 8], sign: signsOf('hotel')[p.id % 4] }); } else shop(C, f, p.kind, p);
-      start = p.cu + w / 2 + 1; const back = dep - dd - 2; if (back > 5) C.inst('dumpster', F, p.cu, side === 's' ? b1 - dd - 2.4 : b0 + dd + 2.4, CURB, 0, 1, null, 0.9);
+      start = p.cu + w / 2 + 1; const back = dep - dd - 2; if (back > 5 && p.kind !== 'house' && p.kind !== 'food') C.inst('dumpster', F, p.cu, side === 's' ? b1 - dd - 2.4 : b0 + dd + 2.4, CURB, 0, 1, null, 0.9);
       if (p.kind === 'police') for (let k = 0; k < 2; k++) C.spot(F, p.cu - 6 + k * 9, side === 's' ? b1 + SW + 1.5 : b0 - SW - 1.5, Math.PI / 2, 'police');
     }
     lots(start, a1, lo, hi, rng).forEach(([x0, x1], k) => make(F.child((x0 + x1) / 2, side === 's' ? b1 - dep / 2 - set : b0 + dep / 2 + set, side === 's' ? 0 : Math.PI), x1 - x0, dep, new RNG(rng.int(1e9)), side, k));
@@ -111,6 +113,8 @@ function industrialBlock(C, F, d, i, j, r, rng, pl) {
   furnish(C, F, d, i, j, u0, v0, u1, v1, rng, { plain: true });
 }
 
+/** A block with somebody's house on it stays a block of houses. */
+const homely = (pl) => pl.some((p) => p.kind === 'house');
 /** Detached houses with drives, gardens and the odd pool. */
 function houseRows(C, F, R, rng, pl, o = {}) {
   const lawn = o.lawn || LAWN, dep = (R[3] - R[1]) / 2;
@@ -130,14 +134,14 @@ function casinoTown(C, F, d, i, j, r, rng, pl) {
   const [u0, v0, u1, v1] = r, strip = Math.abs(i - 4) <= 2 && j > 0 && j < d.nv - 1, sandy = lin('#e2c79a');
   if (strip) { const R = pavement(C, F, u0, v0, u1, v1, 'plaza', lin('#f0dcc0')); rows(C, F, R, rng, 28, 46, 8, pl, (f, w, dp, g) => { if (g.chance(0.6)) B.hotel(C, f, { w: w - 4, d: dp - 6, floors: 6 + g.int(16), seed: g.int(1e9), tint: g.pick([...PAL.pastel, ...PAL.stucco]), sign: g.pick(signsOf('casino')), facade: g.pick(['hotel', 'glassFin', 'deco']) }); else B.midrise(C, f, { w: w - 2, d: dp - 3, floors: 2 + g.int(4), seed: g.int(1e9), facade: 'deco', tint: g.pick(PAL.pastel), neon: true, sign: g.pick([...signsOf('casino'), ...signsOf('bar'), ...signsOf('club')]) }); }); furnish(C, F, d, i, j, u0, v0, u1, v1, rng, { treeGap: 0.1 }); return; }
   const R = pavement(C, F, u0, v0, u1, v1, 'sand', lin('#f2ddb8'), 2.6);
-  if (rng.chance(0.4)) houseRows(C, F, R, rng, pl, { trees: ['palm', 'cactus'], make: (c, f, s) => B.house(c, f, { ...s, mat: 'stuccoPlain', tint: new RNG(s.seed).pick(PAL.stucco), roof: 'roofTile', floors: 1 }), pool: 0.4 });
+  if (rng.chance(0.4) || homely(pl)) houseRows(C, F, R, rng, pl, { trees: ['palm', 'cactus'], make: (c, f, s) => B.house(c, f, { ...s, mat: 'stuccoPlain', tint: new RNG(s.seed).pick(PAL.stucco), roof: 'roofTile', floors: 1 }), pool: 0.4 });
   else rows(C, F, R, rng, 16, 30, 14, pl, (f, w, dp, g) => (g.chance(0.4) ? B.midrise(C, f.child(0, 4), { w: w - 3, d: dp - 10, floors: 1 + g.int(2), seed: g.int(1e9), facade: 'stucco', tint: g.pick(PAL.stucco), sign: g.pick([...signsOf('motel'), ...signsOf('food'), ...signsOf('shop')]), neon: g.chance(0.4), tank: false }) : B.warehouse(C, f, { w: Math.min(w - 4, 22), d: dp - 12, h: 5.5, seed: g.int(1e9) })));
   furnish(C, F, d, i, j, u0, v0, u1, v1, rng, { trees: ['palm', 'cactus'], treeGap: 0.6, plain: true });
 }
 function townBlock(C, F, d, i, j, r, rng, pl) {
   const [u0, v0, u1, v1] = r, main = j === (d.nv >> 1) || j === (d.nv >> 1) - 1, alp = d.style === 'alpine', har = d.style === 'harbor';
   const R = pavement(C, F, u0, v0, u1, v1, 'grass', alp ? [0.9, 1, 0.9] : LAWN, 2.8), tree = alp || har ? ['pine'] : ['oak', 'maple', 'elm'];
-  if (main || pl.length) rows(C, F, R, rng, 11, 19, 16, pl, (f, w, dp, g) => { const dd = Math.min(dp - 3, 17), ff = f.child(0, (dp - dd) / 2); if (g.chance(0.15)) { C.gr.rect(ff, -w / 2 + 0.5, -dd / 2, w / 2 - 0.5, dd / 2, CURB + 0.02, 'parking'); for (let k = 0; k < 2; k++) if (g.chance(0.7)) C.spot(ff, -w / 4 + k * w / 2, dd / 4 - 2, 0, 'any'); return; } B.midrise(C, ff, { w: w - 0.4, d: dd, floors: 1 + g.int(alp ? 2 : 3), seed: g.int(1e9), facade: g.pick(alp ? ['stucco', 'brick'] : har ? ['stucco', 'brick', 'panel'] : ['brick', 'brickArch', 'stucco']), tint: g.pick(har ? PAL.siding : [...PAL.brick, ...PAL.stucco]), tank: false, sign: g.pick([...signsOf('shop'), ...signsOf('food'), ...signsOf('bar')]) }); });
+  if (!homely(pl) && (main || pl.length)) rows(C, F, R, rng, 11, 19, 16, pl, (f, w, dp, g) => { const dd = Math.min(dp - 3, 17), ff = f.child(0, (dp - dd) / 2); if (g.chance(0.15)) { C.gr.rect(ff, -w / 2 + 0.5, -dd / 2, w / 2 - 0.5, dd / 2, CURB + 0.02, 'parking'); for (let k = 0; k < 2; k++) if (g.chance(0.7)) C.spot(ff, -w / 4 + k * w / 2, dd / 4 - 2, 0, 'any'); return; } B.midrise(C, ff, { w: w - 0.4, d: dd, floors: 1 + g.int(alp ? 2 : 3), seed: g.int(1e9), facade: g.pick(alp ? ['stucco', 'brick'] : har ? ['stucco', 'brick', 'panel'] : ['brick', 'brickArch', 'stucco']), tint: g.pick(har ? PAL.siding : [...PAL.brick, ...PAL.stucco]), tank: false, sign: g.pick([...signsOf('shop'), ...signsOf('food'), ...signsOf('bar')]) }); });
   else houseRows(C, F, R, rng, pl, { trees: tree, make: alp ? (c, f, s) => B.cabin(c, f, { ...s, rh: 3.8 }) : har ? (c, f, s) => B.house(c, f, { ...s, mat: 'siding', tint: new RNG(s.seed).pick(PAL.siding) }) : B.house, noDrive: alp });
   furnish(C, F, d, i, j, u0, v0, u1, v1, rng, { trees: tree, treeGap: 0.4, plain: !main });
 }
