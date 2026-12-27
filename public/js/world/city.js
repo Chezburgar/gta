@@ -6,7 +6,8 @@ import { DISTRICT, toWorld } from './terrain.js';
 import { Frame, WHITE } from './builders.js';
 import * as B from './buildings.js';
 import { PAL, COL, lin } from './buildings.js';
-import { blockRect, poiByBlock, bayAt, SHOP_SIZE, SIDEWALK as SW } from './pois.js';
+import { blockRect, poiByBlock, bayAt, sizeOf, SIDEWALK as SW } from './pois.js';
+import { homeOf } from '../data/homes.js';
 import { signsOf } from '../render/textures.js';
 import { airport, lot } from './airport.js';
 import { shop } from './interiors.js';
@@ -66,9 +67,9 @@ function rows(C, F, R, rng, lo, hi, alley, pl, make, set = 0) {
   for (const side of ['s', 'n']) {
     let start = a0;
     for (const p of pl) if (p.side === side) { // reserved shop lot at the west end
-      const [w, dd] = SHOP_SIZE[p.kind], f = F.child(p.cu, side === 's' ? b1 - dd / 2 - 0.2 : b0 + dd / 2 + 0.2, side === 's' ? 0 : Math.PI);
-      if (p.kind === 'home') { if (C.home) C.home(p); B.hotel(C, f, { w: 20, d: 16, floors: p.d.id === 'main' ? 9 : 2, seed: hash2(p.id, 5), tint: PAL.pastel[p.id % 8], sign: signsOf('hotel')[p.id % 4] }); } else shop(C, f, p.kind, p);
-      start = p.cu + w / 2 + 1; const back = dep - dd - 2; if (back > 5 && p.kind !== 'house' && p.kind !== 'food') C.inst('dumpster', F, p.cu, side === 's' ? b1 - dd - 2.4 : b0 + dd + 2.4, CURB, 0, 1, null, 0.9);
+      const [w, dd] = sizeOf(p), f = F.child(p.cu, side === 's' ? b1 - dd / 2 - 0.2 : b0 + dd / 2 + 0.2, side === 's' ? 0 : Math.PI);
+      shop(C, f, p.kind, p);
+      start = p.cu + w / 2 + 1; const back = dep - dd - 2; if (back > 5 && !lived(p) && p.kind !== 'food') C.inst('dumpster', F, p.cu, side === 's' ? b1 - dd - 2.4 : b0 + dd + 2.4, CURB, 0, 1, null, 0.9);
       if (p.kind === 'police') for (let k = 0; k < 2; k++) C.spot(F, p.cu - 6 + k * 9, side === 's' ? b1 + SW + 1.5 : b0 - SW - 1.5, Math.PI / 2, 'police');
     }
     lots(start, a1, lo, hi, rng).forEach(([x0, x1], k) => make(F.child((x0 + x1) / 2, side === 's' ? b1 - dep / 2 - set : b0 + dep / 2 + set, side === 's' ? 0 : Math.PI), x1 - x0, dep, new RNG(rng.int(1e9)), side, k));
@@ -128,7 +129,7 @@ function industrialBlock(C, F, d, i, j, r, rng, pl) {
 }
 
 /** A block with somebody's house on it stays a block of houses. */
-const homely = (pl) => pl.some((p) => p.kind === 'house');
+const lived = (p) => p.kind === 'house' || (p.kind === 'home' && homeOf(p.label).lot === 'house'), homely = (pl) => pl.some(lived);
 /** Detached houses with drives, gardens and the odd pool. */
 function houseRows(C, F, R, rng, pl, o = {}) {
   const lawn = o.lawn || LAWN, dep = (R[3] - R[1]) / 2;

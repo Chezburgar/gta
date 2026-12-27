@@ -3,6 +3,8 @@
 import { DISTRICT, toWorld } from './terrain.js';
 import { nodes, features } from './roads.js';
 
+import { homeOf, LOTS } from '../data/homes.js';
+
 export const SIDEWALK = 3.4;
 export const SHOP_SIZE = { guns: [15, 13], clothes: [15, 13], mods: [20, 14], cars: [26, 14], store: [15, 13], spray: [20, 14], jewel: [15, 13], hospital: [34, 20], police: [26, 17], bank: [20, 17], club: [22, 18], home: [20, 16],
   casino: [32, 28], museum: [30, 25.4], pawn: [15, 13], pharmacy: [15, 13], diner: [19, 11.6], arcade: [18, 15], barber: [13, 12], depot: [24.4, 18], house: [24, 27], food: [14, 11] };
@@ -38,9 +40,14 @@ const PLAN = [
   ['maple', 0, 2, 's', 'house'], ['maple', 2, 4, 'n', 'house'], ['maple', 4, 1, 'n', 'house'], ['maple', 5, 3, 's', 'house'], ['maple', 9, 1, 's', 'house'], ['maple', 11, 2, 's', 'house'], ['maple', 13, 3, 'n', 'house'], ['maple', 10, 5, 's', 'house'],
   ['orchard', 0, 3, 's', 'house'], ['orchard', 1, 5, 'n', 'house'], ['orchard', 6, 4, 's', 'house'], ['orchard', 8, 6, 'n', 'house'], ['orchard', 2, 8, 's', 'house'], ['gannet', 0, 2, 'n', 'house'], ['gannet', 6, 2, 'n', 'house'], ['cane', 0, 0, 's', 'house'], ['cane', 4, 0, 's', 'house'], ['ember', 0, 3, 'n', 'house'], ['ember', 4, 0, 's', 'house'], ['pine', 0, 0, 's', 'house'],
   ['mirage', 0, 2, 's', 'house'], ['mirage', 8, 5, 'n', 'house'], ['key', 1, 1, 's', 'house', 'Villa'], ['key', 5, 0, 's', 'house', 'Villa'], ['key', 6, 1, 'n', 'house', 'Villa'],
+  // more homes for sale, described in data/homes.js
+  ['maple', 3, 3, 's', 'home', 'Cardigan Row house'], ['maple', 12, 1, 's', 'home', 'Maplewood family home'], ['orchard', 0, 6, 's', 'home', 'Orchard End'], ['orchard', 4, 2, 's', 'home', 'Vesper Lane villa'], ['cane', 3, 1, 's', 'home', 'Cane farmhouse'], ['mirage', 0, 4, 's', 'home', 'Dune Road casita'], ['key', 2, 0, 's', 'home', 'Flamingo villa'], ['main', 16, 8, 's', 'home', 'Old Quarter loft'],
 ];
 export const LABEL = { guns: 'Loud Hardware', clothes: 'Second Skin', mods: 'Wrench & Flame', spray: 'Second Coat', jewel: 'Vanderglint', cars: 'Halcyon Motor Haus', store: 'Nite Owl Mart', hospital: 'Mercy Point Hospital', police: 'Island Police', bank: 'Bellwether Bank', club: 'Nightclub', home: 'Safehouse', gas: 'Zip Fuel', race: 'Cinder Ring',
   casino: 'Casino', museum: 'Halcyon Museum', pawn: 'Pawn King', pharmacy: 'Placebo Plus', diner: '24H Diner', arcade: 'Tidepool Arcade', barber: 'Ink & Iron', depot: 'Dropkick Parcels', food: 'Food truck', house: 'Somebody’s house' };
+
+/** Frontage and depth of a place. */
+export const sizeOf = (p) => (p.kind === 'home' ? LOTS[homeOf(p.label).lot] : SHOP_SIZE[p.kind]);
 
 export const pois = [];
 export const poiByBlock = new Map();
@@ -58,7 +65,7 @@ export function buildPois() {
   if (pois.length) return;
   for (const [did, i, j, side, kind, label] of PLAN) {
     const d = DISTRICT[did]; if (!d.us || i >= d.nu || j >= d.nv) continue;
-    const [u0, v0, , v1] = blockRect(d, i, j), [w] = SHOP_SIZE[kind];
+    const [u0, v0, , v1] = blockRect(d, i, j), [w] = sizeOf({ kind, label });
     const cu = u0 + SIDEWALK + 1 + w / 2, v = side === 's' ? v1 - SIDEWALK * 0.55 : v0 + SIDEWALK * 0.55, p = toWorld(d, cu, v, [0, 0]);
     const s = side === 's' ? 1 : -1, face = toWorld({ cx: 0, cz: 0, cos: d.cos, sin: d.sin }, 0, s, [0, 0]);
     const poi = { id: pois.length, kind, label: label || LABEL[kind], x: p[0], z: p[1], y: d.elev + 0.15, fx: face[0], fz: face[1], d, i, j, side, cu };

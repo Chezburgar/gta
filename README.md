@@ -52,6 +52,7 @@ Robberies and jobs are open from the start, and robberies aren't missions: you w
 | Honk at somebody | Pull up next to a fast car, or next to another player, and honk. If they accept, the first one across town wins. |
 | Quarter mile | Two strips with start lights. Stop in the free lane and wait for green. |
 | Speed cameras and drift stretches | Twelve cameras keep your top speed, and eight twisty roads count points for going sideways. |
+| Homes | Sixteen are for sale, from a motel room to a penthouse with a hot tub on the roof. See below. |
 | Airport | Take any plane from the stands or the hangars, from a small propeller plane to an airliner. The planes overhead follow a timetable, the same one for everybody. |
 
 Stolen money is yours once you're away and nobody is after you. Die or get arrested before that and it's gone.
@@ -75,6 +76,21 @@ Behind the gate of the "Cinder Geothermal" power station, at the end of the road
 Nobody there calls the police. Afterwards the place stays full of lava for 21 minutes.
 
 </details>
+
+## A home of your own
+
+Every home for sale stands open, so walk in and look around before you buy. The papers are on the small table by the front door, and the phone lists them all under **Homes**. They cost between $24,000 and $2,400,000, and there is no level to reach first.
+
+| In the house | What it does |
+| --- | --- |
+| Bed | You sleep until morning or evening, heal, save, and start here the next time you play. Online the clock belongs to everybody, so it's only a nap. |
+| Safe | Money in the safe stays yours when you die or get arrested. |
+| Garage | One or two cars, depending on the home. Park a car of yours inside and it lives there. |
+| Wall of guns | Shows your best weapons and fills up your ammo. |
+| Shelf | One cup for every medal you win in races. |
+| The rest | Wardrobe, TV with four channels, music, kitchen, shower, sofa, and a computer to order cars. |
+
+The condo and the penthouse are on top of tower blocks. You take the lift, and there's a terrace with a hot tub. Friends can come in and watch TV with you. If you sell a home you get 70 percent back.
 
 ## The police only know what they're told
 
@@ -126,7 +142,9 @@ This is separate from your stations. Every player can search for any song and pl
 - Like songs, make lists, and see what comes up next. All of that is kept in the player's browser.
 - Whatever is on the dial plays in every vehicle. On foot, put your earbuds in and it goes with you. Other players see the earbuds.
 
-The songs come out of YouTube's own player, which stays in view as a small picture while it plays. YouTube's rules ask for that. On an iPhone the first song may need a tap on the picture.
+The songs come out of YouTube's own player, which is hidden while it plays. It only comes into view when it needs a hand: on an iPhone the first song may need a tap on it, and when an ad holds up the song you can skip it there. The game can't block ads, because browsers don't let a page reach into YouTube's player.
+
+YouTube's rules for its player ask that the video stays visible. If you ever get a complaint, set `PICTURE` to `true` at the top of `public/js/audio/tube.js` and the small picture is back.
 
 **The keys** are not in the game. It asks the Supabase functions `yt` and `radio`, the same ones Orion uses, and those hold the YouTube and Groq keys. When you change a key there, nothing changes here. YouTube allows about 100 new searches a day, and Orion and the game share them. The game remembers what it found for four days, and when the day's searches are used up, saved lists and pasted links still play.
 
@@ -223,7 +241,8 @@ There is no build step: edit a file, reload the page.
 | Jobs | `public/js/data/jobs.js` |
 | Race routes, speed cameras, drift stretches | `public/js/data/tracks.js` |
 | Towns, roads, coast and mountains | `public/js/world/layout.js` |
-| Rooms you can walk into | `public/js/world/interiors.js` |
+| Homes for sale and their prices | `public/js/data/homes.js` |
+| Rooms you can walk into | `public/js/world/interiors.js`, `public/js/world/dwell.js` |
 | Robberies | `public/js/game/venues.js`, `public/js/game/cashvan.js` |
 | Shop screens | `public/js/ui/shops.js` |
 | Planes and helicopters overhead | `public/js/game/flights.js` |

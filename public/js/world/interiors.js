@@ -7,6 +7,7 @@ import { signUV, signsOf } from '../render/textures.js';
 import { IN, part } from '../render/inside.js';
 import { COL as C_, PAL, lin, roofBits } from './buildings.js';
 import { PLACES, PLACE_SIZE } from './places.js';
+import { home, homeFar } from './dwell.js';
 
 const T = 0.22;
 export const CREAM = lin('#efe9dc'), GLASS = [0.62, 0.8, 0.86], CHROME = lin('#c3c8cb'), GOLD = lin('#d9a441'), INK = lin('#17181b');
@@ -220,6 +221,6 @@ const ROOM = {
 const SIZE = { hospital: [17, 10, 19, 'ribbon'], police: [13, 8.5, 11.5, 'panel'], bank: [10, 8.5, 10.5, 'stone'], cars: [13, 7, 6.4, 'lobby'], club: [11, 9, 8.5], mods: [10, 7, 5.8, 'metal'], spray: [10, 7, 5.8], jewel: [7.5, 6.5, 6.2], store: [7.5, 6.5, 4.8], gas: [7.5, 6.5, 4.8], guns: [7.5, 6.5, 5.6], clothes: [7.5, 6.5, 5.6] };
 /** One shop, bank or lobby in front of place p. */
 export function shop(C, F, kind, p) {
-  const [a, b, H, lay, ox = 0, oz = 0] = SIZE[kind] || PLACE_SIZE[kind]; C.far(F, ox, oz, a, b, 0, H, lay || 'stuccoPlain', C_.white, 0.3); if (!C.t.boxes) return; // the skyline only needs the block
-  const r = { kind, poi: p, id: p?.id ?? 0, lamps: [] }, K = kit(C, F, r, 0.17), rng = new RNG(hash2(r.id, 3) || 7); const k = kind === 'gas' ? 'store' : kind; if (PLACES[k]) PLACES[k](C, F, K, rng, p?.label || '', kit); else ROOM[k](C, F, K, rng, kind === 'gas', p?.label === 'Bellwether Bank'); C.room(r); return r;
+  if (kind === 'home') homeFar(C, F, p.label); else { const [a, b, H, lay, ox = 0, oz = 0] = SIZE[kind] || PLACE_SIZE[kind]; C.far(F, ox, oz, a, b, 0, H, lay || 'stuccoPlain', C_.white, 0.3); } if (!C.t.boxes) return; // the skyline only needs the block
+  const r = { kind, poi: p, id: p?.id ?? 0, lamps: [] }, K = kit(C, F, r, 0.17), rng = new RNG(hash2(r.id, 3) || 7); const k = kind === 'gas' ? 'store' : kind; if (kind === 'home') home(C, F, K, rng, p.label, kit); else if (PLACES[k]) PLACES[k](C, F, K, rng, p?.label || '', kit); else ROOM[k](C, F, K, rng, kind === 'gas', p?.label === 'Bellwether Bank'); C.room(r); return r;
 }

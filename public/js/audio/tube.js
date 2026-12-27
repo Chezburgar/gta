@@ -1,10 +1,10 @@
 // Songs from YouTube, for the car and for the earbuds. YouTube's own player plays them,
-// in view, and only the player who picked them hears them. Searching goes through a
+// out of sight, and only the player who picked them hears them. Searching goes through a
 // server function that keeps the key, and the answers are remembered here for a while:
 // YouTube allows only so many searches a day.
 import { MUSIC } from '../net/config.js';
 
-const DAY = 864e5, KEEP = 'heat-island-music', SEEN = 'heat-island-found', WIDE = 356, HIGH = 200;
+const DAY = 864e5, KEEP = 'heat-island-music', SEEN = 'heat-island-found', PICTURE = false, WIDE = 356, HIGH = 200;
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const plain = (s) => (/&[#\w]+;/.test(s) ? new DOMParser().parseFromString(s, 'text/html').documentElement.textContent : s), low = (s) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
 const song = (s) => (s && /^[\w-]{11}$/.test(s.id) ? { id: s.id, t: String(s.t || '').slice(0, 120), by: String(s.by || '').slice(0, 80), s: Math.max(0, Math.round(+s.s) || 0) } : null), songs = (L) => (Array.isArray(L) ? L.map(song).filter(Boolean) : []);
@@ -71,7 +71,7 @@ export class Tube {
   seek(k) { const s = k * this.length(); if (this.had && this.loaded === this.cur?.id) this.P.seekTo(s, true); else this.from = s; }
   level() { const S = this.A.g.prof.set, v = Math.round(100 * Math.min(1, 1.3 * (S.vol ?? 0.8) ** 1.6 * (S.music ?? 0.6) ** 1.6)); if (v !== this.v) { this.v = v; this.P.setVolume(v); } }
   make() {
-    if (this.making || performance.now() < this.wait) return; this.making = true; const B = (this.box ??= document.body.appendChild(Object.assign(document.createElement('div'), { className: 'tube off', innerHTML: '<div class="vid"></div><p>Tap the video to start it</p>' })));
+    if (this.making || performance.now() < this.wait) return; this.making = true; const B = (this.box ??= document.body.appendChild(Object.assign(document.createElement('div'), { className: 'tube off', innerHTML: '<div class="vid"></div><p></p>' })));
     player().then((YT) => { const n = document.createElement('div'); B.firstChild.replaceChildren(n); this.P = new YT.Player(n, { width: WIDE, height: HIGH, playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, rel: 0, playsinline: 1, origin: location.origin }, events: { onReady: () => { this.ready = true; this.t0 = performance.now(); this.v = null; this.P.unMute?.(); this.level(); this.tick(); }, onStateChange: (e) => this.turn(e.data), onError: () => this.fail() } }); }, () => { this.making = false; this.wait = performance.now() + 6000; if (this.lost = (this.lost || 0) + 1, this.lost > 2) { this.lost = 0; this.held = true; this.A.g.ui?.toast('YouTube can’t be reached from here.', 5000); this.show?.(); } });
   }
   /** YouTube says what its player is doing. */
@@ -87,15 +87,15 @@ export class Tube {
   /** Several times a second: makes the player do what it should. */
   tick() {
     const c = this.cur, P = this.P, now = performance.now(); if (!this.on || !c || this.held || document.hidden) return this.hush(); if (!P) return this.make(); if (!this.ready) return; this.level();
-    if (this.loaded !== c.id) { this.loaded = c.id; this.had = this.ask = false; this.state = -1; this.t0 = now; this.again = now + 1800; P.loadVideoById({ videoId: c.id, startSeconds: this.from > 3 && !(c.s && this.from > c.s - 8) ? Math.floor(this.from) : 0 }); return; }
-    const st = this.state; if (st === 1) { if (now - this.at > 15000) this.keep(); if (this.i === this.q.length - 1 && this.q.length < 8 && this.near !== c.id && this.place() > 20) { this.near = c.id; this.more(); } return; }
+    if (this.loaded !== c.id) { this.loaded = c.id; this.had = this.ask = this.ad = false; this.state = -1; this.t0 = this.mvT = now; this.again = now + 1800; P.loadVideoById({ videoId: c.id, startSeconds: this.from > 3 && !(c.s && this.from > c.s - 8) ? Math.floor(this.from) : 0 }); return; }
+    const st = this.state; if (st === 1) { const t = P.getCurrentTime?.() || 0; if (t !== this.mv) { this.mv = t; this.mvT = now; this.ad = false; } else if (now - this.mvT > 3000) this.ad = true; if (now - this.at > 15000) this.keep(); if (this.i === this.q.length - 1 && this.q.length < 8 && this.near !== c.id && this.place() > 20) { this.near = c.id; this.more(); } return; }
     if (st !== 3 && st !== 0 && !this.ask) { if (now > this.again) { this.again = now + 1500; P.playVideo(); } if (!this.had && now - this.t0 > 4000) { this.ask = true; this.show?.(); } }
   }
 
   // ---------------------------------------------------------------- where the video is
-  /** Every frame: in the music screen it has its place there, in the game it is a small tile. Moving it in the page would start it anew, so it floats above. */
+  /** Every frame. The video stays hidden (PICTURE = true brings it back) unless it needs a hand: an iPhone wants the first tap on it, and while it says it plays but stands still there is most likely an ad to skip. Taking it out of the page would start it anew, so it floats above. */
   face() {
-    const B = this.box; if (!B) return; const D = document, spot = this.spot, vis = this.on && !!this.cur && (spot || !this.held), k = vis ? (spot ? 'seat' : 'dock') : 'off', cls = 'tube ' + k + (this.ask && vis ? ' ask' : ''); if (B.className !== cls) B.className = cls; if (vis) { const [x, y, w] = spot ? this.over(spot.getBoundingClientRect()) : this.dock(), t = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(w / WIDE).toFixed(4)})`; if (t !== this.pos) { this.pos = t; B.style.transform = t; } }
+    const B = this.box; if (!B) return; const D = document, spot = this.spot, on = this.on && !!this.cur, hand = on && !this.held && (this.ask || (this.ad && this.state === 1)), vis = hand || (PICTURE && on && (spot || !this.held)), k = vis ? (spot ? 'seat' : 'dock') : on && !this.held ? 'hid' : 'off', cls = 'tube ' + k + (hand ? ' ask' : ''); if (B.className !== cls) { B.className = cls; if (hand) B.lastChild.textContent = this.ask ? 'Tap the video to start it' : 'An ad? Skip it here'; } if (vis) { const [x, y, w] = spot ? this.over(spot.getBoundingClientRect()) : this.dock(), t = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(w / WIDE).toFixed(4)})`; if (t !== this.pos) { this.pos = t; B.style.transform = t; } }
     // a click on the video takes the keyboard with it: give it back
     if (D.activeElement?.tagName === 'IFRAME' && B.contains(D.activeElement)) { if ((this.kb = (this.kb || 0) + 1) > 20) { this.kb = 0; D.activeElement.blur(); window.focus(); } } else this.kb = 0;
   }
