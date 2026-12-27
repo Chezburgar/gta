@@ -1,6 +1,6 @@
 # Heat Island
 
-An original open-world online crime sandbox that runs in the browser. One volcanic island, 12 by 12 km, with a big city, beaches, farmland, desert, forest and snow. There are 332 vehicles, 299 weapons, 30 jobs, shops and banks you can walk into and rob, police that hunt you, an airport with planes coming and going, homes, a garage without a limit, nine radio stations, and room for up to 16 players in one session.
+An original open-world online crime sandbox that runs in the browser. One volcanic island, 12 by 12 km, with a big city, beaches, farmland, desert, forest and snow. There are 332 vehicles, 299 weapons, 30 jobs, shops, banks, casinos, museums and houses you can walk into and rob, police that hunt you, an airport with planes coming and going, homes, a garage without a limit, nine radio stations, and room for up to 16 players in one session.
 
 It is its own game: the island, the characters, the vehicles, the weapons, the sounds and the music were all made for it.
 
@@ -39,6 +39,11 @@ Robberies and jobs are open from the start, and robberies aren't missions: you w
 | --- | --- |
 | Shops | Walk in and point a gun at whoever is behind the counter. There's also a safe in the back and a cash machine to break open. |
 | Banks | Eight of them. Make the manager open the vault, drill it, or blow it up. Then get away with what you can carry. |
+| Casinos | Four of them. Play the slots, roulette and twenty-one, and spin the lucky wheel once a day. Or go for the cashier's cage and the vault behind it. |
+| Museums | Look at the paintings, or cut them out of their frames. If you cut the alarm box first, no bell rings. The guards still have radios. |
+| Houses | 25 of them can be burgled. Ring the bell to find out whether anybody is home, then pick the lock or climb in through a window. Stay low while people are asleep. Some of them reach for the phone, some for a gun. |
+| Pawn shops, chemists, diners, arcades, barbers, parcel depots and food trucks | Each has something to buy, eat, play or change about yourself, and each can be robbed. A pawn shop also swaps your bag of loot for clean money, for a cut. |
+| On the pavement | Bins, mailboxes, parking meters, drinks machines and cash machines can be searched or broken open. Benches are for sitting, and the bus takes you across the island. |
 | Armoured trucks | They drive around the island with guards on board. Stop one and get the back doors open. |
 | Jewellers and car showrooms | Smash the glass cases, or drive the show car out through the window. |
 | Second Coat spray shops | Drive in for a new colour. If the police didn't see you go in, they lose you. The same screen registers a stolen car, and then it's yours. |
@@ -53,9 +58,11 @@ A crime alone brings nobody. Somebody has to report it first.
 | Who reports it | How to keep it quiet |
 | --- | --- |
 | People who see or hear it, on foot or at the wheel | They need a few seconds on the phone. Point a gun at them or knock them down, and the call is over. |
-| Cameras in shops and banks | Shoot the camera before you start. |
+| Cameras in shops, banks, casinos and museums | Shoot the camera before you start. |
 | Alarms: the clerk's button, smashed display cases, a forced vault | Don't take your eyes off the clerk. |
 | Guards with a radio | They stop when they're down. |
+| The alarm in a house | It beeps for a while first. Cut the wires in the box by the door before it goes off. |
+| People at home | Don't wake them: crouch, and don't run or break glass. |
 | A police officer who sees it | Look around first. |
 
 The police then drive to the place that was reported and search around it. They only chase you once they've seen you.
