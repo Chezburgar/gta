@@ -2,7 +2,7 @@
 // depends on its kind: four sprung tyres, a hull in water, wings or a rotor.
 // Body axes: +x left, +y up, +z forward. Yaw grows to the left.
 import { clamp, lerp, smooth, damp } from '../core/util.js';
-import { groundAt, tileHeight, surfaceKind, near, waterLevel, ceilAt, sizeAt } from '../world/collide.js';
+import { groundAt, tileHeight, deep, surfaceKind, near, waterLevel, ceilAt, sizeAt } from '../world/collide.js';
 
 export const GRAV = 11.6;
 const SURF = { road: [1, 0], walk: [0.98, 0], bridge: [1, 0], roof: [0.92, 0], deck: [0.9, 0], grass: [0.74, 0.9], sand: [0.62, 2.2], dirt: [0.8, 0.5], rock: [0.78, 0.8], land: [0.74, 0.9] };
@@ -82,7 +82,7 @@ function corners(V, h) {
 
 const N3 = [0, 1, 0];
 /** Which way the ground pushes at a point. Steps and roofs push straight up. */
-function upFrom(g, x, z) { const s = g.surf; let a = 0, b = 0; if (s) { const k = (s.y1 - s.y0) / s.l; a = -k * s.dx; b = -k * s.dz; } else if (g.kind === 'land') { const e = 0.7; a = (tileHeight(x - e, z) - tileHeight(x + e, z)) / (2 * e); b = (tileHeight(x, z - e) - tileHeight(x, z + e)) / (2 * e); } const l = Math.hypot(a, 1, b); N3[0] = a / l; N3[1] = 1 / l; N3[2] = b / l; return N3; }
+function upFrom(g, x, z) { const s = g.surf; let a = 0, b = 0; if (s) { const k = (s.y1 - s.y0) / s.l; a = -k * s.dx; b = -k * s.dz; } else if (g.kind === 'land') { const e = 0.7; a = (tileHeight(x - e, z) - tileHeight(x + e, z)) / (2 * e); b = (tileHeight(x, z - e) - tileHeight(x, z + e)) / (2 * e); } else if (g.deep) { const e = 0.6, y = g.h, at = (u, w) => deep(u, w, y + 0.4, 1.6) ?? y; a = clamp((at(x - e, z) - at(x + e, z)) / (2 * e), -0.4, 0.4); b = clamp((at(x, z - e) - at(x, z + e)) / (2 * e), -0.4, 0.4); } const l = Math.hypot(a, 1, b); N3[0] = a / l; N3[1] = 1 / l; N3[2] = b / l; return N3; }
 /** The ground is hard: what would get into it is stopped along its slope, a gentle one is a ramp and a steep one a wall. Springs alone are far too soft for that at speed. A car on its side or tumbling counts with every point it has. */
 function earth(V, h) {
   const B = V.body, v = V.v, w = V.w, up = U[1] > 0.45; for (const f of B.feet) {

@@ -9,6 +9,7 @@ import { FacadeBuf, SolidBuf, SignBuf, GroundBuf, RoomBuf, Frame, WHITE } from '
 import { GID, GROUNDS } from '../render/textures.js';
 import { blockJobs, runBlock, TREE } from './city.js';
 import { makeBox, makeWedge, makeCirc, makeSurf, crossed, cellHeight, TN, TS } from './collide.js';
+import { buildCaldera, HOLES, LOT } from './caldera.js';
 import { buildFeature, buildPier, buildCircuitExtras, beachThings, PIER } from './roadside.js';
 import { COL, lin } from './buildings.js';
 
@@ -36,6 +37,7 @@ export function indexTiles() {
     lot(j.x - hu - 20, j.z - hv - 20, j.x + hu + 20, j.z + hv + 20, { name: j.air ? 'air' : j.s.type }).jobs.push(j);
   }
   lot(PIER.x - 40, PIER.z0, PIER.x + 40, PIER.z1, { name: 'pier', pier: true });
+  lot(LOT.x0, LOT.z0, LOT.x1, LOT.z1, { name: 'caldera', caldera: true });
 }
 
 // ---------------------------------------------------------------- build context handed to every generator
@@ -140,9 +142,10 @@ function* groundMesh(t, out) {
     }
     if (j % 9 === 8) yield;
   }
-  let ix = baseIndex, own = lows > 0; for (let j = 0; j < 64 && !own; j++) for (let i = 0; i < 64; i++) if (crossed(H, j * TN + i)) { own = true; break; }
+  const pits = HOLES.filter((q) => q[0] < x0 + CHUNK && q[2] > x0 && q[1] < z0 + CHUNK && q[3] > z0), pit = (i, j) => pits.some((q) => { const x = x0 + (i + 0.5) * TS, z = z0 + (j + 0.5) * TS; return x > q[0] && x < q[2] && z > q[1] && z < q[3]; }); // where one can drive into the mountain
+  let ix = baseIndex, own = lows > 0 || pits.length > 0; for (let j = 0; j < 64 && !own; j++) for (let i = 0; i < 64; i++) if (crossed(H, j * TN + i)) { own = true; break; }
   if (!ix || own) {
-    const a = new Uint16Array(64 * 64 * 6); let n = 0; for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const o = j * TN + i, r = o + 1, d = o + TN, q = d + 1; if (lows && low[o] && low[r] && low[d] && low[q]) continue; a[n++] = o; a[n++] = d; if (own && crossed(H, o)) { a[n++] = q; a[n++] = o; a[n++] = q; a[n++] = r; } else { a[n++] = r; a[n++] = r; a[n++] = d; a[n++] = q; } }
+    const a = new Uint16Array(64 * 64 * 6); let n = 0; for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const o = j * TN + i, r = o + 1, d = o + TN, q = d + 1; if ((lows && low[o] && low[r] && low[d] && low[q]) || (pits.length && pit(i, j))) continue; a[n++] = o; a[n++] = d; if (own && crossed(H, o)) { a[n++] = q; a[n++] = o; a[n++] = q; a[n++] = r; } else { a[n++] = r; a[n++] = r; a[n++] = d; a[n++] = q; } }
     ix = new THREE.BufferAttribute(n < a.length ? a.slice(0, n) : a, 1); if (!own) baseIndex = ix;
   }
   if (ix.count) {
@@ -331,9 +334,10 @@ export function* buildTile(def) {
   for (const j of def.jobs) { runBlock(C, j); yield; }
   for (const f of def.feats) { buildFeature(C, f); yield; }
   if (def.pier) { buildPier(C); yield; }
+  if (def.caldera) yield* buildCaldera(C, terrainHeight);
   if (def.ring.length) buildCircuitExtras(C, def);
   if (!def.lot) { yield* plants(C, t); if (def.z1 > 5050 && def.z0 < 5400 && Math.abs(def.x0 + 728) < 1900) beachThings(C, t); }
-  out.facade = C.fb.geometry(); yield; out.prop = C.pb.geometry(); yield; out.ground = C.gr.geometry(); out.glow = C.gb.geometry(); out.sign = C.sb.geometry(); out.room = C.rm.geometry(); out.glass = C.gl.geometry(); yield;
+  out.facade = C.fb.geometry(); yield; out.prop = C.pb.geometry(); yield; out.ground = C.gr.geometry(); out.glow = C.gb.geometry(); out.sign = C.sb.geometry(); out.room = C.rm.geometry(); out.glass = C.gl.geometry(); yield; if (t.cave) { out.cave = t.cave.geometry(); out.lava = t.lava; t.cave = t.lava = null; yield; }
   for (const p of t.props.values()) { p.m = new Float32Array(p.m); p.c = new Float32Array(p.c); }
   t.geo = out; return t;
 }

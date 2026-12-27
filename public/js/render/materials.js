@@ -11,6 +11,7 @@ export const G = {
   uMoonDir: { value: new THREE.Vector3(-0.4, 0.6, -0.3) }, uCloud: { value: 0.4 }, uGlowCol: { value: new THREE.Color(1.0, 0.72, 0.42) },
   uFocus: { value: new THREE.Vector3() }, uMask: { value: null }, uNoise: { value: null }, uFlash: { value: 0 },
   uRa: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uRb: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uRc: { value: [0, 1, 2].map(() => new THREE.Vector3()) },
+  uPitC: { value: new THREE.Color(0.6, 0.5, 0.38) }, uLava: { value: 666 }, uAlarm: { value: 0 },
 };
 
 // ---------------------------------------------------------------- fog with height falloff and sun scatter
@@ -43,6 +44,15 @@ THREE.ShaderChunk.fog_pars_fragment = /* glsl */`
   uniform float fogDensity;
 #endif`;
 
+// inside the volcano there is no sun, only what is lit in there: vPit is 1 in the rooms of world/caldera.js and fades towards their doors
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight );
+    #ifdef PIT
+      directLight.color *= 1.0 - vPit;
+    #endif`);
+const PIT = /* glsl */` uniform vec3 uPitC; uniform float uLava; varying float vPit;
+  float pitAt( vec3 p ) { return step( -1840.0, p.z ) * step( p.z, -1703.0 ) * step( 640.0, p.y ) * step( p.y, 712.7 - max( p.x - 1512.0, 0.0 ) * 1.5 ) * smoothstep( 1357.0, 1370.0, p.x ) * smoothstep( 1541.0, 1523.0, p.x ); }
+  vec3 pitGlow( vec3 p ) { float hall = step( -1789.0, p.z ) * step( p.z, -1713.0 ) * step( 1456.0, p.x ) * step( p.y, 692.0 ), up = max( p.y - uLava, 0.0 ); return vec3( 1.0, 0.3, 0.05 ) * ( hall * 0.8 * exp( -max( abs( p.x - 1490.0 ) - 5.0, 0.0 ) * 0.13 - up * 0.075 ) + smoothstep( 667.2, 668.8, uLava ) * 1.3 * exp( -up * 0.28 ) ); }`;
+
 /** onBeforeCompile helper: share uniforms and patch shader chunks. */
 export function patch(mat, { uniforms = {}, vp = '', vm = '', fp = '', frag = [], vert = [], key }) {
   mat.onBeforeCompile = (s) => {
@@ -57,14 +67,14 @@ export function patch(mat, { uniforms = {}, vp = '', vm = '', fp = '', frag = []
 }
 /** Lamp light for whatever stands in one of the three closest rooms: centre and direction, size, colour. */
 export const INDOOR = {
-  uniforms: { uRa: G.uRa, uRb: G.uRb, uRc: G.uRc }, vp: ' uniform vec4 uRa[ 3 ]; uniform vec4 uRb[ 3 ]; uniform vec3 uRc[ 3 ]; varying vec3 vIn;', fp: ' varying vec3 vIn;',
+  uniforms: { uRa: G.uRa, uRb: G.uRb, uRc: G.uRc, uPitC: G.uPitC, uLava: G.uLava }, vp: ' uniform vec4 uRa[ 3 ]; uniform vec4 uRb[ 3 ]; uniform vec3 uRc[ 3 ]; varying vec3 vIn;' + PIT, fp: '\n#define PIT\n varying vec3 vIn; varying float vPit;',
   vm: /* glsl */`{ vec4 rw = vec4( transformed, 1.0 );
     #ifdef USE_INSTANCING
       rw = instanceMatrix * rw;
     #endif
     rw = modelMatrix * rw; vIn = vec3( 0.0 );
-    for ( int i = 0; i < 3; i ++ ) { vec2 d = rw.xz - uRa[ i ].xy; if ( abs( d.x * uRa[ i ].z + d.y * uRa[ i ].w ) < uRb[ i ].x && abs( d.y * uRa[ i ].z - d.x * uRa[ i ].w ) < uRb[ i ].y && rw.y > uRb[ i ].z && rw.y < uRb[ i ].w ) vIn = uRc[ i ]; } }`,
-  glow: ' totalEmissiveRadiance += diffuseColor.rgb * vIn * ( 0.76 + 0.24 * dot( normal, viewMatrix[ 1 ].xyz ) );', dim: ' { float rin = smoothstep( 0.0, 0.1, vIn.r ); reflectedLight.indirectDiffuse *= 1.0 - 0.45 * rin; reflectedLight.indirectSpecular *= 1.0 - 0.4 * rin; }',
+    for ( int i = 0; i < 3; i ++ ) { vec2 d = rw.xz - uRa[ i ].xy; if ( abs( d.x * uRa[ i ].z + d.y * uRa[ i ].w ) < uRb[ i ].x && abs( d.y * uRa[ i ].z - d.x * uRa[ i ].w ) < uRb[ i ].y && rw.y > uRb[ i ].z && rw.y < uRb[ i ].w ) vIn = uRc[ i ]; } vPit = pitAt( rw.xyz ); if ( vPit > 0.0 ) vIn = mix( vIn, uPitC + pitGlow( rw.xyz ), vPit ); }`,
+  glow: ' totalEmissiveRadiance += diffuseColor.rgb * vIn * ( 0.76 + 0.24 * dot( normal, viewMatrix[ 1 ].xyz ) );', dim: ' { float rin = smoothstep( 0.0, 0.1, vIn.r ); reflectedLight.indirectDiffuse *= ( 1.0 - 0.45 * rin ) * ( 1.0 - 0.9 * vPit ); reflectedLight.indirectSpecular *= ( 1.0 - 0.4 * rin ) * ( 1.0 - 0.75 * vPit ); }',
 };
 /** Adds that light to an ordinary material. */
 export const indoors = (m) => patch(m, { key: 'indoors', uniforms: INDOOR.uniforms, vp: INDOOR.vp, vm: INDOOR.vm, fp: INDOOR.fp, frag: [['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + INDOOR.glow], ['#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + INDOOR.dim]] });
@@ -211,6 +221,26 @@ export function buildMaterials() {
     key: 'room', vp: 'attribute float aG; varying float vG;', vm: 'vG = aG;', fp: 'varying float vG;',
     frag: [['#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vG;'],
       ['vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', 'vec3 outgoingLight = reflectedLight.directDiffuse * 0.85 + reflectedLight.indirectDiffuse * 0.42 + totalEmissiveRadiance;']],
+  });
+  // the rooms in the volcano: their light is baked into aL, the grain of the stone comes from noise. With the alarm on the lamps turn red
+  M.cave = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), {
+    key: 'cave', uniforms: { uNoise: G.uNoise, uTime: G.uTime, uAlarm: G.uAlarm, uPitC: G.uPitC, uLava: G.uLava }, vp: 'attribute vec4 aL; varying vec4 vL; varying vec3 vCw; varying vec3 vCn; varying vec3 vPg;' + PIT, vm: 'vL = aL; vCw = transformed; vCn = normal; vPit = pitAt( transformed ); vPg = pitGlow( transformed );',
+    fp: '\n#define PIT\n varying vec4 vL; varying vec3 vCw; varying vec3 vCn; varying vec3 vPg; varying float vPit; uniform sampler2D uNoise; uniform float uTime; uniform float uAlarm; uniform float uLava;',
+    frag: [['#include <color_fragment>', /* glsl */`
+        diffuseColor.rgb *= vColor.rgb * vColor.rgb;
+        { vec2 cu = abs( vCn.y ) > 0.6 ? vCw.xz : vec2( vCw.x + vCw.z, vCw.y * 1.3 ); float n1 = texture2D( uNoise, cu * 0.09 ).r, n2 = texture2D( uNoise, cu * 0.37 ).g, n3 = texture2D( uNoise, cu * 1.9 ).b; diffuseColor.rgb *= mix( 1.0, clamp( 0.18 + 0.62 * n1 + 0.7 * n2 + 0.32 * n3, 0.3, 1.6 ), vL.a ); }`],
+      ['#include <emissivemap_fragment>', /* glsl */`
+        { float pulse = 0.55 + 0.45 * sin( uTime * 5.2 ); vec3 lt = mix( vL.rgb, vL.rgb * 0.22 + vec3( 1.0, 0.07, 0.03 ) * dot( vL.rgb, vec3( 0.34 ) ) * pulse, uAlarm ) + vPg * smoothstep( 667.0, 668.6, uLava ); totalEmissiveRadiance += diffuseColor.rgb * lt; }`],
+      ['vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', 'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse * ( 1.0 - 0.97 * vPit ) + totalEmissiveRadiance;']],
+  });
+  // lava: dark plates drifting on something much too bright. aF: 1 where it falls instead of lying still
+  M.lava = patch(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), {
+    key: 'lava', uniforms: { uNoise: G.uNoise, uTime: G.uTime, uLava: G.uLava }, vp: 'attribute vec2 aU; attribute float aF; varying vec2 vLu; varying float vFl; uniform float uLava;', vert: [['#include <begin_vertex>', 'vec3 transformed = vec3( position ); transformed.y += uLava * ( 1.0 - aF ); vLu = aU; vFl = aF;']],
+    fp: 'varying vec2 vLu; varying float vFl; uniform sampler2D uNoise; uniform float uTime;',
+    frag: [['#include <color_fragment>', /* glsl */`
+        { vec2 p = mix( vLu + vec2( 0.0, uTime * 0.12 ), vec2( vLu.x * 1.6, vLu.y * 0.42 + uTime * 1.5 ), vFl ); vec2 w = vec2( texture2D( uNoise, p * 0.021 + uTime * 0.0011 ).r, texture2D( uNoise, p * 0.019 - uTime * 0.0013 ).g ) * 5.0;
+          float a = texture2D( uNoise, ( p + w ) * 0.031 ).r, b = texture2D( uNoise, ( p - w ) * 0.083 + uTime * 0.002 ).g, c = texture2D( uNoise, ( p + w ) * 0.26 ).b, k = a * 0.5 + b * 0.36 + c * 0.2, crust = smoothstep( 0.44, 0.565, k ) * ( 1.0 - 0.72 * vFl );
+          diffuseColor.rgb = mix( vec3( 2.7, 0.5, 0.045 ) * ( 0.7 + 0.8 * smoothstep( 0.44, 0.3, k ) ), vec3( 0.17, 0.022, 0.01 ) * ( 0.5 + c ), crust ); }`]],
   });
   M.glass = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.2, depthWrite: false, roughness: 0.04, metalness: 0.35, envMapIntensity: 1.6, side: THREE.DoubleSide });
   M.foliage = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: TEX.leaf, alphaTest: 0.34 }), {

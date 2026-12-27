@@ -580,7 +580,9 @@ export function* buildRoads() {
   buildRouteGrid(); yield 'surveying';
   buildLinks(); yield 'highways';
   indexEdges();
-  buildFeatures(); yield 'roadside';
+  buildFeatures();
+  // nothing grows, and no boulder lies, in front of the power station on the volcano or on its lava
+  addPad({ x: 1354, z: -1711, r: 25, y: 707.4, soft: true, b: 0 }); addPad({ x: VOLCANO.x, z: VOLCANO.z, r: 122, y: 666, soft: true, b: 0 }); yield 'roadside';
 }
 export function buildRoadsNow() { for (const _ of buildRoads()); }
 export const roadStats = () => ({ nodes: nodes.length, edges: edges.length, km: edges.reduce((s, e) => s + e.len, 0) / 1000, segs: segs.length, features: features.length });

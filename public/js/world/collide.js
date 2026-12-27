@@ -83,14 +83,22 @@ export function gridGround(x, z) {
   return null;
 }
 
+/**
+ * Rooms inside a mountain, where the ground overhead doesn't count. Each has its limits {x0, z0, x1, z1, y0, y1} and
+ * floor(x, z, y, slack): how high its floor is there, or null where there is rock. slack: how far into the walls it still answers.
+ */
+export const hollows = [];
+/** Floor of the room inside a mountain a point is in; null if it isn't in one. */
+export function deep(x, z, y, slack = 0) { for (const q of hollows) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && y > q.y0 && y < q.y1) return q.floor(x, z, y, slack); return null; }
+
 const hit = { h: 0, kind: 'land', box: null, dhx: 0, dhz: 0 };
 /** Highest walkable surface at or below y + step. */
 // Asked "from the sky" (y left at 1e9) it looks past canopies and the like, so what gets put somewhere stands under them; anything with a real height lands on top.
 export function groundAt(x, z, y = 1e9, step = 0.7) {
-  const sky = y > 1e8;
-  const g = gridGround(x, z);
-  hit.box = null; hit.surf = null;
-  if (g) { hit.h = g.h; hit.kind = g.walk ? 'walk' : 'road'; } else { hit.h = tileHeight(x, z); hit.kind = 'land'; }
+  const sky = y > 1e8, d = sky ? null : deep(x, z, y, 1.6);
+  const g = d === null ? gridGround(x, z) : null;
+  hit.box = null; hit.surf = null; hit.deep = d !== null;
+  if (hit.deep) { hit.h = d; hit.kind = 'floor'; } else if (g) { hit.h = g.h; hit.kind = g.walk ? 'walk' : 'road'; } else { hit.h = tileHeight(x, z); hit.kind = 'land'; }
   const c = cells.get(key(ci(x), ci(z)));
   if (c) {
     for (const s of c.s) {
@@ -105,7 +113,7 @@ export function groundAt(x, z, y = 1e9, step = 0.7) {
     }
     for (const q of c.c) { if (q.dead || q.r < 0.7 || q.y1 > y + step || q.y1 <= hit.h) continue; const dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz <= q.r * q.r) { hit.h = q.y1; hit.kind = 'roof'; hit.box = q; hit.surf = null; } }
   }
-  return hit;
+  if (hit.box || hit.surf) hit.deep = false; return hit;
 }
 /** Underside of the lowest roof, floor or bridge above height y; Infinity in the open. */
 export function ceilAt(x, z, y) {
@@ -198,10 +206,10 @@ export function raycast(ox, oy, oz, dx, dy, dz, max, skipSmall = false) {
     if (ti < tj) { tc = ti; ti += dti; i += si; } else { tc = tj; tj += dtj; j += sj; }
   }
   // terrain
-  const top = 640; let t = 0, prev = 0;
+  const top = 800; let t = 0, prev = 0;
   if (!(oy > top && dy >= 0)) {
-    let g = floorH(ox, oz); if (oy > g) {
-      while (t < best) { const y = oy + dy * t - g; const st = Math.max(1.2, Math.min(24, y * 0.35)); prev = t; t = Math.min(best, t + st); g = floorH(ox + dx * t, oz + dz * t); if (oy + dy * t <= g) { let a = prev, b = t; for (let k = 0; k < 9; k++) { const m = (a + b) / 2; if (oy + dy * m <= floorH(ox + dx * m, oz + dz * m)) b = m; else a = m; } best = b; col = null; kind = 'ground'; const x = ox + dx * b, z = oz + dz * b, e = 0.6; const hx1 = floorH(x + e, z) - floorH(x - e, z), hz1 = floorH(x, z + e) - floorH(x, z - e); nx = -hx1; ny = 2 * e; nz = -hz1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l; break; } if (dy >= 0 && oy + dy * t > top) break; }
+    let g = floorH(ox, oz, oy); if (oy > g) {
+      while (t < best) { const y = oy + dy * t - g; const st = inside ? 1 : Math.max(1.2, Math.min(24, y * 0.35)); prev = t; t = Math.min(best, t + st); g = floorH(ox + dx * t, oz + dz * t, oy + dy * t); if (oy + dy * t <= g) { let a = prev, b = t; for (let k = 0; k < 9; k++) { const m = (a + b) / 2; if (oy + dy * m <= floorH(ox + dx * m, oz + dz * m, oy + dy * m)) b = m; else a = m; } best = b; col = null; kind = 'ground'; const x = ox + dx * b, z = oz + dz * b, e = 0.6; if (deep(ox + dx * a, oz + dz * a, oy + dy * a) !== null) { const f = deep(x, z, oy + dy * b, 0.3), flat = f !== null && Math.abs(oy + dy * b - f) < 0.2; nx = flat ? 0 : -dx; ny = flat ? 1 : -dy; nz = flat ? 0 : -dz; break; } const hx1 = floorH(x + e, z) - floorH(x - e, z), hz1 = floorH(x, z + e) - floorH(x, z - e); nx = -hx1; ny = 2 * e; nz = -hz1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l; break; } if (dy >= 0 && oy + dy * t > top) break; }
     }
   }
   if (!kind) return null;
@@ -239,7 +247,7 @@ export function sweep(ox, oy, oz, dx, dy, dz, max, r, glass = false) {
       const e = Math.max(0, Math.min(r, gap - 0.004)), t = up ? (e - h) / den : (-th - e - h) / den; if (t < 0 || t >= best) continue; const x = px + dx * t, z = pz + dz * t, u = x * s.dx + z * s.dz, v = z * s.dx - x * s.dz; if (u < -e || u > s.l + e || Math.abs(v) > s.hw + e) continue; best = t;
     }
   }
-  const g0 = oy - floorH(ox, oz); if (g0 > 0) { const e = Math.min(r, g0 - 0.01); let t = 0, c = g0; while (t < best) { const p = t; t = Math.min(best, t + Math.max(0.3, Math.min(3, c * 0.5))); c = oy + dy * t - floorH(ox + dx * t, oz + dz * t); if (c < e) { let a = p, b = t; for (let k = 0; k < 7; k++) { const m = (a + b) / 2; if (oy + dy * m - floorH(ox + dx * m, oz + dz * m) < e) b = m; else a = m; } best = a; break; } } }
+  const g0 = oy - floorH(ox, oz, oy); if (g0 > 0) { const e = Math.min(r, g0 - 0.01); let t = 0, c = g0; while (t < best) { const p = t; t = Math.min(best, t + Math.max(0.3, Math.min(inside ? 0.8 : 3, c * 0.5))); c = oy + dy * t - floorH(ox + dx * t, oz + dz * t, oy + dy * t); if (c < e) { let a = p, b = t; for (let k = 0; k < 7; k++) { const m = (a + b) / 2; if (oy + dy * m - floorH(ox + dx * m, oz + dz * m, oy + dy * m) < e) b = m; else a = m; } best = a; break; } } }
   return best;
 }
 /** Distance from a point to the nearest thing one can't see through, up to R. */
@@ -251,7 +259,9 @@ export function gapAt(x, y, z, R) {
     for (const q of c.c) { if (q.dead || q.q === stamp) continue; q.q = stamp; const h = Math.max(0, Math.hypot(x - q.x, z - q.z) - q.r), w = Math.max(0, q.y0 - y, y - q.y1); m = Math.min(m, Math.hypot(h, w)); }
     for (const s of c.s) { if (!s.deck) continue; const px = x - s.x0, pz = z - s.z0, u = px * s.dx + pz * s.dz; if (u < -R || u > s.l + R || Math.abs(pz * s.dx - px * s.dz) > s.hw + R) continue; const g = (s.y1 - s.y0) / s.l, h = (y - s.y0 - g * u) / Math.hypot(1, g); m = Math.min(m, h >= 0 ? h : Math.max(0, -h - (s.th ?? 0.3))); }
   }
-  return Math.max(0, Math.min(m, Math.abs(y - floorH(x, z))));
+  return Math.max(0, Math.min(m, Math.abs(y - floorH(x, z, y))));
 }
-export function floorH(x, z) { const g = gridGround(x, z); return g ? g.h : tileHeight(x, z); }
+let inside = false;
+/** Height of the bare ground. With a y: of the floor below that point if it is in a room inside a mountain. */
+export function floorH(x, z, y) { const d = y === undefined ? null : deep(x, z, y); inside = d !== null; if (inside) return d; const g = gridGround(x, z); return g ? g.h : tileHeight(x, z); }
 export const tileLoaded = (x, z) => tiles.has(Math.floor((z + HALF) / CHUNK) * NC + Math.floor((x + HALF) / CHUNK));
