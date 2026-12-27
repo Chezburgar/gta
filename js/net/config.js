@@ -4,8 +4,8 @@ export const TURN_USERNAME = 'c1e38c047beb8756a2a516c0';
 export const iceServers = (auth) => [{ urls: 'stun:stun.relay.metered.ca:80' }, ...(auth?.credential ? ['turn:global.relay.metered.ca:80', 'turn:global.relay.metered.ca:80?transport=tcp', 'turn:global.relay.metered.ca:443', 'turns:global.relay.metered.ca:443?transport=tcp'].map((urls) => ({ urls, username: auth.username || TURN_USERNAME, credential: auth.credential })) : [])];
 /** Set this to e.g. 'wss://my-server.example/ws' to use a game server on another address. */
 export const SERVER = '';
-/** Used when the game is on plain web hosting without its own server. */
-export const BROKER = 'wss://0.peerjs.com/peerjs';
+/** Where players find each other when the game is on plain web hosting without its own server (supabase/functions/heat-meet). */
+export const MEET = 'https://bgoxonxxutkporbqbtbh.supabase.co/functions/v1/heat-meet';
 /** The function that hands out the owner's radio stations (supabase/functions/heat-radio). '' leaves only the built-in ones. */
 export const RADIO = 'https://bgoxonxxutkporbqbtbh.supabase.co/functions/v1/heat-radio';
 export const MAX_PLAYERS = 16;
