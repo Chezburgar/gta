@@ -59,7 +59,7 @@ export function shopFront(C, F, x0, x1, z, h, rng, sign, tint) {
   C.pb.box(F, cx, z + 0.12, sw / 2 + 0.1, 0.12, h - 0.95 - 0.1, h + 0.75, C_.dark);
   C.sb.put(F, cx, h - 0.15 + 0.0, z + 0.26, sw, sw / 5.2, signUV(idx));
   if (rng.chance(0.62)) {
-    const c = rng.pick(PAL.awning), aw = w / 2 - 0.5, y = h - 1.05;
+    const c = rng.pick(PAL.awning), aw = w / 2 - 0.5, y = h - 1.05; C.view(F, cx, z + 0.8, aw, 0.7, y - 1, y);
     C.pb.quad(F, [cx - aw, y - 0.75, z + 1.5, cx + aw, y - 0.75, z + 1.5, cx + aw, y, z + 0.1, cx - aw, y, z + 0.1], c);
     C.pb.quad(F, [cx + aw, y - 0.75, z + 1.5, cx - aw, y - 0.75, z + 1.5, cx - aw, y, z + 0.1, cx + aw, y, z + 0.1], c.map((v) => v * 0.55));
     C.pb.quad(F, [cx - aw, y - 1.0, z + 1.5, cx + aw, y - 1.0, z + 1.5, cx + aw, y - 0.75, z + 1.5, cx - aw, y - 0.75, z + 1.5], c.map((v) => v * 0.85));
@@ -203,7 +203,7 @@ export function trailer(C, F, s) {
   const rng = new RNG(s.seed), t = rng.pick(PAL.siding), a = 5.6, b = 1.7;
   C.pb.box(F, 0, 0, a - 0.3, b - 0.3, -0.8, 0.6, C_.dark); C.fb.walls(F, 0, 0, a, b, 0.6, 3.2, 'siding', t, rng.next()); C.fb.gable(F, 0, 0, a, b, 3.2, 0.5, 0.15, 'x', 'roofMetal', C_.white, 'siding', t);
   for (const p of [-0.7, 0.62]) win(C, F, 0, 0, a, b, 's', p * a, 1.4, 1.4, 1.1, rng.next()); doorAt(C, F, 0, b, t, 1, 2.1, 'door', 0.65); C.pb.box(F, 0, b + 0.7, 0.9, 0.7, -0.4, 0.6, C_.wood);
-  C.pb.quad(F, [-a, 2.8, b + 2.4, -0.9, 2.8, b + 2.4, -0.9, 3.15, b, -a, 3.15, b], rng.pick(PAL.awning)); C.box(F, 0, 0, a, b, 0, 3.2); gableC(C, F, 0, 0, a, b, 3.2, 0.5, 0.15, 'x'); C.box(F, 0, b + 0.7, 0.9, 0.7, -0.4, 0.6);
+  C.pb.quad(F, [-a, 2.8, b + 2.4, -0.9, 2.8, b + 2.4, -0.9, 3.15, b, -a, 3.15, b], rng.pick(PAL.awning)); C.view(F, (-a - 0.9) / 2, b + 1.2, (a - 0.9) / 2, 1.2, 2.8, 3.1); C.box(F, 0, 0, a, b, 0, 3.2); gableC(C, F, 0, 0, a, b, 3.2, 0.5, 0.15, 'x'); C.box(F, 0, b + 0.7, 0.9, 0.7, -0.4, 0.6);
 }
 
 // ---------------------------------------------------------------- industrial
@@ -218,7 +218,7 @@ export function warehouse(C, F, s) {
 export function factory(C, F, s) {
   const rng = new RNG(s.seed), a = s.w / 2, b = s.d / 2, H = rng.range(10, 15), t = rng.pick(PAL.brick), seed = rng.next();
   C.fb.walls(F, 0, 0, a, b, 0, H, 'brickArch', t, seed); C.fb.flat(F, 0, 0, a, b, H, 'roofGravel', C_.conc);
-  const n = Math.max(2, Math.round(s.d / 9)); for (let i = 0; i < n; i++) { const z0 = -b + (i * s.d) / n, dz = s.d / n; C.fb.slope(F, [-a, H, z0 + dz, a, H, z0 + dz, a, H + 3.6, z0 + 0.3, -a, H + 3.6, z0 + 0.3], 'roofMetal', C_.steel); C.fb.wall(F, a, z0 + 0.3, -a, z0 + 0.3, H, H + 3.6, 'glassGrid', C_.steel, seed); C.ramp(F, 0, H, z0 + dz, 0, H + 3.6, z0 + 0.3, a); C.box(F, 0, z0 + 0.45, a, 0.15, H, H + 3.4); }
+  const n = Math.max(2, Math.round(s.d / 9)); for (let i = 0; i < n; i++) { const z0 = -b + (i * s.d) / n, dz = s.d / n; C.fb.slope(F, [-a, H, z0 + dz, a, H, z0 + dz, a, H + 3.6, z0 + 0.3, -a, H + 3.6, z0 + 0.3], 'roofMetal', C_.steel); for (const k of [1, -1]) { const lo = k > 0 ? z0 + dz : z0 + 0.3, hi = k > 0 ? z0 + 0.3 : z0 + dz; C.fb.slope(F, [k * a, H, lo, k * a, H, hi, k * a, H + 3.6, z0 + 0.3, k * a, H + 3.6, z0 + 0.3], 'roofMetal', C_.steel); } C.fb.wall(F, a, z0 + 0.3, -a, z0 + 0.3, H, H + 3.6, 'glassGrid', C_.steel, seed); C.ramp(F, 0, H, z0 + dz, 0, H + 3.6, z0 + 0.3, a); C.box(F, 0, z0 + 0.45, a, 0.15, H, H + 3.4); }
   for (let i = 0; i < 2; i++) { const x = (i - 0.5) * a * 0.9, h = H + rng.range(16, 28); C.pb.cyl(F, x, -b - 3, 1.9, 1.35, 0, h, 12, i ? C_.conc : PAL.brick[1]); C.pb.cyl(F, x, -b - 3, 1.45, 1.45, h - 2.5, h - 1.2, 12, C_.red, false); C.circ(F, x, -b - 3, 1.9, 0, h); C.gb.box(F, x + 1.4, -b - 3, 0.2, 0.2, h - 0.6, h - 0.2, lin('#ff2a1a')); C.smoke?.(F, x, -b - 3, h); }
   C.box(F, 0, 0, a, b, 0, H); C.far(F, 0, 0, a, b, 0, H + 2, 'brickArch', t, seed);
 }

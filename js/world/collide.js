@@ -8,9 +8,9 @@ const key = (i, j) => j * W + i;
 const ci = (v) => Math.floor((v + O) / CELL);
 export const TN = 65, TS = CHUNK / 64;   // height samples per tile side, spacing
 
-const cells = new Map();                 // cell -> {b:[], c:[], s:[]}
+const cells = new Map();                 // cell -> {b:[], c:[], s:[], v:[]}  v: drawn but not solid, only the camera minds
 const tiles = new Map();                 // chunk index -> Float32Array heights
-const cellAt = (i, j) => { const k = key(i, j); let c = cells.get(k); if (!c) cells.set(k, (c = { b: [], c: [], s: [] })); return c; };
+const cellAt = (i, j) => { const k = key(i, j); let c = cells.get(k); if (!c) cells.set(k, (c = { b: [], c: [], s: [], v: [] })); return c; };
 
 export function makeBox(x, z, ang, a, b, y0, y1, kind) { return { x, z, c: Math.cos(ang), s: Math.sin(ang), a, b, y0, y1, kind, r: Math.hypot(a, b), prop: null, dead: false }; }
 /** A box whose top is smaller than its base: pitched roofs, domes, embankments. */
@@ -30,6 +30,7 @@ export function addTile(t) {
   for (const b of t.boxes) boxSpan(b, (c) => c.b.push(b));
   for (const q of t.circs) each(q.x - q.r, q.z - q.r, q.x + q.r, q.z + q.r, (c) => c.c.push(q));
   for (const s of t.surfs) surfSpan(s, (c) => c.s.push(s));
+  for (const b of t.views || []) boxSpan(b, (c) => c.v.push(b));
 }
 export function removeTile(t) {
   if (t.H) tiles.delete(t.id);
@@ -37,8 +38,9 @@ export function removeTile(t) {
   for (const b of t.boxes) boxSpan(b, (c) => gone.add(c));
   for (const q of t.circs) each(q.x - q.r, q.z - q.r, q.x + q.r, q.z + q.r, (c) => gone.add(c));
   for (const s of t.surfs) surfSpan(s, (c) => gone.add(c));
-  const B = new Set(t.boxes), Q = new Set(t.circs), S = new Set(t.surfs);
-  for (const c of gone) { c.b = c.b.filter((v) => !B.has(v)); c.c = c.c.filter((v) => !Q.has(v)); c.s = c.s.filter((v) => !S.has(v)); }
+  for (const b of t.views || []) boxSpan(b, (c) => gone.add(c));
+  const B = new Set(t.boxes), Q = new Set(t.circs), S = new Set(t.surfs), V = new Set(t.views);
+  for (const c of gone) { c.b = c.b.filter((v) => !B.has(v)); c.c = c.c.filter((v) => !Q.has(v)); c.s = c.s.filter((v) => !S.has(v)); c.v = c.v.filter((v) => !V.has(v)); }
 }
 /** Loose colliders that belong to no tile (gates, dropped cargo...). */
 export function addBox(b) { boxSpan(b, (c) => c.b.push(b)); return b; }
@@ -147,10 +149,10 @@ export function pushCircle(x, z, r, y0, y1, step = 0.45) {
 
 const WN = [0, 1, 0];
 /** Ray against a wedge in its own frame. Returns the entry distance or -1, normal in WN. */
-function wedgeRay(b, u, y, v, du, dy, dv, best) {
+function wedgeRay(b, u, y, v, du, dy, dv, best, e = 0) {
   const h = b.y1 - b.y0, ku = (b.a - b.ta) / h, kv = (b.b - b.tb) / h; let t0 = 0, t1 = best, on = false;
   for (let i = 0; i < 6; i++) {
-    const nu = i === 0 ? 1 : i === 1 ? -1 : 0, nv = i === 2 ? 1 : i === 3 ? -1 : 0, nY = i < 2 ? ku : i < 4 ? kv : i === 4 ? 1 : -1, D = i < 2 ? b.a + ku * b.y0 : i < 4 ? b.b + kv * b.y0 : i === 4 ? b.y1 : -b.y0;
+    const nu = i === 0 ? 1 : i === 1 ? -1 : 0, nv = i === 2 ? 1 : i === 3 ? -1 : 0, nY = i < 2 ? ku : i < 4 ? kv : i === 4 ? 1 : -1, D = (i < 2 ? b.a + ku * b.y0 : i < 4 ? b.b + kv * b.y0 : i === 4 ? b.y1 : -b.y0) + (e ? e * Math.hypot(nu, nY, nv) : 0);
     const den = nu * du + nY * dy + nv * dv, dist = D - (nu * u + nY * y + nv * v); if (Math.abs(den) < 1e-9) { if (dist < 0) return -1; continue; }
     const t = dist / den; if (den < 0) { if (t > t0) { t0 = t; on = true; const l = Math.hypot(nu, nY, nv); WN[0] = nu / l; WN[1] = nY / l; WN[2] = nv / l; } } else if (t < t1) t1 = t; if (t0 > t1) return -1;
   }
@@ -197,6 +199,52 @@ export function raycast(ox, oy, oz, dx, dy, dz, max, skipSmall = false) {
   }
   if (!kind) return null;
   ray.t = best; ray.x = ox + dx * best; ray.y = oy + dy * best; ray.z = oz + dz * best; ray.nx = nx; ray.ny = ny; ray.nz = nz; ray.kind = kind; ray.col = col; return ray;
+}
+
+// ---------------------------------------------------------------- the camera
+let stamp = 0;
+/** Boxes around vehicles near the camera, filled in by it every frame. soft: a moving one, it doesn't push the camera about. */
+export const hulls = [];
+/** How far outside a box a point is, along the box's own axes. Zero or less: inside. */
+function outside(b, u, y, v) { let A = b.a, B = b.b, m = 0; if (b.ta !== undefined) { const h = b.y1 - b.y0, t = (y - b.y0) / h; A += (b.ta - b.a) * t; B += (b.tb - b.b) * t; m = Math.max((Math.abs(u) - A) / Math.hypot(1, (b.a - b.ta) / h), (Math.abs(v) - B) / Math.hypot(1, (b.b - b.tb) / h)); } else m = Math.max(Math.abs(u) - A, Math.abs(v) - B); return Math.max(m, b.y0 - y, y - b.y1); }
+/**
+ * How far a ball can travel from a point before it touches anything one can't see through. Unlike a ray it has a width, so what looks out from its middle keeps off the walls beside it too.
+ * Things that are closer than r to begin with only stop it from getting closer still. Thin poles don't count. glass: mind window panes as well.
+ */
+export function sweep(ox, oy, oz, dx, dy, dz, max, r, glass = false) {
+  let best = max; const ex = ox + dx * max, ez = oz + dz * max, i0 = ci(Math.min(ox, ex) - r), i1 = ci(Math.max(ox, ex) + r), j0 = ci(Math.min(oz, ez) - r), j1 = ci(Math.max(oz, ez) + r); stamp++;
+  const box = (b) => {
+    if (b.dead || b.q === stamp || (!glass && b.kind === 'glass')) return; b.q = stamp; const px = ox - b.x, pz = oz - b.z, lu = px * b.c + pz * b.s, lv = -px * b.s + pz * b.c, gap = outside(b, lu, oy, lv); if (gap <= 0 || gap > best + r) return;
+    const e = Math.max(0, Math.min(r, gap - 0.004)), du = dx * b.c + dz * b.s, dv = -dx * b.s + dz * b.c; if (b.ta !== undefined) { const t = wedgeRay(b, lu, oy, lv, du, dy, dv, best, e); if (t >= 0) best = t; return; }
+    let t0 = -1, t1 = best; for (let k = 0; k < 3; k++) { const o = k === 0 ? lu : k === 1 ? lv : oy - (b.y0 + b.y1) / 2, d = k === 0 ? du : k === 1 ? dv : dy, h = (k === 0 ? b.a : k === 1 ? b.b : (b.y1 - b.y0) / 2) + e; if (Math.abs(d) < 1e-9) { if (Math.abs(o) > h) return; continue; } const a = (-h - o) / d, c = (h - o) / d; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); if (t0 > t1) return; }
+    if (t0 >= 0 && t0 < best) best = t0;
+  };
+  for (const b of hulls) if (!b.soft) box(b);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const c = cells.get(key(i, j)); if (!c) continue; for (const b of c.b) box(b); for (const b of c.v) box(b);
+    for (const q of c.c) { // tanks, columns, tree trunks: a circle with a bottom and a top
+      if (q.dead || q.q === stamp || q.r < 0.34) continue; q.q = stamp; const px = ox - q.x, pz = oz - q.z, L = Math.hypot(px, pz), gap = Math.max(L - q.r, q.y0 - oy, oy - q.y1); if (gap <= 0 || gap > best + r) continue; const e = Math.max(0, Math.min(r, gap - 0.004)), S = q.r + e; let t0 = -1, t1 = best;
+      const a = dx * dx + dz * dz; if (a < 1e-9) { if (L > S) continue; } else { const B = px * dx + pz * dz, D = B * B - a * (L * L - S * S); if (D < 0) continue; const w = Math.sqrt(D); t0 = Math.max(t0, (-B - w) / a); t1 = Math.min(t1, (-B + w) / a); }
+      if (Math.abs(dy) < 1e-9) { if (oy < q.y0 - e || oy > q.y1 + e) continue; } else { const m = (q.y0 - e - oy) / dy, n = (q.y1 + e - oy) / dy; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n)); } if (t0 <= t1 && t0 >= 0 && t0 < best) best = t0;
+    }
+    for (const s of c.s) { // bridges, ramps and slanted roofs, from above or below
+      if (!s.deck || s.q === stamp) continue; s.q = stamp; const grade = (s.y1 - s.y0) / s.l, px = ox - s.x0, pz = oz - s.z0, along = px * s.dx + pz * s.dz, h = oy - s.y0 - grade * along, th = s.th ?? 0.3, up = h > 0, gap = up ? h : -h - th; if (gap <= 0) continue; const den = dy - grade * (dx * s.dx + dz * s.dz); if (up ? den > -1e-6 : den < 1e-6) continue;
+      const e = Math.max(0, Math.min(r, gap - 0.004)), t = up ? (e - h) / den : (-th - e - h) / den; if (t < 0 || t >= best) continue; const x = px + dx * t, z = pz + dz * t, u = x * s.dx + z * s.dz, v = z * s.dx - x * s.dz; if (u < -e || u > s.l + e || Math.abs(v) > s.hw + e) continue; best = t;
+    }
+  }
+  const g0 = oy - floorH(ox, oz); if (g0 > 0) { const e = Math.min(r, g0 - 0.01); let t = 0, c = g0; while (t < best) { const p = t; t = Math.min(best, t + Math.max(0.3, Math.min(3, c * 0.5))); c = oy + dy * t - floorH(ox + dx * t, oz + dz * t); if (c < e) { let a = p, b = t; for (let k = 0; k < 7; k++) { const m = (a + b) / 2; if (oy + dy * m - floorH(ox + dx * m, oz + dz * m) < e) b = m; else a = m; } best = a; break; } } }
+  return best;
+}
+/** Distance from a point to the nearest thing one can't see through, up to R. */
+export function gapAt(x, y, z, R) {
+  let m = R; stamp++; const box = (b) => { if (b.dead || b.q === stamp || b.kind === 'glass' || b.y0 - y >= m || y - b.y1 >= m) return; b.q = stamp; const dx = x - b.x, dz = z - b.z, [A, B] = sizeAt(b, y), u = Math.max(0, Math.abs(dx * b.c + dz * b.s) - A), v = Math.max(0, Math.abs(-dx * b.s + dz * b.c) - B), w = Math.max(0, b.y0 - y, y - b.y1); m = Math.min(m, Math.sqrt(u * u + v * v + w * w)); };
+  for (const b of hulls) box(b);
+  for (let j = ci(z - R); j <= ci(z + R); j++) for (let i = ci(x - R); i <= ci(x + R); i++) {
+    const c = cells.get(key(i, j)); if (!c) continue; for (const b of c.b) box(b); for (const b of c.v) box(b);
+    for (const q of c.c) { if (q.dead || q.q === stamp) continue; q.q = stamp; const h = Math.max(0, Math.hypot(x - q.x, z - q.z) - q.r), w = Math.max(0, q.y0 - y, y - q.y1); m = Math.min(m, Math.hypot(h, w)); }
+    for (const s of c.s) { if (!s.deck) continue; const px = x - s.x0, pz = z - s.z0, u = px * s.dx + pz * s.dz; if (u < -R || u > s.l + R || Math.abs(pz * s.dx - px * s.dz) > s.hw + R) continue; const g = (s.y1 - s.y0) / s.l, h = (y - s.y0 - g * u) / Math.hypot(1, g); m = Math.min(m, h >= 0 ? h : Math.max(0, -h - (s.th ?? 0.3))); }
+  }
+  return Math.max(0, Math.min(m, Math.abs(y - floorH(x, z))));
 }
 export function floorH(x, z) { const g = gridGround(x, z); return g ? g.h : tileHeight(x, z); }
 export const tileLoaded = (x, z) => tiles.has(Math.floor((z + HALF) / CHUNK) * NC + Math.floor((x + HALF) / CHUNK));
