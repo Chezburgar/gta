@@ -209,8 +209,8 @@ export class Human {
    * s: { x,y,z,yaw, vf (forward speed), vs (right speed), vy, ground, crouch, swim, aim, pitch, seat, hands:[[x,y,z],[x,y,z]], feet, lean, chute, emote, armed ('none'|'pistol'|'rifle'|...), roll, tilt }
    */
   update(dt, s) {
-    this.t += dt; const w = this.w, sp = Math.hypot(s.vf || 0, s.vs || 0), mv = clamp(sp / 0.8, 0, 1), rn = sp < 2.4 ? 0 : sp < 5.4 ? (sp - 2.4) / 3 : 1 + clamp((sp - 5.4) / 2.2, 0, 1), D = (k, v, r = 10) => (w[k] = damp(w[k], v, r, dt)); this.pos.set(s.x, s.y, s.z); this.yaw = s.yaw;
-    if (this.rag) { this.ragStep(dt); return; }
+    this.t += dt; const w = this.w, sp = Math.hypot(s.vf || 0, s.vs || 0), mv = clamp(sp / 0.8, 0, 1), rn = sp < 2.4 ? 0 : sp < 5.4 ? (sp - 2.4) / 3 : 1 + clamp((sp - 5.4) / 2.2, 0, 1), D = (k, v, r = 10) => (w[k] = damp(w[k], v, r, dt)); this.yaw = s.yaw;
+    if (this.rag) { this.ragStep(dt); return; } this.pos.set(s.x, s.y, s.z); // a body at rest keeps its place: following the actor here, who follows the body, made both sink
     D('move', s.seat ? 0 : mv, 12); D('run', rn, 9); D('crouch', s.crouch ? 1 : 0); D('air', s.ground || s.swim || s.seat ? 0 : 1, s.ground ? 16 : 7); D('swim', s.swim ? 1 : 0, 7); D('aim', s.aim ? 1 : 0, 15); D('chute', s.chute ? 1 : 0, 6); w.seat = s.seat ? 1 : 0; const two = this.gun?.info?.two, armed = !!this.gun && !s.swim && !s.chute && !(s.emote && !s.aim) && !(s.out && s.out.sit > 0.3); if (this.gunMesh) this.gunMesh.visible = this.mesh.visible && armed; D('hold', armed && two !== 'melee' && two !== 'throw' ? 1 : 0, 14); D('emote', s.emote ? 1 : 0, 9);
     const back = (s.vf || 0) < -0.2 ? -1 : 1, stride = lerp(lerp(1.5, 2.7, Math.min(1, w.run)), 3.7, Math.max(0, w.run - 1)); this.f = (this.f + back * sp * dt / stride * 6.2832 + (s.swim ? dt * (2.2 + sp * 1.6) : 0)) % 6.28318; const f = this.f, p = this.pose; let lt = 0; if (sp > 0.5 && !s.seat) lt = clamp(wrapAngle(Math.atan2(-(s.vs || 0) * back, (s.vf || 0) * back)), -1.1, 1.1); this.legYaw = damp(this.legYaw, lt, 10, dt);
     if (w.seat) seat(p, s.seat === true ? '' : s.seat, s.lean || 0);
