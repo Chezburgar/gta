@@ -61,7 +61,7 @@ export function shell(C, F, K, o) {
   const { a, b, H, h, out, tint, gaps, inn, floor, ceil = CREAM, frame = INK, roof = 'roofGravel', seed = 0.3, fl, zb = -b, panes = 1.75 } = o, R = C.rm, G = K.G, r = K.r, top = h + fl;
   C.fb.walls(F, 0, 0, a, b, 0, H, out, tint, seed, 's'); C.fb.flat(F, 0, 0, a, b, H, roof, C_.conc);
   const put = (x0, x1, y0, y1) => { if (x1 - x0 < 0.02 || y1 - y0 < 0.02) return; C.fb.wall(F, x0, b, x1, b, y0, y1, out, tint, seed); if (y0 >= top - 0.01) return; const q0 = y0 - fl, q1 = Math.min(y1 - fl, h); R.wall(G, x1, b - T, x0, b - T, Math.max(0, q0), q1, inn); const c = C.box(G, (x0 + x1) / 2, b - T / 2, (x1 - x0) / 2, T / 2, q0, q1); if (q0 > 1.5) c.slab = true; };
-  let x = -a; r.doors = [];
+  let x = -a; r.doors = []; r.holes = gaps;
   for (const [gx, w, y0, y1, k] of gaps) {
     const l = gx - w / 2, e = gx + w / 2; put(x, l, 0, H); put(l, e, y1 + fl, H); if (y0 > 0) put(l, e, 0, y0 + fl); x = e;
     if (k !== 'p') { for (const q of [l, e]) C.pb.box(G, q, b - T / 2, 0.045, T / 2 + 0.035, y0, y1, frame); C.pb.box(G, gx, b - T / 2, w / 2, T / 2 + 0.035, y1 - 0.045, y1 + 0.045, frame, true); }
