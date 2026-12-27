@@ -16,13 +16,15 @@ export function playing(s, T) {
 }
 
 /** A tenth of a second of nothing. Phones let a page start sound later only if it did so once in a tap. */
-const quiet = () => { const n = 800, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), w = (o, s) => [...s].forEach((c, i) => (b[o + i] = c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };
+export const quiet = () => { const n = 800, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), w = (o, s) => [...s].forEach((c, i) => (b[o + i] = c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };
+
+/** An audio element on its way to the loudspeakers: how loud the song is, a limiter, how loud it should be. */
+export function deck(c, out) { const G = (v) => { const n = c.createGain(); n.gain.value = v; return n; }, el = new Audio(), lim = c.createDynamicsCompressor(), trim = G(1), vol = G(0); el.preload = 'auto'; lim.threshold.value = -5; lim.knee.value = 3; lim.ratio.value = 18; lim.attack.value = 0.002; lim.release.value = 0.12; c.createMediaElementSource(el).connect(trim); trim.connect(lim); lim.connect(vol); vol.connect(out); return { el, trim, vol }; }
 
 export class Tape {
   constructor(A) { this.A = A; this.hush = null; this.s = null; this.t = null; this.bad = 0; this.again = 0; this.next = 0; this.woken = false; }
   open(ctx, out) {
-    const c = (this.c = ctx), G = (v) => { const n = c.createGain(); n.gain.value = v; return n; }, el = (this.el = new Audio()); el.crossOrigin = 'anonymous'; el.preload = 'auto';
-    const lim = c.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 3; lim.ratio.value = 18; lim.attack.value = 0.002; lim.release.value = 0.12; this.trim = G(1); this.vol = G(0); c.createMediaElementSource(el).connect(this.trim); this.trim.connect(lim); lim.connect(this.vol); this.vol.connect(out);
+    this.c = ctx; Object.assign(this, deck(ctx, out)); const el = this.el; el.crossOrigin = 'anonymous';
     el.addEventListener('error', () => { if (!this.s || !this.t) return; this.again = performance.now() + Math.min(40000, 2500 * 2 ** this.bad); if (++this.bad === 2) this.A.feed.look(20); }); el.addEventListener('playing', () => { if (this.t) this.bad = 0; });
   }
   /** Called for every early tap or key, until the browser has let us play something. */

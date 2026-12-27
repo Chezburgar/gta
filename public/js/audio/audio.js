@@ -8,6 +8,7 @@ import { VOLCANO } from '../world/layout.js';
 import { ENG, SIRENS } from './synth.js';
 import { Radio, STATIONS } from './radio.js';
 import { Feed } from './feed.js';
+import { Mine } from './mine.js';
 
 const R = Math.random, rr = (a, b) => a + (b - a) * R(), LOOKS = ['fire', 'waves', 'city', 'crickets', 'wind', 'rain', 'lava'];
 /** name: [volume, distance at which it is half as loud, pitch spread]. */
@@ -47,11 +48,15 @@ class Loop {
   kill() { if (!this.s) return; this.s.stop(); this.p.disconnect(); this.s = null; this.off = 0; }
 }
 
+/** Two places at the end of the dial that belong to the player: songs of their own, and whatever app they play music in. */
+const OWN = { mine: { id: 'mine', name: 'My songs', sub: 'From this device, only for you', col: '#ffd23f', own: true, tracks: [] }, aux: { id: 'aux', name: 'My own app', sub: 'The island keeps its music to itself', col: '#5fd0ff', own: true, tracks: [] } };
+
 export class Audio {
   constructor(g) {
-    this.g = g; g.audio = this; this.buf = new Map(); this.queue = []; this.busy = 0; this.ctx = null; this.live = []; this.motors = new Map(); this.horns = new Map(); this.sirens = new Map(); this.t = 0; this.amb = {}; this.steps = new WeakMap(); this.last = new Map(); this.inside = false; g.sfx = (n, p, a, b) => this.sfx(n, p, a, b); this.radio = new Radio(this); const S = g.prof.set; S.fm ??= STATIONS[S.radio]?.id; this.feed = new Feed(() => this.retune()); this.stations = this.feed.list; this.station = -1; this.wantTheme = false; this.retune();
-    const wake = () => { this.start(); if (this.ctx?.state === 'running') for (const e of ['pointerdown', 'keydown', 'touchend']) removeEventListener(e, wake, true); }; for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, wake, true);
-    document.addEventListener('visibilitychange', () => { if (!this.ctx) return; document.visibilityState === 'hidden' ? this.ctx.suspend() : this.ctx.resume(); }); g.on('ui', (dt) => { try { this.update(dt); } catch (e) { g.fail(e); } });
+    this.g = g; g.audio = this; this.buf = new Map(); this.queue = []; this.busy = 0; this.ctx = null; this.live = []; this.motors = new Map(); this.horns = new Map(); this.sirens = new Map(); this.t = 0; this.amb = {}; this.steps = new WeakMap(); this.last = new Map(); this.inside = false; g.sfx = (n, p, a, b) => this.sfx(n, p, a, b); this.radio = new Radio(this); const S = g.prof.set; S.fm ??= STATIONS[S.radio]?.id; this.mine = new Mine(this, () => this.retune()); this.feed = new Feed(() => this.retune()); this.stations = this.feed.list; this.station = -1; this.wantTheme = false; this.retune();
+    // every tap may be the one that lets sound through: the first, or the first after a call or another app had the loudspeaker
+    const wake = () => { if (this.ctx?.state === 'running') this.nudge(); else this.start(); }; for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, wake, true);
+    document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.visibilityState === 'hidden') { this.mine.keep(); this.mine.rest(); this.ctx.suspend(); } else this.ctx.resume().catch(() => {}); }); g.on('ui', (dt) => { try { this.update(dt); } catch (e) { g.fail(e); } });
     g.on('say', (a, t) => this.talk(a, t)); g.on('thunder', (d) => this.play('thunder', { vol: clamp(1.1 - d * 0.25, 0.3, 0.9), delay: d, rate: rr(0.8, 1.15) })); g.on('shot', (a, W, mz, ends) => a !== g.player && this.whiz(mz, ends)); g.on('death', (a) => { if (a.kind !== 'player' && R() < 0.5) this.voice(a, true); }); g.on('hurtBy', () => { if (R() < 0.4 && g.player) this.play(`syl:${this.fem(g.player) ? 'f' : 'm'}:${[0, 3][R() * 2 | 0]}`, { p: g.player.p, vol: 0.3, rate: rr(0.75, 0.9), ref: 5 }); }); g.on('enter', (v) => { if (g.player?.veh === v && g.player.seat === 0 && ENG[engineOf(v.D)] && v.rpm < 0.2) v.rpm = 0.5; });
   }
   // ---------------------------------------------------------------- samples
@@ -69,24 +74,46 @@ export class Audio {
   start() {
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return; if (!this.ctx) {
       let c; try { c = this.ctx = new AC({ latencyHint: 'interactive' }); } catch { return; } const G = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; }; const lim = (this.lim = c.createDynamicsCompressor()); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 10; lim.attack.value = 0.002; lim.release.value = 0.16; lim.connect(c.destination); this.master = G(0, lim); this.muf = c.createBiquadFilter(); this.muf.type = 'lowpass'; this.muf.frequency.value = 20000; this.muf.connect(this.master); this.fx = G(1, this.muf); this.eng = G(0.9, this.muf); this.ambi = G(0.8, this.muf); this.uiBus = G(0.9, this.master); this.mus = G(1, this.master); this.verb = c.createConvolver(); this.send = G(this.g.q ? 0.5 : 0, this.verb); this.verb.connect(this.muf); this.levels();
-      const L = (n, b) => new Loop(this, n, b); this.lp = { skid: L('loop:skid', this.fx), skid2: L('loop:skid', this.fx), gravel: L('loop:gravel', this.fx), tyre: L('loop:tyre', this.eng), rush: L('loop:wind', this.eng), scrape: L('loop:scrape', this.fx), fire: L('loop:fire', this.fx), fm: L('loop:hiss', this.mus), bell: L('loop:bell', this.fx), drill: L('loop:drill', this.fx), hiss: L('loop:hiss', this.fx), waves: L('wide:waves', this.ambi), city: L('wide:city', this.ambi), crickets: L('wide:crickets', this.ambi), wind: L('loop:wind', this.ambi), rain: L('loop:rain', this.ambi), lava: L('loop:lava', this.ambi) }; this.need(FIRST); this.radio.open(c, this.mus); if (this.wantTheme) this.radio.play('theme');
-    } if (this.ctx.state === 'suspended' && document.visibilityState !== 'hidden') this.ctx.resume().catch(() => {}); this.radio.tape.wake();
+      const L = (n, b) => new Loop(this, n, b); this.lp = { skid: L('loop:skid', this.fx), skid2: L('loop:skid', this.fx), gravel: L('loop:gravel', this.fx), tyre: L('loop:tyre', this.eng), rush: L('loop:wind', this.eng), scrape: L('loop:scrape', this.fx), fire: L('loop:fire', this.fx), fm: L('loop:hiss', this.mus), bell: L('loop:bell', this.fx), drill: L('loop:drill', this.fx), hiss: L('loop:hiss', this.fx), waves: L('wide:waves', this.ambi), city: L('wide:city', this.ambi), crickets: L('wide:crickets', this.ambi), wind: L('loop:wind', this.ambi), rain: L('loop:rain', this.ambi), lava: L('loop:lava', this.ambi) }; this.need(FIRST); this.radio.open(c, this.mus); this.mine.open(c, this.mus); this.car(true);
+    } if (this.ctx.state !== 'running' && document.visibilityState !== 'hidden') this.ctx.resume().catch(() => {}); this.nudge();
   }
+  /** Phones let a page start a song later only if it played one in a tap. That stops the music of other apps, so it waits until there is a song to play, and never happens while the player's own app has the music. */
+  nudge() { if (this.aux) return; if (this.feed.list.some((s) => s.tracks.length)) this.radio.tape.wake(); if (this.mine.list.length) this.mine.wake(); }
   levels() { if (!this.ctx) return; const S = this.g.prof.set, t = this.ctx.currentTime; this.master.gain.setTargetAtTime((S.vol ?? 0.8) ** 1.6 * 1.15, t, 0.03); this.mus.gain.setTargetAtTime((S.music ?? 0.6) ** 1.6 * 0.95 * (this.inHall >= 0 ? 0.5 : 1), t, 0.03); }
-  theme(on) { this.wantTheme = on; if (!this.ctx) return; if (on) { this.station = -1; this.radio.play('theme'); } else if (this.radio.id === 'theme') this.radio.stop(1.2); }
+  theme(on) { this.wantTheme = on; if (this.ctx) this.car(true); }
   // ---------------------------------------------------------------- radio
-  tune(i, quiet) { const g = this.g, n = this.stations.length; i = i >= n ? -1 : i < -1 ? n - 1 : i; g.prof.set.radio = i; if (i >= 0) g.prof.set.fm = this.stations[i].id; this.station = i; const v = g.player?.veh; if (v && i >= 0 && !quiet) this.play('loop:hiss', { vol: 0.05, dur: 0.22, bus: this.mus }); this.car(true); g.prof.save(); if (!quiet) this.tell(i); }
+  /** Turns the dial to a station, -1 is off. On foot that puts the earbuds in or takes them out. */
+  tune(i, quiet) { const g = this.g, S = g.prof.set, n = this.stations.length, p = g.player; i = i >= n ? -1 : i < -1 ? n - 1 : i; S.radio = this.station = i; if (i >= 0) S.fm = this.stations[i].id; if (!p) this.lobby = i >= 0; if (!p?.veh) this.plug(i >= 0); if (p && i >= 0 && !this.stations[i].own && !quiet) this.play('loop:hiss', { vol: 0.05, dur: 0.22, bus: this.mus }); this.car(true); g.prof.save(); if (!quiet) this.tell(i); }
+  /** Tunes to one of the player's own two places on the dial. */
+  mineOn(id = 'mine') { const S = this.g.prof.set; if (id === 'aux' && !S.aux) { S.aux = true; this.retune(); } const i = this.stations.findIndex((s) => s.id === id); if (i >= 0) this.tune(i, true); return i >= 0; }
+  /** Earbuds in or out. With nothing on they start with what was on last. */
+  buds(on) { const S = this.g.prof.set; if (on && S.radio < 0) S.radio = this.station = Math.max(0, this.stations.findIndex((s) => s.id === S.fm)); if (!this.g.player) this.lobby = on; this.plug(on); this.car(true); this.g.prof.save(); this.tell(on ? this.station : -1); if (on) this.g.hud?.tip('own', 'Hold [radio] for all the stations, songs of your own and your own music app.'); }
+  plug(on) { const S = this.g.prof.set, p = this.g.player; if (!!S.buds === on) return; S.buds = on; if (p && !p.veh && !p.dead) { p.human.play('buds', 0.8); this.play('click', { p: p.p, vol: 0.2, rate: 1.5 }); } }
+  /** Whether the player's own app has the music. */
+  get aux() { const S = this.g.prof.set; return S.radio >= 0 && this.stations[S.radio]?.id === 'aux'; }
+  /** What is on in one of the player's own places. */
+  own(id) { if (id === 'aux') return { title: 'Whatever you play in your own app', by: '' }; const M = this.mine, s = M.cur || M.list.find((q) => q.id === M.S.id) || M.list[0]; return s ? { title: s.title, by: s.by, cover: s.cover } : { title: 'No songs yet', by: '' }; }
+  /** The next song of one's own has begun. */
+  heard() { if (this.carOn && this.radio.id === 'mine' && this.g.ui?.cur?.name !== 'music') this.tell(this.station); }
   /** The dial changed: stay on the station that was on, wherever it is now. */
-  retune() { const S = this.g.prof.set, L = (this.stations = this.feed.list), i = L.findIndex((s) => s.id === S.fm); if (S.radio >= 0) S.radio = i >= 0 ? i : Math.min(S.radio, L.length - 1); this.station = S.radio; if (this.ctx) this.car(true); }
+  retune() { const S = this.g.prof.set, L = (this.stations = [...this.feed.list, ...(this.mine.list.length ? [OWN.mine] : []), ...(S.aux ? [OWN.aux] : [])]), i = L.findIndex((s) => s.id === S.fm); if (S.radio >= 0) S.radio = i >= 0 ? i : OWN[S.fm] && this.mine.known ? -1 : Math.min(S.radio, L.length - 1); this.station = S.radio; if (this.ctx) this.car(true); }
   /** Shows what is playing. */
-  tell(i) { const g = this.g, s = this.radio.now(i); this.told = i < 0 ? '' : i + (s?.title || ''); g.hud?.note(i < 0 ? 'Radio off' : `<b>${esc(this.stations[i].name)}</b><br>${esc(s.by ? `${s.title}, ${s.by}` : s.title)}`, 'music'); }
-  nextStation(d) { if (!this.g.player?.veh) return; this.tune(this.station + d); }
+  tell(i) { const g = this.g, s = this.radio.now(i), foot = !g.player?.veh; this.told = i < 0 ? '' : i + (s?.title || ''); if (g.player) g.hud?.note(i < 0 ? (foot ? 'Earbuds out' : 'Radio off') : `${s.cover ? `<img class="cov" src="${esc(s.cover)}" alt="">` : ''}<b>${esc(this.stations[i].name)}</b><br>${esc(s.by ? `${s.title}, ${s.by}` : s.title)}`, foot ? 'buds' : 'music'); }
+  /** One step on the dial. On foot the first one only puts the earbuds in. */
+  nextStation(d) { const p = this.g.player, S = this.g.prof.set; if (!p) return; if (!p.veh && (!S.buds || S.radio < 0)) return this.buds(true); this.tune(this.station + d); }
+  /** The next or last of one's own songs; on any other station, the next or last station. */
+  skip(d) { if (!this.carOn) return; if (this.radio.id === 'mine') this.mine.skip(d); else this.nextStation(d); }
   /** What the loudspeakers in this place play: the dance station in clubs, something else in arcades and casinos, whatever was picked in a diner. */
-  hall() { const g = this.g, p = g.player, r = p && !p.veh && !p.dead && this.ctx && !this.wantTheme ? g.venues?.here : null; if (!r || r.rob) return -1; if (r.song !== undefined) return r.song < this.stations.length ? r.song : -1; const id = HALLS[r.kind]; return id ? this.stations.findIndex((s) => s.id === id) : -1; }
+  hall() { const g = this.g, p = g.player, r = p && !p.veh && !p.dead && this.ctx && !this.wantTheme ? g.venues?.here : null; if (!r || r.rob) return -1; if (r.song !== undefined) return r.song < this.feed.list.length ? r.song : -1; const id = HALLS[r.kind]; return id ? this.stations.findIndex((s) => s.id === id) : -1; }
   /** The next station on the jukebox. */
-  juke(r) { const n = this.stations.length; if (!n) return; r.song = ((r.song ?? Math.floor(R() * n)) + 1) % n; this.tell(r.song); }
-  /** The radio only plays while you sit in something with an engine. */
-  car(force) { const g = this.g, v = g.player?.veh, on = !!(v && !v.dead && this.ctx && !this.wantTheme && g.prof.set.radio >= 0), hall = on ? -1 : this.hall(); if (on || hall >= 0) this.feed.look(300); if (on === this.carOn && hall === (this.inHall ?? -1) && !force) return; this.carOn = on; if (hall !== (this.inHall ?? -1)) { this.inHall = hall; this.levels(); } if (hall >= 0) { this.radio.play(hall); return; } this.station = g.prof.set.radio ?? 0; if (on) { this.radio.play(this.station); const s = this.radio.now(this.station); if (!force && this.told !== this.station + (s?.title || '')) this.tell(this.station); } else if (this.radio.id !== 'theme') this.radio.stop(0.25); }
+  juke(r) { const n = this.feed.list.length; if (!n) return; if (this.aux) { this.tell(this.station); return; } if (this.g.prof.set.buds) this.plug(false); r.song = ((r.song ?? Math.floor(R() * n)) + 1) % n; this.tell(r.song); }
+  /** Decides what plays: the dial in anything with an engine and in the earbuds, the loudspeakers of the place you are in, or the menu's tune. With their own app chosen, a player hears no music from the island anywhere. */
+  car(force) {
+    const g = this.g, S = g.prof.set, p = g.player, v = p?.veh, st = S.radio >= 0 ? this.stations[S.radio] : null, aux = st?.id === 'aux', ear = !!S.buds && !!st, on = !!st && !!this.ctx && (aux || (this.wantTheme ? !!this.lobby : !!p && (ear || (!!v && !v.dead)))), menu = this.wantTheme && !on, hall = on || menu ? -1 : this.hall();
+    if (p?.look && !!p.look.buds !== ear) p.setLook({ ...p.look, buds: ear ? 1 : undefined }); if (aux !== this.mute) { this.mute = aux; try { if (navigator.audioSession) navigator.audioSession.type = aux ? 'ambient' : 'auto'; } catch { /* only some phones have it */ } } if ((on && !st.own) || hall >= 0) this.feed.look(300);
+    if (on === this.carOn && menu === this.menuOn && hall === (this.inHall ?? -1) && !force) return; const was = this.carOn; this.carOn = on; this.menuOn = menu; if (hall !== (this.inHall ?? -1)) { this.inHall = hall; this.levels(); } if (hall >= 0) { this.radio.play(hall); return; } this.station = S.radio ?? 0;
+    if (on) { this.radio.play(this.station); const s = this.radio.now(this.station); if (!force && this.told !== this.station + (s?.title || '')) this.tell(this.station); } else if (menu) this.radio.play('theme'); else { this.radio.stop(this.radio.id === 'theme' ? 1.2 : 0.25); if (was && p && !v && !p.dead && st) g.hud?.tip('buds', 'Press [radio] to put your earbuds in and take the music with you.'); }
+  }
   // ---------------------------------------------------------------- one-shots
   /** Loudness, direction and muffling of something at p. */
   spat(x, y, z, ref = 8) { const g = this.g, c = g.camPos, e = g.cam.matrixWorld.elements, dx = x - c.x, dy = y - c.y, dz = z - c.z, d = Math.hypot(dx, dy, dz), k = d > 0.01 ? (dx * e[0] + dy * e[1] + dz * e[2]) / d : 0, f = d > 0.01 ? -(dx * e[8] + dy * e[9] + dz * e[10]) / d : 1; return { d, g: 1 / (1 + Math.pow(d / ref, 1.7)), pan: clamp(k * 0.8 * smooth(0.4, 4, d), -1, 1), lp: Math.max(500, 17000 * Math.exp(-d / 190) * (f < 0 ? 0.62 : 1)), dop: 1 }; }
