@@ -6,6 +6,7 @@ import { signUV, signsOf, SIGNS } from '../render/textures.js';
 import { IN, part } from '../render/inside.js';
 import { COL as C_, PAL, lin, roofBits, gableC } from './buildings.js';
 import { DIR, mul, local, shell, bigSign, CREAM, GLASS, CHROME, GOLD, INK } from './interiors.js';
+import { buildHouse, CUTS } from './jackpot.js';
 
 const at = (t) => SIGNS.findIndex((s) => s[0] === t);
 /** half width, half depth, height, look from afar */
@@ -32,7 +33,7 @@ const doorway = (C, K, x0, z0, x1, z1, m, w, h, col, y = 2.15) => { const al = M
 export const PLACES = {
   casino(C, F, K, rng, label) {
     const { r, G, R } = K, a = 15, b = 11, h = 4.8, fl = 0.17, H = 11, n = Math.max(0, ['Golden Gecko', 'Mirage Royale', 'Lucky Thirteen'].indexOf(label)), wine = [lin('#0d3b2a'), lin('#5a0f3c'), lin('#2a1512')][n], t = [lin('#e6d3a0'), lin('#e8c6cf'), lin('#4a4540')][n], neon = [lin('#ffd23f'), lin('#ff4fb0'), lin('#ff4a35')][n], inn = mul(wine, 1.5);
-    shell(C, F, K, { a, b, H, h, fl, out: 'stuccoPlain', tint: t, inn, floor: 'carpet', ceil: mul(wine, 0.8), frame: GOLD, gaps: [[-9.6, 5.6, 0.9, 3.4, 'w'], [0, 3.4, 0, 3.0, 'd'], [9.6, 5.6, 0.9, 3.4, 'w']], panes: 2.8 }); r.glow = [0.76, 0.58, 0.4];
+    shell(C, F, K, { a, b, H, h, fl, out: 'stuccoPlain', tint: t, inn, floor: 'carpet', ceil: mul(wine, 0.8), frame: GOLD, gaps: [[-9.6, 5.6, 0.9, 3.4, 'w'], [0, 3.4, 0, 3.0, 'd'], [9.6, 5.6, 0.9, 3.4, 'w']], panes: 2.8, cut: n === 1 ? [CUTS[0]] : null }); r.glow = [0.76, 0.58, 0.4]; if (n === 1) buildHouse(C, F);
     // the front: fins of light, a canopy on two columns and the name in letters as big as the debts
     for (let i = 0; i < 9; i++) { const x = -14 + i * 3.5; if (Math.abs(x) < 6) continue; C.pb.box(F, x, b + 0.35, 0.16, 0.35, 0, H + 1.2 + (i % 2) * 1.4, GOLD); C.gb.box(F, x, b + 0.72, 0.07, 0.03, 0.4, H + 1 + (i % 2) * 1.4, neon); } C.pb.box(F, 0, b + 1.5, 5.4, 1.5, 3.7, 4.25, GOLD, true); C.slab(F, 0, b + 1.5, 5.4, 1.5, 3.7, 4.25, 'roof').over = true; for (let i = 0; i < 12; i++) for (let j = 0; j < 3; j++) C.gb.box(F, -4.9 + i * 0.89, b + 0.6 + j * 0.9, 0.07, 0.07, 3.66, 3.7, lin('#ffe9b0')); for (const k of [-1, 1]) { C.pb.cyl(F, k * 4.8, b + 2.6, 0.26, 0.26, 0.15, 3.7, 10, GOLD, false); C.circ(F, k * 4.8, b + 2.6, 0.26, 0, 3.7); C.inst('hedge', F, k * 7.6, b + 1.2, 0.15, 0, 0.9, null, 0); }
     C.pb.box(F, 0, b + 0.3, 7.6, 0.3, 5.2, 9.6, C_.black); C.sb.put(F, 0, 7.4, b + 0.63, 14.6, 3.7, signUV(signsOf('casino')[n])); for (const y of [5.3, 9.5]) C.gb.box(F, 0, b + 0.62, 7.6, 0.03, y - 0.05, y + 0.05, neon); for (const x of [-7.55, 7.55]) C.gb.box(F, x, b + 0.62, 0.05, 0.03, 5.3, 9.5, neon); roofBits(C, F, 0, 0, a, b, H, rng, 3);

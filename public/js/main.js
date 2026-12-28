@@ -13,6 +13,7 @@ import { CashVan } from './game/cashvan.js';
 import { Ascent } from './game/ascent.js';
 import { Caldera } from './game/caldera.js';
 import { Rig } from './game/platform.js';
+import { Jackpot } from './game/jackpot.js';
 import { Street } from './game/street.js';
 import { Life } from './game/life.js';
 import { Muscle } from './game/muscle.js';
@@ -41,7 +42,7 @@ const oops = (e) => { console.error(e); txt.innerHTML = 'The island didn’t loa
 async function boot() {
   const prof = loadProfile(); if (Q.has('q')) prof.set.q = +Q.get('q'); const g = new Game(document.getElementById('view'), prof); g.guns = GUN; if (Q.has('dev')) window.GAME = g; addEventListener('resize', () => g.resize());
   const im = new Image(); im.src = 'img/map.webp'; await g.load(say); await im.decode(); const maps = new Maps(g, im); g.maps = maps; const thumbs = new Thumbs(g), studio = new Studio(g), ui = new UI(g, maps, thumbs, studio); g.thumbs = thumbs; const hud = new Hud(g, maps, thumbs); ui.chat = new ChatLog(ui); g.chat = ui.chat;
-  new Net(g); new Audio(g); new Voice(g); new Touch(g); new Street(g); g.systems.push(new Traffic(g), new Flights(g), new Peds(g), new Talk(g), new Venues(g), new Spray(g), new CashVan(g), new Ascent(g), new Caldera(g), new Rig(g), new Heat(g), new Life(g), new Muscle(g), new Jobs(g), new Races(g)); g.on('ui', (dt) => { maps.blips = g.life.blips(); g.emit('blips', maps.blips); hud.update(dt); });
+  new Net(g); new Audio(g); new Voice(g); new Touch(g); new Street(g); g.systems.push(new Traffic(g), new Flights(g), new Peds(g), new Talk(g), new Venues(g), new Spray(g), new CashVan(g), new Ascent(g), new Caldera(g), new Rig(g), new Jackpot(g), new Heat(g), new Life(g), new Muscle(g), new Jobs(g), new Races(g)); g.on('ui', (dt) => { maps.blips = g.life.blips(); g.emit('blips', maps.blips); hud.update(dt); });
   for (const f of g.extra || []) f(g); const flow = new Flow(g, ui), s = SHOTS[0]; await g.preload((s.a[0] + s.b[0]) / 2, (s.a[2] + s.b[2]) / 2, say); flow.shot(s); addEventListener('pagehide', () => { if (g.player && !flow.keep) { prof.lastGun = g.player.gun; prof.save(true); } }); g.start(); if (Q.has('skip')) { box.remove(); await flow.play({ mode: Q.get('skip') || 'solo' }); } else { flow.title(true); setTimeout(() => { box.classList.add('out'); setTimeout(() => box.remove(), 600); }, 250); } window.READY = true;
 }
 boot().catch(oops);

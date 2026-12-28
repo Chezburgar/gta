@@ -121,6 +121,12 @@ export const SAY = {
   'rig wave': ['Down the rope! Go, go, go!', 'Find them! Check every deck!', 'Keep them off that winch!'],
   'rig flee': ['She’s going down! Get off, get off!', 'Leave it! Swim!', 'I’m not paid enough to drown!'],
   'rig chase': ['There they are! Stay on them!', 'That gold is not reaching the beach!', 'Sink them! Sink them right here!'],
+  // ---------------------------------------------------------------- the men in suits under the casino
+  'jack spot': ['Sir? The tables are upstairs.', 'Hey! This floor is not open to the public!', 'We’ve got a guest on the lower level!', 'You are very lost, my friend.', 'Wrong stairs!'],
+  'jack alarm': ['Lock it down! Lock everything down!', 'Somebody’s in the counting rooms! Send the lifts!', 'Get everybody down here! Now!'],
+  'jack wave': ['Nobody walks out of here with chips!', 'Watch the walls! Watch the walls!', 'The House always wins! Move!', 'Mind the carpet, and shoot them!'],
+  'jack flee': ['The vault! They’ve opened the vault!', 'I deal cards! I’m only here to deal cards!', 'The doors! Get out before the doors come down!'],
+  'jack chase': ['There’s our money! Get after them!', 'You didn’t win that!', 'Block the road! Block the road!'],
   'cal front': ['This is private property. Turn around.', 'There’s nothing here for you. Go home.', 'No tours. Turn around.', 'You’re lost. Trust me on that.', 'It’s a power station. Very boring. Goodbye.'],
   'cal warn': ['I’m not going to say it again. Leave.', 'You’ve got five seconds.', 'Walk away. While you still can.'],
   'cal spot': ['Hey! Who let you in here?', 'Intruder! Intruder!', 'Over there! Shoot!', 'You just made the last mistake of your life.'],

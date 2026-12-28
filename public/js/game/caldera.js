@@ -149,7 +149,7 @@ export class Caldera extends Heist {
 
 /** A tray of cut stones. */
 let GEMS = null;
-function gems() {
+export function gems() {
   if (GEMS) return GEMS; const P = [], N = [], C = [], tri = (a, b, c, k) => { const u = b.clone().sub(a).cross(c.clone().sub(a)).normalize(); for (const q of [a, b, c]) { P.push(q.x, q.y, q.z); N.push(u.x, u.y, u.z); C.push(k.r, k.g, k.b); } }, T = ['#dff6ff', '#7fe0ff', '#ff5c8a', '#5dffb0', '#fff0b0', '#c89bff'].map((c) => new THREE.Color(c));
   const box = new THREE.BoxGeometry(0.62, 0.05, 0.44).toNonIndexed(), q = box.attributes.position, k0 = new THREE.Color('#1c1420'); for (let i = 0; i < q.count; i += 3) tri(...[0, 1, 2].map((j) => new V3(q.getX(i + j), q.getY(i + j) + 0.025, q.getZ(i + j))), k0);
   for (let n = 0; n < 17; n++) { const s = 0.045 + (n * 37 % 11) / 11 * 0.05, a = n * 2.4, r = 0.03 + Math.sqrt(n / 17) * 0.2, c = new V3(Math.cos(a) * r * 1.25, 0.05 + s * 0.8 + (n < 5 ? 0.09 : 0), Math.sin(a) * r * 0.85), k = T[n % T.length], ring = (y, m, o) => Array.from({ length: 6 }, (_, i) => new V3(c.x + Math.cos(i / 6 * TAU + o) * s * m, c.y + y * s, c.z + Math.sin(i / 6 * TAU + o) * s * m)), t = ring(0.55, 0.6, a), g = ring(0.15, 1, a), tip = new V3(c.x, c.y - s * 0.9, c.z), top = new V3(c.x, c.y + s * 0.55, c.z); for (let i = 0; i < 6; i++) { const j = (i + 1) % 6, b = k.clone().multiplyScalar(0.8 + (i % 3) * 0.25); tri(top, t[j], t[i], k); tri(t[i], t[j], g[j], b); tri(t[i], g[j], g[i], b); tri(g[i], g[j], tip, b.clone().multiplyScalar(0.7)); } }

@@ -8,6 +8,7 @@ import { IN, part } from '../render/inside.js';
 import { COL as C_, PAL, lin, roofBits } from './buildings.js';
 import { PLACES, PLACE_SIZE } from './places.js';
 import { home, homeFar } from './dwell.js';
+import { pieces } from './rooms.js';
 
 const T = 0.22;
 export const CREAM = lin('#efe9dc'), GLASS = [0.62, 0.8, 0.86], CHROME = lin('#c3c8cb'), GOLD = lin('#d9a441'), INK = lin('#17181b');
@@ -57,7 +58,7 @@ function kit(C, F, r, fl) {
 export const local = (g, a, b, G) => { const X = g.X(a, b) - G.x, Z = g.Z(a, b) - G.z; return [X * G.c + Z * G.s, -X * G.s + Z * G.c]; };
 
 /** Outer walls with openings in the front, roof, floor, ceiling and everything solid about them.
- *  gaps: [x, width, y0, y1, kind] left to right; kind d(oor), w(indow), b(ay) or p(lain hole). zb: where the room ends at the back. */
+ *  gaps: [x, width, y0, y1, kind] left to right; kind d(oor), w(indow), b(ay) or p(lain hole). zb: where the room ends at the back. cut: holes in the floor, [x0, x1, z0, z1] each. */
 export function shell(C, F, K, o) {
   const { a, b, H, h, out, tint, gaps, inn, floor, ceil = CREAM, frame = INK, roof = 'roofGravel', seed = 0.3, fl, zb = -b, panes = 1.75 } = o, R = C.rm, G = K.G, r = K.r, top = h + fl;
   C.fb.walls(F, 0, 0, a, b, 0, H, out, tint, seed, 's'); C.fb.flat(F, 0, 0, a, b, H, roof, C_.conc);
@@ -73,8 +74,8 @@ export function shell(C, F, K, o) {
   }
   put(x, a, 0, H);
   const A = a - T, zf = b - T, zz = zb > -b ? zb : -b + T; R.wall(G, -A, zz, A, zz, 0, h, inn); R.wall(G, A, zz, A, zf, 0, h, mul(inn, 0.94)); R.wall(G, -A, zf, -A, zz, 0, h, mul(inn, 0.94));
-  C.gr.rect(G, -A, zz, A, zf, 0, floor); R.quad(G, [-A, h, zf, -A, h, zz, A, h, zz, A, h, zf], ceil);
-  C.box(G, 0, (zz - b) / 2, a, (zz + b) / 2, -fl, h); for (const s of [-1, 1]) C.box(G, s * (a - T / 2), 0, T / 2, b, -fl, h); C.slab(G, 0, 0, a, b, h, H - fl, 'roof'); C.slab(G, 0, 0, a, b, -fl - 0.2, 0, 'walk').floor = 'walk';
+  for (const [u0, u1, v0, v1] of pieces(-A, A, zz, zf, o.cut || [])) C.gr.rect(G, u0, v0, u1, v1, 0, floor); R.quad(G, [-A, h, zf, -A, h, zz, A, h, zz, A, h, zf], ceil);
+  C.box(G, 0, (zz - b) / 2, a, (zz + b) / 2, -fl, h); for (const s of [-1, 1]) C.box(G, s * (a - T / 2), 0, T / 2, b, -fl, h); C.slab(G, 0, 0, a, b, h, H - fl, 'roof'); for (const [u0, u1, v0, v1] of pieces(-a, a, -b, b, o.cut || [])) C.slab(G, (u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2, (v1 - v0) / 2, -fl - 0.2, 0, 'walk').floor = 'walk';
   Object.assign(r, { x: G.x, y: G.y, z: G.z, c: G.c, s: G.s, a, b, h, zb: zz });
 }
 /** A splash of paint: flat on the floor, or on a front wall when z is given. */

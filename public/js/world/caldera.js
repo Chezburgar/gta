@@ -3,7 +3,7 @@
 // walls and its light. Who works there and what happens to them is in game/caldera.js.
 import * as THREE from 'three';
 import { RNG, noise2, lerp, clamp } from '../core/util.js';
-import { hollows } from './collide.js';
+import { hollows, deep as sunk } from './collide.js';
 import { Frame, SolidBuf } from './builders.js';
 import { lin } from './buildings.js';
 
@@ -262,4 +262,5 @@ export function* buildCaldera(C, ground) {
   const at = (x, z, rot, cls, y = DECK) => C.spot(new Frame(x, z, 0, y), 0, 0, rot, cls); at(1499.6, -1775.6, 0, 'cartel'); at(1504.6, -1735, 2.2, 'boss'); at(1568, -1750, Q, 'cartelheli'); for (const [x, z] of [[1355.6, -1716], [1530, -1750]]) C.t.lamps.push(x, x < 1400 ? TOP + 5 : DECK + 7, z); yield;
 }
 /** Is there a mountain between two places? What goes on inside is not heard outside. */
-export const rockBetween = (a, b) => Math.hypot(b.x - 1480, b.z + 1750) < 420 && !whereIn(a.x, a.y, a.z) !== !whereIn(b.x, b.y, b.z);
+const under = (q) => sunk(q.x, q.z, q.y + 0.2) !== null;
+export const rockBetween = (a, b) => (Math.hypot(b.x - 1480, b.z + 1750) < 420 ? !whereIn(a.x, a.y, a.z) !== !whereIn(b.x, b.y, b.z) : under(a) !== under(b));

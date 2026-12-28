@@ -8,7 +8,7 @@ import { garageAt } from '../data/plans.js';
 
 export const SIDEWALK = 3.4;
 export const SHOP_SIZE = { guns: [15, 13], clothes: [15, 13], mods: [20, 14], cars: [26, 14], store: [15, 13], spray: [20, 14], jewel: [15, 13], hospital: [34, 20], police: [26, 17], bank: [20, 17], club: [22, 18], home: [20, 16],
-  casino: [32, 28], museum: [30, 25.4], pawn: [15, 13], pharmacy: [15, 13], diner: [19, 11.6], arcade: [18, 15], barber: [13, 12], depot: [24.4, 18], house: [24, 27], food: [14, 11] };
+  casino: [32, 28], museum: [30, 25.4], pawn: [15, 13], pharmacy: [15, 13], diner: [19, 11.6], arcade: [18, 15], barber: [13, 12], depot: [24.4, 18], house: [24, 27], food: [14, 11], dock: [15, 19] };
 
 // [district, block i, block j, side, kind, label]
 const PLAN = [
@@ -54,8 +54,10 @@ export const sizeOf = (p) => (p.kind === 'home' ? LOTS[homeOf(p.label).lot] : SH
 
 export const pois = [];
 export const poiByBlock = new Map();
+/** How far along the street the ramp under the Mirage Royale comes up, from the middle of its front. */
+export const DOCKX = -8.5;
 /** Where cars drive in, in metres along the front of the shop. The kerb there stays free of posts, trees and parked cars. */
-const BAYS = { spray: [-5.2], mods: [-5.4, 0.6], depot: [-8.6, -2.4] }, DRIVE = { spire: [25.6, 31, 36.4], bunker: [-1.8, 1.8], cloud: [-51, -45, -39, -33] }, drives = [];
+const BAYS = { spray: [-5.2], mods: [-5.4, 0.6], depot: [-8.6, -2.4], dock: [0] }, DRIVE = { spire: [25.6, 31, 36.4], bunker: [-1.8, 1.8], cloud: [-51, -45, -39, -33] }, drives = [];
 const baysOf = (kind, label) => { if (kind !== 'home') return BAYS[kind] || []; const D = homeOf(label), x = D.site ? null : garageAt(label); return D.site ? DRIVE[D.site] : x === null ? [] : [x]; };
 export const bayAt = (p, u) => baysOf(p.kind, p.label).some((b) => Math.abs(u - p.cu - (p.side === 's' ? b : -b)) < 3.7);
 /** Would a car standing at this kerb be in the way of a drive? */
@@ -76,6 +78,8 @@ export function buildPois() {
     for (const b of baysOf(kind, label)) { const q = toWorld(d, cu + b * s, v, [0, 0]); drives.push({ x: q[0], z: q[1], fx: face[0], fz: face[1] }); }
     pois.push(poi); const k = `${did}:${i},${j}`; (poiByBlock.get(k) || poiByBlock.set(k, []).get(k)).push(poi);
   }
+  // where the Mirage Royale gets its deliveries: on the far side of the same block, and on no map (world/jackpot.js)
+  { const q = pois.find((p) => p.kind === 'casino' && p.label === 'Mirage Royale'); if (q) { const d = q.d, v = blockRect(d, q.i, q.j)[1] + SIDEWALK * 0.55, cu = q.cu + DOCKX, p = toWorld(d, cu, v, [0, 0]), f = toWorld({ cx: 0, cz: 0, cos: d.cos, sin: d.sin }, 0, -1, [0, 0]); poiByBlock.get(`${d.id}:${q.i},${q.j}`).push({ kind: 'dock', label: '', x: p[0], z: p[1], d, i: q.i, j: q.j, side: 'n', cu }); drives.push({ x: p[0], z: p[1], fx: f[0], fz: f[1] }); } }
   for (const f of features) { // roadside shops sit 8.5 m in front of the feature centre
     if (f.type !== 'gas' && f.type !== 'store' && f.type !== 'diner') continue;
     const fx = -Math.sin(f.ang), fz = Math.cos(f.ang), off = f.type === 'gas' ? -4.2 : f.type === 'diner' ? 3.4 : 7.4;

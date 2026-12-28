@@ -14,6 +14,7 @@ import { buildProps, PROPS } from './props.js';
 import { runBlock } from './city.js';
 import { buildFeature, buildPier } from './roadside.js';
 import { digEstates } from './estates.js';
+import { digHouse } from './jackpot.js';
 import { Heaven } from './heaven.js';
 import { Platform } from './platform.js';
 import { addTile, removeTile } from './collide.js';
@@ -42,7 +43,7 @@ export class World {
 
   /** Loading steps; yields a label now and then. */
   *load() {
-    buildPois(); indexTiles(); buildProps(); yield 'planting trees'; yield* this.farGround(); yield* this.farCity(); this.farSea(); digEstates(); yield 'filling the sea'; this.heaven = new Heaven(this.scene, this.q < 1); this.rig = new Platform(this.scene); yield 'hanging a castle in the sky';
+    buildPois(); indexTiles(); buildProps(); yield 'planting trees'; yield* this.farGround(); yield* this.farCity(); this.farSea(); digEstates(); digHouse(); yield 'filling the sea'; this.heaven = new Heaven(this.scene, this.q < 1); this.rig = new Platform(this.scene); yield 'hanging a castle in the sky';
     this.signal = new Pool(new THREE.CircleGeometry(0.14, 12), M.signal, false); this.blade = turbineGeo(); this.wheel = wheelGeo(); this.beam = beamMat();
   }
   *farGround() {

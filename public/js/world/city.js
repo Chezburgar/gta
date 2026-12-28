@@ -12,6 +12,7 @@ import { signsOf } from '../render/textures.js';
 import { airport, lot } from './airport.js';
 import { shop } from './interiors.js';
 import { ESTATE } from './estates.js';
+import { holesIn } from './jackpot.js';
 import { pieces } from './rooms.js';
 
 const CURB = 0.15;
@@ -70,8 +71,8 @@ function rows(C, F, R, rng, lo, hi, alley, pl, make, set = 0) {
     let start = a0;
     for (const p of pl) if (p.side === side) { // reserved shop lot at the west end
       const [w, dd] = sizeOf(p), f = F.child(p.cu, side === 's' ? b1 - dd / 2 - 0.2 : b0 + dd / 2 + 0.2, side === 's' ? 0 : Math.PI);
-      shop(C, f, p.kind, p);
-      start = p.cu + w / 2 + 1; const back = dep - dd - 2; if (back > 5 && !lived(p) && p.kind !== 'food') C.inst('dumpster', F, p.cu, side === 's' ? b1 - dd - 2.4 : b0 + dd + 2.4, CURB, 0, 1, null, 0.9);
+      if (p.kind !== 'dock') shop(C, f, p.kind, p);
+      start = p.cu + w / 2 + 1; const back = dep - dd - 2; if (back > 5 && !lived(p) && p.kind !== 'food' && p.kind !== 'dock') C.inst('dumpster', F, p.cu, side === 's' ? b1 - dd - 2.4 : b0 + dd + 2.4, CURB, 0, 1, null, 0.9);
       if (p.kind === 'police') for (let k = 0; k < 2; k++) C.spot(F, p.cu - 6 + k * 9, side === 's' ? b1 + SW + 1.5 : b0 - SW - 1.5, Math.PI / 2, 'police');
     }
     lots(start, a1, lo, hi, rng).forEach(([x0, x1], k) => make(F.child((x0 + x1) / 2, side === 's' ? b1 - dep / 2 - set : b0 + dep / 2 + set, side === 's' ? 0 : Math.PI), x1 - x0, dep, new RNG(rng.int(1e9)), side, k));
@@ -150,7 +151,7 @@ function suburbBlock(C, F, d, i, j, r, rng, pl) { const [u0, v0, u1, v1] = r, R 
 
 function casinoTown(C, F, d, i, j, r, rng, pl) {
   const [u0, v0, u1, v1] = r, strip = Math.abs(i - 4) <= 2 && j > 0 && j < d.nv - 1, sandy = lin('#e2c79a');
-  if (strip) { const R = pavement(C, F, u0, v0, u1, v1, 'plaza', lin('#f0dcc0')); rows(C, F, R, rng, 28, 46, 8, pl, (f, w, dp, g) => { if (g.chance(0.6)) B.hotel(C, f, { w: w - 4, d: dp - 6, floors: 6 + g.int(16), seed: g.int(1e9), tint: g.pick([...PAL.pastel, ...PAL.stucco]), sign: g.pick(signsOf('casino')), facade: g.pick(['hotel', 'glassFin', 'deco']) }); else B.midrise(C, f, { w: w - 2, d: dp - 3, floors: 2 + g.int(4), seed: g.int(1e9), facade: 'deco', tint: g.pick(PAL.pastel), neon: true, sign: g.pick([...signsOf('casino'), ...signsOf('bar'), ...signsOf('club')]) }); }); furnish(C, F, d, i, j, u0, v0, u1, v1, rng, { treeGap: 0.1 }); return; }
+  if (strip) { const dug = holesIn(d, i, j), pink = lin('#f0dcc0'), R = pavement(C, F, u0, v0, u1, v1, dug ? null : 'plaza', pink); if (dug) for (const [a, b, c, e] of pieces(R[0], R[2], R[1], R[3], dug)) C.gr.rect(F, a, c, b, e, CURB, 'plaza', pink); rows(C, F, R, rng, 28, 46, 8, pl, (f, w, dp, g) => { if (g.chance(0.6)) B.hotel(C, f, { w: w - 4, d: dp - 6, floors: 6 + g.int(16), seed: g.int(1e9), tint: g.pick([...PAL.pastel, ...PAL.stucco]), sign: g.pick(signsOf('casino')), facade: g.pick(['hotel', 'glassFin', 'deco']) }); else B.midrise(C, f, { w: w - 2, d: dp - 3, floors: 2 + g.int(4), seed: g.int(1e9), facade: 'deco', tint: g.pick(PAL.pastel), neon: true, sign: g.pick([...signsOf('casino'), ...signsOf('bar'), ...signsOf('club')]) }); }); furnish(C, F, d, i, j, u0, v0, u1, v1, rng, { treeGap: 0.1 }); return; }
   const R = pavement(C, F, u0, v0, u1, v1, 'sand', lin('#f2ddb8'), 2.6);
   if (rng.chance(0.4) || homely(pl)) houseRows(C, F, R, rng, pl, { trees: ['palm', 'cactus'], make: (c, f, s) => B.house(c, f, { ...s, mat: 'stuccoPlain', tint: new RNG(s.seed).pick(PAL.stucco), roof: 'roofTile', floors: 1 }), pool: 0.4 });
   else rows(C, F, R, rng, 16, 30, 14, pl, (f, w, dp, g) => (g.chance(0.4) ? B.midrise(C, f.child(0, 4), { w: w - 3, d: dp - 10, floors: 1 + g.int(2), seed: g.int(1e9), facade: 'stucco', tint: g.pick(PAL.stucco), sign: g.pick([...signsOf('motel'), ...signsOf('food'), ...signsOf('shop')]), neon: g.chance(0.4), tank: false }) : B.warehouse(C, f, { w: Math.min(w - 4, 22), d: dp - 12, h: 5.5, seed: g.int(1e9) })));
