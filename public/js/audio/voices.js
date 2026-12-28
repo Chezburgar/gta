@@ -5,7 +5,7 @@
 import { hashStr } from '../core/util.js';
 import { SAY } from '../data/lines.js';
 
-const R = Math.random, KEEP = 48, LAW = new Set(['police', 'swat', 'army']), HARD = new Set(['gang', 'cartel', 'sicario', 'capo', 'guard']), HOARSE = /^(cal |van|guard|gang)/, BADGE = /^(cop|search|siege|raid|post)/;
+const R = Math.random, KEEP = 48, LAW = new Set(['police', 'swat']), HARD = new Set(['army', 'gang', 'cartel', 'sicario', 'capo', 'guard']), HOARSE = /^(cal |van|guard|gang)/, BADGE = /^(cop|search|siege|raid|post)/;
 
 export class Voices {
   constructor(A) { this.A = A; this.ix = null; this.packs = new Map(); this.bufs = new Map(); this.on = new Map(); this.late = []; this.warmT = 9; this.open(); }
@@ -27,23 +27,22 @@ export class Voices {
   load(v) { let p = this.packs.get(v.id); if (!p) { p = { raw: null }; p.get = fetch(`voices/${v.id}.mp3?v=${v.v}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('missing')))).then((b) => (p.raw = b), () => { setTimeout(() => this.packs.delete(v.id), 20000); return null; }); this.packs.set(v.id, p); } return p; }
   async clip(v, i) { const key = v.id + i, c = v.c[i]; let b = this.bufs.get(key); if (b) { this.bufs.delete(key); this.bufs.set(key, b); return b; } const raw = await this.load(v).get; if (!raw) return null; b = await this.A.ctx.decodeAudioData(raw.slice(c[0], c[0] + c[1])); this.bufs.set(key, b); if (this.bufs.size > KEEP) this.bufs.delete(this.bufs.keys().next().value); return b; }
 
-  /** Says it. Returns false when there is no recording at hand, so that something else can be heard. */
+  /** Says it. Returns false when there is no recording of it, so that something else can be heard. A voice that still has to be fetched gets a moment. */
   speak(a, q, o = {}) {
-    const A = this.A, v = q?.v && this.ix?.voices[q.v]; if (!v || !A.ctx || a.dist > 75) return false; if (!this.load(v).raw) return false; const i = this.no.get(q.t), loud = /!/.test(q.t); this.stop(a); const me = { a, loud, until: Infinity }; this.on.set(a, me);
+    const A = this.A, v = q?.v && this.ix?.voices[q.v]; if (!v || !A.ctx || a.dist > 75) return false; const i = this.no.get(q.t), loud = /!/.test(q.t); this.stop(a); const me = { a, loud, at: performance.now() }; this.on.set(a, me);
     this.clip(v, i).then((b) => {
-      const c = A.ctx; if (!b || this.on.get(a) !== me || c.state !== 'running') { if (this.on.get(a) === me) this.on.delete(a); return; } const s = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain(), pn = c.createStereoPanner(), h = (hashStr(a.uid + 'v') % 100) / 100; s.buffer = b; s.playbackRate.value = 0.955 + h * 0.1; lp.type = 'lowpass'; g.gain.value = 0; let n = s;
+      const c = A.ctx; if (!b || this.on.get(a) !== me || c.state !== 'running' || performance.now() - me.at > 1600) { if (this.on.get(a) === me) this.on.delete(a); return; } const s = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain(), pn = c.createStereoPanner(), h = (hashStr(a.uid + 'v') % 100) / 100; s.buffer = b; s.playbackRate.value = 0.955 + h * 0.1; lp.type = 'lowpass'; g.gain.value = 0; let n = s;
       // out of a car it comes through the loudspeaker on the roof
       if (o.horn) { const hp = c.createBiquadFilter(), w = c.createWaveShaper(); hp.type = 'highpass'; hp.frequency.value = 620; w.curve = (this.hard ??= Float32Array.from({ length: 257 }, (_, k) => Math.tanh((k - 128) / 128 * 4.5))); s.connect(hp); hp.connect(w); n = w; me.horn = true; } n.connect(lp); lp.connect(g); g.connect(pn); pn.connect(A.fx); if (A.send) { const e = c.createGain(); e.gain.value = loud || o.horn ? 0.3 : 0.1; pn.connect(e); e.connect(A.send); }
-      Object.assign(me, { s, lp, g, pn, until: c.currentTime + b.duration / s.playbackRate.value }); this.place(me, true); s.start(); s.onended = () => { if (this.on.get(a) === me) this.on.delete(a); };
+      Object.assign(me, { s, lp, g, pn }); this.place(me, true); s.start(); s.onended = () => { if (this.on.get(a) === me) this.on.delete(a); };
     }).catch(() => { if (this.on.get(a) === me) this.on.delete(a); }); return true;
   }
   /** Where it comes from, while it goes on. */
   place(m, now) { const A = this.A, c = A.ctx, a = m.a, T = c.currentTime, s = A.spat(a.p.x, a.p.y + 1.6, a.p.z, m.horn ? 22 : m.loud ? 11 : 6), room = a.room !== undefined && this.A.g.venues?.here?.id !== a.room, v = (m.horn ? 0.75 : m.loud ? 1.15 : 0.95) * s.g * (room ? 0.4 : 1), f = Math.min(m.horn ? 3400 : 17000, s.lp, room ? 900 : 17000); if (now) { m.g.gain.value = v; m.pn.pan.value = s.pan; m.lp.frequency.value = f; } else { m.g.gain.setTargetAtTime(v, T, 0.05); m.pn.pan.setTargetAtTime(s.pan, T, 0.05); m.lp.frequency.setTargetAtTime(f, T, 0.08); } }
   stop(a) { const m = this.on.get(a); if (!m) return; this.on.delete(a); if (m.s) { const T = this.A.ctx.currentTime; m.g.gain.cancelScheduledValues(T); m.g.gain.setTargetAtTime(0, T, 0.03); try { m.s.stop(T + 0.15); } catch { /* over already */ } } }
-  busy(a) { return this.on.has(a); }
   update(dt) {
     for (const [a, m] of this.on) { if (a.dead || a.gone || a.human?.rag) this.stop(a); else if (m.s) this.place(m); }
-    // fetches the voices one after the other while nothing is going on, except where data costs money
-    if (this.ix && (this.warmT -= dt) < 0) { this.warmT = 2.5; if (navigator.connection?.saveData) return; for (const v of Object.values(this.ix.voices)) if (!this.packs.has(v.id)) { this.load(v); return; } this.warmT = 1e9; }
+    // on computers all voices are fetched one after the other; phones get each one when somebody uses it
+    if (this.ix && (this.warmT -= dt) < 0) { this.warmT = 2.5; if (navigator.connection?.saveData || document.body.classList.contains('touch')) return; for (const v of Object.values(this.ix.voices)) if (!this.packs.has(v.id)) { this.load(v); return; } this.warmT = 1e9; }
   }
 }

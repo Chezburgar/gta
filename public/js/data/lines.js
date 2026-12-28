@@ -4,7 +4,7 @@
 // something here, run tools/voices.py again to record what is new.
 export const SAY = {
   // ---------------------------------------------------------------- on the pavement
-  bump: ['Hey, watch where you’re going.', 'Ow! Seriously?', 'Excuse me? I’m walking here.', 'Whoa, easy.', 'You could at least say sorry.', 'Dude. Come on.', 'Okay, wow. No manners at all.', 'Watch it!', 'My coffee! Are you kidding me?', 'What is your problem?'],
+  bump: ['Hey, watch where you’re going.', 'Ow! Seriously?', 'Excuse me? I’m walking here.', 'Whoa, take it easy.', 'You could at least say sorry.', 'Dude. Come on.', 'Okay, wow. No manners at all.', 'Watch it!', 'My coffee! Are you kidding me?', 'What is your problem?'],
   dodge: ['Are you crazy?!', 'You almost killed me!', 'Jesus! Watch the road!', 'Hey! There are people here!', 'What the hell is wrong with you?!', 'Slow down, you maniac!', 'Learn to drive!', 'Oh my God. Oh my God, that was close.'],
   crash: ['Are you kidding me? Look at my car!', 'Did you even look?', 'Oh, come on! I just got this fixed.', 'What is wrong with you?', 'I hope you have insurance.', 'Great. That’s just great.', 'I had the right of way!', 'My neck. Oh, you’re paying for this.', 'You came out of nowhere!'],
   jack: ['Hey! Hey, that’s my car!', 'What are you doing? Get off me!', 'Okay, okay! Take it, just take it!', 'Somebody help! They’re stealing my car!', 'My phone’s in there!', 'You have got to be kidding me.', 'I’m still making payments on that!', 'Come back! Come back here!'],
@@ -89,7 +89,7 @@ export const SAY = {
   boss: ['I’ll open the vault. Just don’t hurt anyone.', 'Okay. The vault. I need a moment for the code.', 'Please, let my people go. I’ll do whatever you want.', 'You’ll never get out of here with that.'],
   'dead bell': ['Why isn’t it working? Come on, come on!', 'The alarm’s dead. The alarm’s dead!', 'Did somebody cut the wires?'],
   crowd: ['Oh my God. Oh my God.', 'Just do what they say!', 'I only came in for milk.', 'Is this really happening?', 'Everybody stay calm.', 'Please, I want to go home.', 'Don’t look at them. Just don’t look at them.'],
-  door: ['Run! Run!', 'Get out! Somebody call the police!', 'Go! While they’re not looking!', 'Move! Move!'],
+  door: ['Run! Run!', 'Get out! Somebody call the police!', 'Go! While they’re not looking!', 'Come on, move it!'],
   yield: ['Okay. Okay. I’m putting it down.', 'They don’t pay me enough for this.', 'Easy. It’s not my money.', 'I’ve got a family. I’m not a hero.'],
   guard: ['Security! Drop it!', 'Hands where I can see them!', 'Don’t move! I will shoot!', 'Drop the bag! Now!'],
   alarm: ['They hit the alarm!'],

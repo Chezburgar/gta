@@ -19,7 +19,7 @@ if (process.env.ICE_SERVERS) { try { ICE = JSON.parse(process.env.ICE_SERVERS); 
 const relay = ICE.some((s) => [].concat(s.urls).some((u) => /^turns?:/.test(u)));
 
 // ------------------------------------------------------------------ files
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon' }, packed = new Map();
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon' }, packed = new Map();
 const server = http.createServer((req, res) => {
   const head = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }; let url; try { url = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400, head).end(); return; }
   if (url === '/api/status') { res.writeHead(200, { ...head, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ game: 'heat-island', players: [...rooms.values()].reduce((n, r) => n + r.who.size, 0), open: [...rooms.values()].reduce((n, r) => n + (r.pub ? r.who.size : 0), 0), islands: rooms.size, relay })); return; }

@@ -244,6 +244,7 @@ There is no build step: edit a file, reload the page.
 | Homes for sale and their prices | `public/js/data/homes.js` |
 | Rooms you can walk into | `public/js/world/interiors.js`, `public/js/world/dwell.js` |
 | Robberies | `public/js/game/venues.js`, `public/js/game/cashvan.js` |
+| What people say | `public/js/data/lines.js` |
 | Shop screens | `public/js/ui/shops.js` |
 | Planes and helicopters overhead | `public/js/game/flights.js` |
 | Built-in radio stations | `public/js/audio/radio.js` |
@@ -253,10 +254,16 @@ There is no build step: edit a file, reload the page.
 | Meeting point for plain web hosting | `supabase/functions/heat-meet/` |
 | A copy without multiplayer | add `data-online="off"` to the `<html>` tag in `public/index.html` |
 
+If you change what people say, new lines show up as text with a mumble until you record them. This needs Python, Node and ffmpeg, and the top of the file says how to get the voice model:
+
+```bash
+python3 tools/voices.py --model kokoro-v1.0.onnx --voices voices-v1.0.bin
+```
+
 If you change the shape of the island, paint the two map images again. This needs Playwright with Chromium:
 
 ```bash
 node tools/bake-map.mjs
 ```
 
-Three.js draws the graphics (MIT licence, in `public/vendor`). The fonts are Shrikhand and Barlow Condensed (Open Font License, in `public/fonts`).
+Three.js draws the graphics (MIT licence, in `public/vendor`). The fonts are Shrikhand and Barlow Condensed (Open Font License, in `public/fonts`). The voices were made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). They are computer voices and belong to no real person.

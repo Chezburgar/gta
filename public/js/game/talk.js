@@ -9,7 +9,8 @@ const PAUSE = { armed: 14, wanted: 25, dance: 20, bleeding: 40, rush: 25, stare:
 
 export class Talk {
   constructor(g) {
-    this.g = g; g.talk = this; this.t = 0; this.next = 0; this.quiet = new Map(); this.runs = new Set(); this.soon = []; this.used = []; this.still = 0; this.copT = 0; this.horn = 0;
+    this.g = g; g.talk = this; this.t = 0; this.next = 0; this.quiet = new Map(); this.runs = new Set(); this.soon = []; this.used = []; this.still = 0; this.copT = 0; this.horn = 0; this.drawn = -99;
+    g.on('shot', (a) => { if (a?.isMe) this.drawn = g.time; });
     g.on('mug', (a) => this.later(0.35, () => { a.sayT = 0; g.peds.say(a, 'mugged'); }));
     g.on('blast', (x, y, z) => { const a = this.near(x, z, 55, (q) => q.ai.mode !== 'fight'); if (a && R() < 0.8) this.later(rr(0.5, 1.1), () => { a.sayT = 0; g.peds.say(a, 'boom'); }); });
     g.on('death', (a) => { if (a.kind === 'player' && !a.isMe) return; if (a.sort === 'police' || a.sort === 'swat') { const o = this.cops(a.p, 35, a); if (o) this.later(rr(0.5, 1), () => { o.sayT = 0; g.peds.say(o, 'cop down'); }); return; } const o = this.near(a.p.x, a.p.z, 22, (q) => q !== a && q.ai.mode !== 'fight'); if (o && R() < 0.6) this.later(rr(2, 4.5), () => g.peds.say(o, 'body')); });
@@ -22,19 +23,20 @@ export class Talk {
 
   update(dt) {
     const g = this.g, p = g.player, now = g.time; for (let i = this.soon.length - 1; i >= 0; i--) if (this.soon[i].at < now) { const [q] = this.soon.splice(i, 1); if (q.at > now - 3) q.f(); } if (!p || !g.peds || g.cine) return;
-    this.still = Math.hypot(p.v.x, p.v.z) < 0.4 && !p.veh ? this.still + dt : 0; this.t -= dt; if (this.t > 0) return; this.t = 0.2; for (const c of this.runs) this.step(c, now); if (p.dead) return; this.open(now); this.chase(p, now); if (now > this.next && !(g.heat?.level > 1)) this.remark(p, now);
+    if (p.aim) this.drawn = now; this.still = Math.hypot(p.v.x, p.v.z) < 0.4 && !p.veh ? this.still + dt : 0; this.t -= dt; if (this.t > 0) return; this.t = 0.2; for (const c of this.runs) this.step(c, now); if (p.dead) return; this.open(now); this.chase(p, now); if (now > this.next && !(g.heat?.level > 1)) this.remark(p, now);
   }
 
   // ---------------------------------------------------------------- about you
   remark(p, now) {
     const g = this.g, v = p.veh, sp = v ? v.speed : Math.hypot(p.v.x, p.v.z); let a = null, bd = v ? 9 : 7; for (const q of g.peds.list) { if (q.dead || q.gone || q.veh || q.human.rag || !q.ai || (q.sayT || 0) > now || !['walk', 'idle', 'cross', 'wait'].includes(q.ai.mode) || q.run || q.sort === 'army') continue; const d = Math.hypot(q.p.x - p.p.x, q.p.z - p.p.z); if (d < bd) { bd = d; a = q; } } if (!a) return;
-    const honk = v && v.ctl?.horn && now > this.horn, calm = a.sort === 'police' ? 'cop idle' : a.sort === 'gang' ? 'gang' : null, say = (k, look = true) => { if (!this.ready(k, now)) return false; if (look && a.ai.mode === 'idle' && a.emote !== 'sit') a.face?.(Math.atan2(p.p.x - a.p.x, p.p.z - a.p.z), 12, 0.2); g.peds.say(a, k); this.next = now + rr(6, 11); return true; };
+    const honk = v && v.horn && now > this.horn, calm = a.sort === 'police' ? 'cop idle' : a.sort === 'gang' ? 'gang' : null, say = (k, look = true) => { if (!this.ready(k, now)) return false; if (look && a.ai.mode === 'idle' && a.emote !== 'sit') a.face?.(Math.atan2(p.p.x - a.p.x, p.p.z - a.p.z), 12, 0.2); g.peds.say(a, k); this.next = now + rr(6, 11); return true; };
     if (calm) { if (R() < 0.12) say(calm); return; } if (honk) { this.horn = now + 4; if (R() < 0.6 && say('honk')) return; }
     if (v) { if (sp > 7 || bd > 8) return; if (v.type === 'car' || v.type === 'bike') { if (v.hp < v.maxHp * 0.4) { if (R() < 0.3) say('wreck'); } else if ((v.D.price || 0) > 180000 && R() < 0.25) say('wheels'); } return; }
     if (p.gun && !p.seatAt && this.gunny(p) && R() < 0.35) { if (say('armed')) return; } if (g.heat?.level === 1 && R() < 0.3 && say('wanted')) return; if (['dance', 'hula', 'robot'].includes(p.emote) && R() < 0.4 && say('dance')) return; if (p.hp < p.maxHp * 0.4 && bd < 5 && R() < 0.3 && say('bleeding')) return; if (sp > 6 && bd < 4 && R() < 0.3 && say('rush')) return; if (this.still > 2.5 && bd < 1.9 && a.ai.mode === 'idle' && say('stare')) return;
     if (R() < 0.12) { const d = districtAt(p.p.x, p.p.z, 40)?.id, L = []; if (g.sky.rain > 0.3) L.push('rain', 'rain'); if (a.ai.beach) L.push('sand', 'sand'); else if (PLACE[d] && PLACE[d] !== 'sand') L.push(PLACE[d]); if (g.night > 0.6) L.push('night'); L.push('idle'); say(pick(L), false); }
   }
-  gunny(p) { const c = p.D?.cls; return !!c && c !== 'melee' && c !== 'thrown'; }
+  /** A gun people notice: anything bigger than a pistol, or a pistol that was up a moment ago. One held low at the hip gets by. */
+  gunny(p) { const c = p.D?.cls; return !!c && c !== 'melee' && c !== 'thrown' && (p.aim || this.g.time - this.drawn < 7 || p.human.gun?.info?.two !== 'pistol'); }
 
   // ---------------------------------------------------------------- the police
   /** The right words for an officer who has you in sight. */
@@ -52,7 +54,9 @@ export class Talk {
   }
   run(c, now) { c.i = 0; c.at = now + 0.3; for (const a of c.P) { a.run = c; a.ai.t = Math.max(a.ai.t || 0, 25); } this.runs.add(c); this.openT = now + 6; }
   step(c, now) {
-    const g = this.g, off = c.P.some((a) => a.dead || a.gone || a.human.rag || a.ai?.mode !== 'idle') || c.i >= c.L.length || c.P[0].dist > 34; if (off) { if (now < c.at && c.i >= c.L.length) return; for (const a of c.P) { a.run = null; a.chatT = now + rr(25, 60); } this.runs.delete(c); return; } if (now < c.at) return;
+    // nobody keeps chatting next to somebody with a gun out
+    const g = this.g, p = g.player, near = p?.gun && !p.seatAt && this.gunny(p) && c.i < c.L.length && c.P.find((a) => a.dist < 9 && a.sort !== 'gang' && !a.dead); if (near) { c.i = c.L.length; c.at = 0; near.sayT = 0; g.peds.say(near, 'armed'); for (const a of c.P) if (a.ai?.mode === 'idle') a.ai.t = rr(0.8, 1.8); this.next = now + 5; }
+    const off = c.P.some((a) => a.dead || a.gone || a.human.rag || a.ai?.mode !== 'idle') || c.i >= c.L.length || c.P[0].dist > 34; if (off) { if (now < c.at && c.i >= c.L.length) return; for (const a of c.P) { a.run = null; a.chatT = now + rr(25, 60); } this.runs.delete(c); return; } if (now < c.at) return;
     const [n, t] = c.L[c.i++], a = c.P[n]; a.sayT = now + 1; if (c.P[1]) { const o = c.P[1 - n]; for (const [q, z] of [[a, o], [o, a]]) q.face?.(Math.atan2(z.p.x - q.p.x, z.p.z - q.p.z), 30, 0.2); a.emote = c.i % 2 ? 'shrug' : null; o.emote = null; } const V = g.audio?.voices, q = V?.ix ? V.line(V.of(a), t) : { t, sec: 0 }; g.emit('say', a, t, q); c.at = now + (q.sec || 0.8 + t.length * 0.055) + rr(...c.gap);
   }
 }
