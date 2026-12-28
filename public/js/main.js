@@ -32,6 +32,7 @@ import './ui/games.js';
 import './ui/arcade.js';
 import './ui/stalls.js';
 import './ui/phone.js';
+import './ui/god.js';
 import './ui/music.js';
 import { Flow, SHOTS } from './flow.js';
 import { Touch } from './ui/touch.js';

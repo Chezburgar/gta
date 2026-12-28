@@ -118,6 +118,7 @@ export class Cauldron extends Heist {
   where(p) { return p.y < this.B.F.y + 30 && this.k(p) < RIM + 0.01 ? 'pitch' : null; }
   there(p) { return p.y < this.B.F.y + 8 && this.k(p) < RIM; }
   deep(p) { return p.y < this.B.F.y + 24 && this.k(p) < RIM - 0.02; }
+  near() { return false; }
   begins() { return false; }
   /** The tunnel somebody is closest to. */
   exit(p) { let b = null, bd = 1e9; for (const d of this.B.gates) { const [x, z] = d.at(0.7), q = Math.hypot(x - p.x, z - p.z); if (q < bd) { bd = q; b = d; } } return b; }

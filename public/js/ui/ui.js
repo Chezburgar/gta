@@ -36,7 +36,7 @@ export class UI {
 
   // ------------------------------------------------------------ every frame
   update(dt) {
-    const g = this.g, i = g.input; this.pads(); const c = this.cur; if (g.studio?.on || c) this.thumbs.work(7); if (c) { c.tick?.(dt); return; } if (!g.player || i.blocked) return; if (i.hit('map')) this.open('map'); else if (i.hit('phone')) this.open('phone'); else if (i.hit('jobs')) this.open('phone', { app: 'jobs' }); else if (i.hit('menu')) this.open('pause'); else if (i.hit('wheel')) this.open('wheel'); else if (i.hit('emote') && !g.player.veh) this.open('emotes'); else if (i.hit('chat') && g.net?.on) this.open('chat'); this.tunes(i, dt); this.scores(i.held('scores'));
+    const g = this.g, i = g.input; this.pads(); const c = this.cur; if (g.studio?.on || c) this.thumbs.work(7); if (c) { c.tick?.(dt); return; } if (!g.player || i.blocked) return; if (i.hit('map')) this.open('map'); else if (i.hit('phone')) this.open('phone'); else if (i.hit('jobs')) this.open('phone', { app: 'jobs' }); else if (i.hit('menu')) this.open('pause'); else if (i.hit('god') && g.godly) this.open('god'); else if (i.hit('wheel')) this.open('wheel'); else if (i.hit('emote') && !g.player.veh) this.open('emotes'); else if (i.hit('chat') && g.net?.on) this.open('chat'); this.tunes(i, dt); this.scores(i.held('scores'));
   }
   /** A tap on the radio button is the next station, or puts the earbuds in. Held, it opens everything there is to hear. */
   tunes(i, dt) { const A = this.g.audio; if (i.hit('radio')) this.rT = 0; else if (this.rT == null) { if (i.hit('track')) A?.skip(1); else if (i.hit('trackB')) A?.skip(-1); return; } if (!i.held('radio')) { this.rT = null; A?.nextStation(1); } else if ((this.rT += dt) > 0.42) { this.rT = null; this.open('music'); } }

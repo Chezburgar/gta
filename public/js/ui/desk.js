@@ -21,17 +21,17 @@ async function ask(m) { let r, j; try { r = await fetch(RADIO, { method: 'POST',
 // ---------------------------------------------------------------- getting in
 async function open(code) { const r = await ask({ a: 'open', h: await sha256('heat-radio|' + code.normalize('NFC').trim()) }); D.key = r.key; if (!dirty()) take(r); }
 export const unlocked = () => !!D.key;
-/** Listens on the main menu. A wrong code does nothing at all; the right one opens the studio. */
+/** Listens on the main menu. A wrong code does nothing at all; the right one opens the studio and the god menu (god.js). */
 export function listen(ui, n) {
   if (!RADIO) return () => {}; let b = '', at = 0, T = 0, busy = false, last = '';
-  const go = async () => { clearTimeout(T); const c = b.trim(); if (busy || c.length < MIN || c === last) return; busy = true; last = c; try { await open(c); b = ''; if (ui.cur?.el === n) { ui.g.sfx?.('buy'); ui.open('desk'); } } catch (e) { if (e.code !== 'no') ui.toast(e.message, 5000); } busy = false; if (b.trim() !== c && b) T = setTimeout(go, 1300); };
+  const go = async () => { clearTimeout(T); const c = b.trim(); if (busy || c.length < MIN || c === last) return; busy = true; last = c; try { await open(c); b = ''; if (ui.cur?.el === n) { ui.g.sfx?.('buy'); (ui.g.godly = true, ui.open('boss')); } } catch (e) { if (e.code !== 'no') ui.toast(e.message, 5000); } busy = false; if (b.trim() !== c && b) T = setTimeout(go, 1300); };
   const key = (e) => {
     if (ui.cur?.el !== n || ui.modal || e.repeat || e.isComposing || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState?.('AltGraph'))) return; const now = performance.now(); if (now - at > 5000) b = last = '';
     if (e.key === 'Escape') { b = last = ''; return; } if (e.key === 'Enter') { if (b.length < MIN) return; } else if (e.key === 'Backspace') { if (!b) return; b = b.slice(0, -1); } else if (e.key.length !== 1 || (e.key === ' ' && !b)) return; else b = (b + e.key).slice(-200);
     at = now; clearTimeout(T); e.preventDefault(); e.stopImmediatePropagation(); if (e.key === 'Enter') { last = ''; go(); } else if (b.length >= MIN) T = setTimeout(go, 1300);
   }; addEventListener('keydown', key, true);
   // phones have no keys: five taps on the logo bring up a field
-  let taps = []; const h = $('h1', n); h.addEventListener('click', () => { const t = performance.now(); taps = [...taps.filter((q) => t - q < 2500), t]; if (taps.length >= 5) { taps = []; field(ui).then((ok) => ok && ui.cur?.el === n && ui.open('desk')); } });
+  let taps = []; const h = $('h1', n); h.addEventListener('click', () => { const t = performance.now(); taps = [...taps.filter((q) => t - q < 2500), t]; if (taps.length >= 5) { taps = []; field(ui).then((ok) => ok && ui.cur?.el === n && (ui.g.godly = true, ui.open('boss'))); } });
   return () => { clearTimeout(T); removeEventListener('keydown', key, true); };
 }
 /** Asks for the code in a field. True once the server took it. */

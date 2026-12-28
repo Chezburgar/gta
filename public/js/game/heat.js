@@ -2,6 +2,7 @@
 // Nothing you do makes them come by itself. A crime goes into a book first. It turns
 // into heat when somebody tells them: an officer who sees it, a passer-by on the
 // phone, a camera, an alarm. Then they drive to where it happened and look for you.
+import { busy } from './heist.js';
 import * as THREE from 'three';
 import { clamp, lerp, TAU, angleDiff } from '../core/util.js';
 import { edges, edgesInBox, gpsRoute, nearestRoad } from '../world/roads.js';
@@ -32,6 +33,8 @@ const TALK = {
   rob: { say: 'a hold-up' }, bank: { say: 'a robbery' }, vault: { say: 'a robbery' }, van: { say: 'a robbery' },
 };
 const NEWS = { call: ['phone', (c) => `Somebody called the police about <b>${c.T.say || 'you'}</b>.`], cctv: ['eye', () => 'You were <b>on camera</b>. The police are on their way.'], alarm: ['bell', () => 'The <b>alarm</b> has gone off. The police are on their way.'], radio: ['mic', () => 'The guards <b>called for help</b>. The police are on their way.'], silent: ['mic', () => 'An officer <b>doesn’t answer the radio</b>. They’re coming to look.'], cop: ['police', () => '<b>The police</b> saw that.'] };
+/** Ordinary hold-ups. Whoever does one of these somewhere else in the middle of a big one gets the police all the same. */
+const LOUD = new Set(['rob', 'bank', 'vault', 'van']);
 export class Heat {
   constructor(g) {
     this.g = g; g.heat = this; this.pts = 0; this.level = 0; this.hide = 0; this.seen = false; this.t = 4; this.units = new Set(); this.cops = new Set(); this.last = new V3(); this.lastN = 0; this.arrest = 0; this.block = 20; this.fired = -99; this.shotT = 0; this.safe = 0; /* on television: it never gets quieter than this */ this.pin = 0; this.F = null; this.known = -1; this.wall = 0; this.gone = 0; this.book = []; this.due = []; this.beatT = 14; this.joinT = 0; const me = (a) => a && a === g.player;
@@ -42,10 +45,12 @@ export class Heat {
     g.on('blips', (L) => { const p = g.player; if (!p) return; for (const q of this.signs()) if (q.icon === 'phone') L.push({ x: q.x, z: q.z, icon: 'phone', col: '#e2571e' }); if (this.level) return; for (const v of g.vehicles.values()) if (v.cop && v.driver && v.driver.kind !== 'player' && !v.dead && !this.units.has(v) && Math.hypot(v.p.x - p.p.x, v.p.z - p.p.z) < 200) L.push({ x: v.p.x, z: v.p.z, icon: 'dot', col: '#4c9bff', edge: false }); for (const a of g.peds?.list || []) if (this.isCop(a) && !a.dead && !a.veh && !a.ai?.stay) L.push({ x: a.p.x, z: a.p.z, icon: 'dot', col: '#4c9bff', edge: false }); });
   }
   isCop(a) { return !!a && (a.sort === 'police' || a.sort === 'swat'); }
+  /** Do the police stay out of whatever the player is doing right now? 1: they hear of nothing new, 2: they also drop what they had. */
+  aside() { const y = this.pin ? 0 : busy(this.g); if (!y) this.loud = false; return this.loud ? 0 : y; }
   // ---------------------------------------------------------------- how they find out
   /** Something illegal happened. o.at: where, o.who: to whom. Returns the entry in the book. */
   crime(k, o = {}) {
-    const g = this.g, p = g.player, n = POINTS[k] || 5; if (k === 'none' || !p || p.dead || g.rules.noHeat || this.safe > g.time) return null; if (k === 'restricted') { if (this.level < 4) { this.pts = Math.max(this.pts, STEP[4] + 1); this.sync(); } this.mark(p.p); return null; }
+    const g = this.g, p = g.player, n = POINTS[k] || 5; if (k === 'none' || !p || p.dead || g.rules.noHeat || this.safe > g.time) return null; if (this.aside()) { const q = o.at || p.p; if (!LOUD.has(k) || g.big.some((h) => { const [x, z] = h.mid(); return Math.hypot(q.x - x, q.z - z) < 150; })) return null; this.loud = true; } if (k === 'restricted') { if (this.level < 4) { this.pts = Math.max(this.pts, STEP[4] + 1); this.sync(); } this.mark(p.p); return null; }
     const q = o.at || p.p, y = q.y ?? p.p.y; let c = this.book.find((b) => b.k === k && !b.done && g.time - b.t < 30 && Math.hypot(b.x - q.x, b.z - q.z) < 30); if (c) { c.n = Math.min(c.n + n, n * 7); if (g.time - c.ask > 3) c.ask = 0; } else this.book.push((c = { k, n, ask: 0, done: false, T: TALK[k] || {} })); Object.assign(c, { x: q.x, y, z: q.z, t: g.time, who: o.who || c.who || null, ref: o.ref || c.ref || null }); if (k === 'hitcop' || k === 'bumpcop') this.tell(c.x, c.z, 'cop'); return c;
   }
   /** Is this still something nobody has reported? */
@@ -65,7 +70,7 @@ export class Heat {
   }
   /** Everybody and everything that is about to give the player away, for the HUD and the map. */
   signs() { const g = this.g, L = []; for (const a of g.peds?.callers || []) { const m = a.ai; if (m?.mode === 'call' && !(m.wait > 0) && !a.dead) L.push({ x: a.p.x, y: a.p.y, z: a.p.z, h: 2.3, icon: 'phone', col: '#e2571e', k: m.ring ? m.k : 0, who: a }); } for (const [v, q] of g.peds?.wheels || []) if (!(q.wait > 0)) L.push({ x: v.p.x, y: v.p.y, z: v.p.z, h: v.body.H + 0.7, icon: 'phone', col: '#e2571e', k: q.k }); for (const r of g.venues?.hot || []) { if (r.lock) g.venues.homes.signs(r, L); if (r.look) L.push({ x: r.look.x, y: r.look.y, z: r.look.z, h: 0.42, icon: 'eye', col: '#d81e4e', k: r.view || 0 }); } g.street?.signs(L); return L; }
-  add(n) { if (this.g.rules.noHeat || this.safe > this.g.time || this.g.player?.dead) return; this.pts = Math.min(520, this.pts + n); this.sync(); }
+  add(n) { if (this.g.rules.noHeat || this.aside() || this.safe > this.g.time || this.g.player?.dead) return; this.pts = Math.min(520, this.pts + n); this.sync(); }
   mark(q) { this.last.set(q.x, q.y ?? this.g.player.p.y, q.z); this.lastN++; this.hide = 0; }
   sync() { let l = 0; while (l < 5 && this.pts >= STEP[l + 1]) l++; if (l !== this.level) { const up = l > this.level; this.level = l; if (up) this.t = Math.min(this.t, 1.2); this.g.emit('heat', l, up); } }
   /** All forgotten. keep: only the chase is over, what is still being reported goes on. */
@@ -74,9 +79,10 @@ export class Heat {
 
   update(dt) {
     const g = this.g, p = g.player; if (!p) return; if (p.dead) { if (this.level || this.book.length) this.clear(true); } else if (this.pin) { this.pts = Math.max(this.pts, STEP[this.pin] + 1); this.hide = Math.min(this.hide, 2); this.sync(); }
+    const off = !p.dead && this.aside(); if (off && (off > 1 || !this.level) && (this.level || this.book.length || this.due.length)) { if (this.level) g.hud?.note('The police drop it. <b>This one is out of their league.</b>', 'police'); this.clear(); }
     if (this.book.length) { for (const c of [...this.book]) if (!c.done && !c.ask) { c.ask = g.time; this.heard(c); } this.book = this.book.filter((c) => !c.done && g.time - c.t < 150); } if (this.due.length) for (const q of [...this.due]) if (g.time > q.t || !this.open(q.c)) { this.due.splice(this.due.indexOf(q), 1); if (this.open(q.c) && (!q.ok || q.ok())) this.tell(q.c.x, q.c.z, q.how); }
-    this.holed(p, dt); if (!this.level) this.rounds(p, dt); else if ((this.joinT -= dt) <= 0) { this.joinT = 0.5; this.join(p); } if (this.level) { this.seen = this.watch(p) || (!!this.F && this.known === this.F.r.id); if (this.seen) { this.last.copy(p.p); this.hide = 0; } else { this.hide += dt * (Math.hypot(p.p.x - this.last.x, p.p.z - this.last.z) > AREA[this.level] ? 1 : 0.55); if (this.hide > HIDE[this.level]) { g.emit('cooled', this.level); this.clear(true, true); g.emit('heat', 0, false); } } if (this.level < 3 && this.seen === false) this.pts = Math.max(STEP[this.level], this.pts - dt * 0.3); this.t -= dt; if (this.t <= 0) { this.t = GAP[this.level] * (0.8 + R() * 0.5); this.send(p); } if (this.level >= 3 && this.hide < 3 && p.veh && p.seat === 0 && p.veh.type !== 'boat' && !p.veh.air && p.veh.speed > 13) { this.block -= dt; if (this.block <= 0) { this.block = 18 + R() * 20; this.roadblock(p); } } } else this.seen = false;
-    for (const v of [...this.units]) { if (v.gone) { this.units.delete(v); continue; } this.unit(v, p, dt); } let near = 0; for (const a of [...this.cops]) { if (a.gone || a.dead) { this.cops.delete(a); continue; } if (a.veh || a.human.rag) continue; near += this.officer(a, p, dt); } this.arrest = near ? this.arrest + dt : Math.max(0, this.arrest - dt * 2); if (this.arrest > 1.9 && !p.dead) { this.arrest = 0; g.emit('busted'); }
+    this.holed(p, dt); if (!this.level) { if (!off) this.rounds(p, dt); } else if ((this.joinT -= dt) <= 0) { this.joinT = 0.5; this.join(p); } if (this.level) { this.seen = this.watch(p) || (!!this.F && this.known === this.F.r.id); if (this.seen) { this.last.copy(p.p); this.hide = 0; } else { this.hide += dt * (Math.hypot(p.p.x - this.last.x, p.p.z - this.last.z) > AREA[this.level] ? 1 : 0.55); if (this.hide > HIDE[this.level]) { g.emit('cooled', this.level); this.clear(true, true); g.emit('heat', 0, false); } } if (this.level < 3 && this.seen === false) this.pts = Math.max(STEP[this.level], this.pts - dt * 0.3); this.t -= dt; if (this.t <= 0) { this.t = GAP[this.level] * (0.8 + R() * 0.5); this.send(p); } if (this.level >= 3 && this.hide < 3 && p.veh && p.seat === 0 && p.veh.type !== 'boat' && !p.veh.air && p.veh.speed > 13) { this.block -= dt; if (this.block <= 0) { this.block = 18 + R() * 20; this.roadblock(p); } } } else this.seen = false;
+    for (const v of [...this.units]) { if (v.gone) { this.units.delete(v); continue; } this.unit(v, p, dt); } let near = 0; for (const a of [...this.cops]) { if (a.gone || a.dead) { this.cops.delete(a); continue; } if (a.veh || a.human.rag) continue; near += this.officer(a, p, dt); } this.arrest = near ? this.arrest + dt : Math.max(0, this.arrest - dt * 2); if (this.arrest > 1.9 && !p.dead && !p.god) { this.arrest = 0; g.emit('busted'); }
   }
   /** Is any officer or helicopter looking at the player? */
   watch(p) { const g = this.g; for (const a of this.cops) if (!a.veh && a.ai && sees(g, a, p, 85)) return true; for (const v of this.units) { if (v.gone || v.dead || !v.driver || v.driver.dead) continue; const m = v.ai2; if (!m) continue; m.lookT = (m.lookT ?? 0) - 0.016; if (m.lookT <= 0) { m.lookT = 0.3; const d = v.p.distanceTo(p.p), max = v.type === 'heli' ? 190 : 95; m.sees = false; if (d < max) { A.copy(v.p); A.y += v.type === 'heli' ? -1.4 : 0.8; B.copy(p.p); B.y += 1.2; B.sub(A); const l = B.length(); B.divideScalar(l); const h = castShot(g, A, B, l - 1.2, null, v, false); m.sees = !h || h.ent === p.veh || h.t > l - 3; } } if (m.sees) return true; } return false; }

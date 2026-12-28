@@ -7,6 +7,8 @@ import { clamp, esc } from '../core/util.js';
 
 /** Is anybody still after what is in the player's bag? */
 export const pursued = (g) => (g.big || []).some((q) => q.hot());
+/** Is the player busy with one of them? 1 at the front door, 2 right in it. Then the police keep out of it: whoever is being robbed looks after that themselves. */
+export const busy = (g) => { let k = 0; for (const q of g.big || []) k = Math.max(k, q.busy?.() || 0); return k; };
 /** What there is to do for the player's hands in any of them. */
 export function offered(g, p) { for (const q of g.big || []) { const o = q.on && q.offer(p); if (o) return o; } return null; }
 /** Where a cab to this point gives up instead, and why: [[x, z, yaw], text], or null when it can go there. */
@@ -87,6 +89,12 @@ export class Heist {
   alarm() { if (!this.S.al) this.set('al', this.g.time); }
   /** Is anybody still after what is in the bag? */
   hot() { const g = this.g, p = g.player, G = this.guards; if (!p || (!this.on && !G.H)) return false; if (this.spot(p.p, 8) || g.time - this.leftT < 14 || G.chased) return true; if (g.net?.on) for (const v of g.vehicles.values()) if (v.mode === 'remote' && v.npc?.kind === G.o.team && v.driver && !v.driver.dead && Math.hypot(v.p.x - p.p.x, v.p.z - p.p.z) < 260) return true; return false; }
+  /** Where the police stay out of it before it has even begun: at the front door, with the guards outside. */
+  near(p) { return this.there(p); }
+  /** At it, on the way out, or with somebody from there on their heels, and for ten seconds after that. */
+  busy() {
+    const g = this.g, p = g.player, S = this.S, t = g.time; if (!p || p.dead) { this.busyT = this.nearT = 0; return 0; } const r = this.role(p), me = r === 1; if (this.guards.chased || (S.go ? (me && (this.spot(p.p, 120) || t - this.inT < 90)) || ((me || !this.spot(p.p, 8)) && this.hot()) : false)) this.busyT = t + 10; else if (!S.go && this.on && r !== 2 && this.near(p.p)) this.nearT = t + 10; return t < (this.busyT || 0) ? 2 : t < (this.nearT || 0) ? 1 : 0;
+  }
   /** Anybody in it who suddenly is somewhere else took a cab, a bus or a job, and that counts as leaving. */
   carried(p) { const q = this.last, far = q && Math.hypot(p.p.x - q.x, p.p.z - q.z) > 60; if (q) q.copy(p.p); else this.last = p.p.clone(); if (!far || p.dead || this.role(p) !== 1) return; this.mark(2); if (!this.S.vd && this.trouble()) this.g.hud?.note(this.D.say.left, 'lock'); }
   /** Says once what the rules are. */

@@ -72,6 +72,7 @@ export class Bullion extends Heist {
   where(p) { return Math.hypot(p.x - this.M[0], p.z - this.M[1]) < 62 ? 'road' : null; }
   there(p) { return this.spot(p, 15); }
   deep() { return false; }
+  near() { return false; }
   begins() { return false; }
   outside(p) { return [p.p.x, p.p.y, p.p.z]; }
   /** One after the other, by the clock. Whoever is still at it keeps the next one waiting. */
@@ -84,7 +85,7 @@ export class Bullion extends Heist {
   // ---------------------------------------------------------------- what everybody sees and hears of it
   /** Somebody has laid hands on it. */
   hit(by) {
-    const g = this.g; if (!by || by.kind !== 'player' || this.phase !== 1 || this.S.go) return; if (by.isMe) { if (this.shutOut) return; const H = g.heat, c = H?.crime('heist', { at: by.p }); if (c) H.later(c, rr(8, 13), 'radio', () => !this.S.en); } else if (!this.host) return; this.set('go', Math.floor(g.time * 4) / 4); this.alarm();
+    const g = this.g; if (!by || by.kind !== 'player' || this.phase !== 1 || this.S.go) return; if (by.isMe) { if (this.shutOut) return; } else if (!this.host) return; this.set('go', Math.floor(g.time * 4) / 4); this.alarm();
   }
   halt() { if (!this.S.ht && this.truck) this.set('ht', this.g.time); }
   /** Those who are there also say where it is, for the map of everybody who is not. */
@@ -97,7 +98,7 @@ export class Bullion extends Heist {
     if (k === 'en' && !old && !S.vd && !p.dead && this.role(p) === 1) g.hud?.note(`The golden truck got away. The next one leaves in ${Math.ceil(this.wait() / 60)} min.`, 'truck');
     if (k === 'al') { if (T?.driver && T.mode !== 'remote') g.peds?.say(T.driver, 'gold alarm'); say('They know, and they won’t stop by themselves. Shoot the golden truck until it does, get in its way, or put a hole in whoever drives it.', 'truck'); }
     else if (k === 'ht') say('<b>The truck has stopped.</b> Its doors are at the back. More of them are on the way.', 'truck', true);
-    else if (k === 'vd') { g.audio?.need?.(['jets']); if (T) { g.sfx?.('vault', T.at(0, 1, -T.body.L / 2, new V3())); g.fx.sparks(A.copy(T.at(0, 1, -T.body.L / 2 - 0.3, B)).x, A.y, A.z, 30); } say(`<b>Gold.</b> And Halberd would rather blow it up than lose it. The planes are here in ${fmtTime(GRAB).replace(/\.\d$/, '')}.`, 'bag', true); if (me && this.in && g.heat?.crime('vault', { at: p.p })) g.heat.tell(p.p.x, p.p.z, 'radio'); }
+    else if (k === 'vd') { g.audio?.need?.(['jets']); if (T) { g.sfx?.('vault', T.at(0, 1, -T.body.L / 2, new V3())); g.fx.sparks(A.copy(T.at(0, 1, -T.body.L / 2 - 0.3, B)).x, A.y, A.z, 30); } say(`<b>Gold.</b> And Halberd would rather blow it up than lose it. The planes are here in ${fmtTime(GRAB).replace(/\.\d$/, '')}.`, 'bag', true); }
     else if (k === 'lt') for (let i = 0; i <= LOADS; i++) if ((S.lt & ~old) >> i & 1) this.share(i);
   }
   share(i) {

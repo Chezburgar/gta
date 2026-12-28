@@ -3,7 +3,7 @@ import { clamp } from './util.js';
 
 /** Action -> key codes. Digits pick weapon slots. */
 export const BINDS = {
-  fwd: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], sprint: ['ShiftLeft', 'ShiftRight'], jump: ['Space'], crouch: ['KeyC'], roll: ['KeyX'], fire: ['Mouse0'], aim: ['Mouse2'], reload: ['KeyR'], use: ['KeyE'], enter: ['KeyF'], ride: ['KeyG'], swap: ['KeyQ'], wheel: ['Tab'], cam: ['KeyV'], map: ['KeyM'], phone: ['KeyB', 'KeyP'], jobs: ['KeyJ'], chat: ['KeyT', 'Enter'], horn: ['KeyH'], lights: ['KeyL'], radio: ['KeyN'], voice: ['KeyY'], track: ['Period'], trackB: ['Comma'], emote: ['KeyZ'], menu: ['Escape'], scores: ['KeyO'], pitchU: ['ArrowUp'], pitchD: ['ArrowDown'], next: ['WheelDown'], prev: ['WheelUp'],
+  fwd: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], sprint: ['ShiftLeft', 'ShiftRight'], jump: ['Space'], crouch: ['KeyC'], roll: ['KeyX'], fire: ['Mouse0'], aim: ['Mouse2'], reload: ['KeyR'], use: ['KeyE'], enter: ['KeyF'], ride: ['KeyG'], swap: ['KeyQ'], wheel: ['Tab'], cam: ['KeyV'], map: ['KeyM'], phone: ['KeyB', 'KeyP'], jobs: ['KeyJ'], chat: ['KeyT', 'Enter'], horn: ['KeyH'], lights: ['KeyL'], radio: ['KeyN'], voice: ['KeyY'], track: ['Period'], trackB: ['Comma'], emote: ['KeyZ'], menu: ['Escape'], god: ['KeyK'], scores: ['KeyO'], pitchU: ['ArrowUp'], pitchD: ['ArrowDown'], next: ['WheelDown'], prev: ['WheelUp'],
 };
 for (let i = 0; i < 10; i++) BINDS['slot' + i] = ['Digit' + i];
 const PAD = { jump: 0, roll: 1, reload: 2, enter: 3, wheel: 4, ride: 5, aim: 6, fire: 7, map: 8, menu: 9, sprint: 10, crouch: 11, phone: 12, emote: 13, radio: 14, use: 15 };

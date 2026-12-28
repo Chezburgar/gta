@@ -121,7 +121,7 @@ Nobody there calls the police. Afterwards the place stays full of lava for 21 mi
 2. **The counting rooms.** Fourteen guards, and beams of light that set off the alarm when you touch them.
 3. **The camera room.** A button there switches the beams off, and three numbers are up on the big screen.
 4. **The door of the vault is a roulette wheel.** It wants those three numbers in the right order. Three wrong ones set off the alarm.
-5. **The alarm** brings the police, and men in suits from two lifts. Five minutes later, or a little over two after the vault opens, gas fills the whole floor.
+5. **The alarm** brings men in suits from two lifts. Five minutes later, or a little over two after the vault opens, gas fills the whole floor.
 6. **The way out.** A van and a car stand in the loading bay.
 
 </details>
@@ -187,6 +187,8 @@ A crime alone brings nobody. Somebody has to report it first.
 
 The police then drive to the place that was reported and search around it. They only chase you once they've seen you.
 
+**They stay out of the big ones.** During Banco Caldera, Deepwell Nine, The Jackpot, The Gold Run and Last One Standing, and on the way home from them, only the people you're robbing or fighting come after you. A chase you bring along ends when the robbery begins. If you hold up another shop or bank on the way, the police come for that.
+
 ## Talk to people nearby
 
 Hold `Y` and players within 45 metres hear you. The closer they are, the louder you are, and walls muffle it. Press `Y` twice to keep the microphone open. On a phone there is a button for it.
@@ -194,6 +196,17 @@ Hold `Y` and players within 45 metres hear you. The closer they are, the louder 
 The game asks before it uses the microphone for the first time. Your voice goes straight to the players around you, and to nobody who is out of earshot. Under Settings you can switch it off or leave it open all the time, and the list of players lets you mute somebody.
 
 In the text chat you choose between **Everyone** and **Nearby**.
+
+## The god menu
+
+The code for the radio (see below) also unlocks a god menu. Type it on the title screen, then start a game and press `K`. It's on your phone and in the pause menu too.
+
+- Money, from $100,000 to $100 million at a time. It stays in your save.
+- Invincible, together with whatever you drive. The police can't arrest you either.
+- Any vehicle for free, brought to you or kept in your garage, and any gun for free.
+- Endless ammo, police on holiday, full health and armour, repairs, ten ranks up, and a trip to your waypoint. In solo games also the time and the weather.
+
+It stays unlocked until you close or reload the page. Everybody who has the code can open both the god menu and the radio studio. The heist rules still count: go to your waypoint in the middle of a heist and you're out of it, and near the volcano bank you're set down at the bend in the road.
 
 ## The radio is yours
 
@@ -207,7 +220,7 @@ First set the code. Use a phrase of at least 8 characters that you don't use any
 Then change the stations in the game:
 
 1. On the title screen, type your code. There is no box, and nothing shows while you type. On a phone, tap the big logo five times and a box appears.
-2. The radio studio opens. Add stations, rename the built-in ones or switch them off, drop in songs and drag them into the order you like.
+2. Choose **Radio studio**. Add stations, rename the built-in ones or switch them off, drop in songs and drag them into the order you like.
 3. Press **Go live**. Players hear it the next time they start the game, or within about five minutes if they're already driving.
 
 - A song can be up to 50 MB: mp3, m4a, ogg, opus, wav, flac and a few more. Loud and quiet songs are evened out for you.
@@ -340,6 +353,7 @@ There is no build step: edit a file, reload the page.
 | Planes and helicopters overhead | `public/js/game/flights.js` |
 | Built-in radio stations | `public/js/audio/radio.js` |
 | Radio studio | `public/js/ui/desk.js`, `supabase/functions/heat-radio/` |
+| God menu | `public/js/ui/god.js` |
 | Music from YouTube | `public/js/audio/tube.js`, `public/js/ui/music.js` |
 | Voice chat | `public/js/audio/voice.js` |
 | Network | `public/js/net/`, `server/server.js` |

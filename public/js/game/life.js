@@ -25,12 +25,12 @@ export class Life {
     g.on('enter', (v) => { if (g.player.seat === 0) { this.lastCar = v; if (v.D.guns || v.D.turret || v.type === 'tank') g.hud?.tip('arms', 'This one is armed. [fire] shoots, [swap] changes weapon.'); else if (v.type === 'heli') g.hud?.tip('heli', '[jump] climbs, [crouch] sinks. [fwd] and [back] tilt, [left] and [right] turn.'); else if (v.type === 'plane') g.hud?.tip('plane', 'Hold [fwd] for throttle, then [jump] to climb. [left] and [right] bank. Hold [aim] and the plane follows your view.'); else g.hud?.tip('car', '[jump] is the handbrake, [horn] the horn, [cam] changes the camera and [radio] the station.'); } });
   }
   get p() { return this.g.prof; }
-  get free() { return !!this.g.rules.sandbox; }
+  get free() { return !!this.g.rules.sandbox || !!this.gift; }
   // ------------------------------------------------------------ money and rank
-  earn(n, o = {}) { n = Math.round(n); if (o.xp) this.addXp(o.xp); if (this.free || n <= 0) return; this.p.cash += n; this.p.stats.earned += n; this.g.hud?.money(n); this.g.sfx?.('cash', null, n); this.p.save(); }
+  earn(n, o = {}) { n = Math.round(n); if (o.xp) this.addXp(o.xp); if (this.g.rules.sandbox || n <= 0) return; this.p.cash += n; this.p.stats.earned += n; this.g.hud?.money(n); this.g.sfx?.('cash', null, n); this.p.save(); }
   can(n) { return this.free || this.p.cash >= n; }
   pay(n) { n = Math.round(n); if (this.free || n <= 0) return true; if (this.p.cash < n) return false; this.p.cash -= n; this.g.hud?.money(-n); this.p.save(); return true; }
-  addXp(n) { if (this.free || n <= 0) return; const p = this.p, a = p.xp, r0 = rankOf(a); p.xp = a + Math.round(n); const r1 = rankOf(p.xp); this.g.hud?.gainXp(a, p.xp); if (r1 > r0) { const ng = GLIST.filter((q) => q.rank > r0 && q.rank <= r1).length, nv = VLIST.filter((q) => q.price && q.rank > r0 && q.rank <= r1).length, title = RANKS.find((q) => q[0] > r0 && q[0] <= r1); this.g.hud?.banner('Rank ' + r1, `${title ? `They call you a <b>${rankName(r1).toLowerCase()}</b> now. ` : ''}${[ng && `${ng} new gun${ng > 1 ? 's' : ''}`, nv && `${nv} new vehicle${nv > 1 ? 's' : ''}`].filter(Boolean).join(' and ')}${ng || nv ? ' in the shops' : ''}`, 'win'); this.g.sfx?.('rank'); } p.save(); }
+  addXp(n) { if (this.g.rules.sandbox || n <= 0) return; const p = this.p, a = p.xp, r0 = rankOf(a); p.xp = a + Math.round(n); const r1 = rankOf(p.xp); this.g.hud?.gainXp(a, p.xp); if (r1 > r0) { const ng = GLIST.filter((q) => q.rank > r0 && q.rank <= r1).length, nv = VLIST.filter((q) => q.price && q.rank > r0 && q.rank <= r1).length, title = RANKS.find((q) => q[0] > r0 && q[0] <= r1); this.g.hud?.banner('Rank ' + r1, `${title ? `They call you a <b>${rankName(r1).toLowerCase()}</b> now. ` : ''}${[ng && `${ng} new gun${ng > 1 ? 's' : ''}`, nv && `${nv} new vehicle${nv > 1 ? 's' : ''}`].filter(Boolean).join(' and ')}${ng || nv ? ' in the shops' : ''}`, 'win'); this.g.sfx?.('rank'); } p.save(); }
   unlocked(D) { return this.free || (D.rank || 1) <= this.p.rank; }
 
   // ------------------------------------------------------------ dying and jail
