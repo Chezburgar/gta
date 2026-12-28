@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 const N = 150, R = Math.random, COLS = [[1, 0.25, 0.3], [1, 0.75, 0.25], [0.3, 1, 0.55], [0.35, 0.65, 1], [0.95, 0.4, 1], [1, 0.95, 0.85]];
-const VERT = 'attribute vec3 v; attribute float s; uniform float t, life, size, k; varying float a; varying float w; void main(){ float q = t / life; vec3 p = position + v * (1.0 - exp(-1.5 * t)) / 1.5 * k; p.y -= 2.6 * t * t; vec4 m = viewMatrix * vec4(p, 1.0); a = (1.0 - q) * (1.0 - q * q) * (0.65 + 0.35 * sin(t * 31.0 + s * 40.0)); w = clamp(1.0 - t * 2.4, 0.0, 1.0); gl_PointSize = clamp(size * (0.7 + s * 0.6) / max(1.0, -m.z), 1.6, 34.0); gl_Position = projectionMatrix * m; }';
+const VERT = 'attribute vec3 v; attribute float s; uniform float t, life, size, k; varying float a; varying float w; void main(){ float q = t / life; vec3 p = position + v * (1.0 - exp(-1.5 * t)) / 1.5 * k; p.y -= 2.6 * t * t; vec4 m = viewMatrix * (modelMatrix * vec4(p, 1.0)); a = (1.0 - q) * (1.0 - q * q) * (0.65 + 0.35 * sin(t * 31.0 + s * 40.0)); w = clamp(1.0 - t * 2.4, 0.0, 1.0); gl_PointSize = clamp(size * (0.7 + s * 0.6) / max(1.0, -m.z), 1.6, 34.0); gl_Position = projectionMatrix * m; }';
 const FRAG = 'uniform vec3 col; varying float a; varying float w; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float e = clamp(1.0 - d, 0.0, 1.0); gl_FragColor = vec4(mix(col, vec3(1.0), w * 0.8 + e * e * 0.35) * (e * e * 2.2) * a, 1.0);\n#include <colorspace_fragment>\n }';
 
 export class Fireworks {

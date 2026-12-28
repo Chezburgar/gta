@@ -89,7 +89,7 @@ export function gridGround(x, z) {
  */
 export const hollows = [];
 /** Floor of the room inside a mountain a point is in; null if it isn't in one. */
-export function deep(x, z, y, slack = 0) { for (const q of hollows) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && y > q.y0 && y < q.y1) return q.floor(x, z, y, slack); return null; }
+export function deep(x, z, y, slack = 0) { for (const q of hollows) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && y > q.y0 && y < q.y1) { const h = q.floor(x, z, y, slack); if (h !== null) return h; } return null; }
 
 /**
  * Swimming pools: water that stands above the ground it is built on, inside a rim. x, z: its middle, c, s: which way it lies,
@@ -237,7 +237,7 @@ function outside(b, u, y, v) { let A = b.a, B = b.b, m = 0; if (b.ta !== undefin
 export function sweep(ox, oy, oz, dx, dy, dz, max, r, glass = false) {
   let best = max; const ex = ox + dx * max, ez = oz + dz * max, i0 = ci(Math.min(ox, ex) - r), i1 = ci(Math.max(ox, ex) + r), j0 = ci(Math.min(oz, ez) - r), j1 = ci(Math.max(oz, ez) + r); stamp++;
   const box = (b) => {
-    if (b.dead || b.q === stamp || (!glass && b.kind === 'glass')) return; b.q = stamp; const px = ox - b.x, pz = oz - b.z, lu = px * b.c + pz * b.s, lv = -px * b.s + pz * b.c, gap = outside(b, lu, oy, lv); if (gap <= 0 || gap > best + r) return;
+    if (b.dead || b.sheer || b.q === stamp || (!glass && b.kind === 'glass')) return; b.q = stamp; const px = ox - b.x, pz = oz - b.z, lu = px * b.c + pz * b.s, lv = -px * b.s + pz * b.c, gap = outside(b, lu, oy, lv); if (gap <= 0 || gap > best + r) return;
     const e = Math.max(0, Math.min(r, gap - 0.004)), du = dx * b.c + dz * b.s, dv = -dx * b.s + dz * b.c; if (b.ta !== undefined) { const t = wedgeRay(b, lu, oy, lv, du, dy, dv, best, e); if (t >= 0) best = t; return; }
     let t0 = -1, t1 = best; for (let k = 0; k < 3; k++) { const o = k === 0 ? lu : k === 1 ? lv : oy - (b.y0 + b.y1) / 2, d = k === 0 ? du : k === 1 ? dv : dy, h = (k === 0 ? b.a : k === 1 ? b.b : (b.y1 - b.y0) / 2) + e; if (Math.abs(d) < 1e-9) { if (Math.abs(o) > h) return; continue; } const a = (-h - o) / d, c = (h - o) / d; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); if (t0 > t1) return; }
     if (t0 >= 0 && t0 < best) best = t0;
