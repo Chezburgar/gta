@@ -102,7 +102,8 @@ Frelon|quillon|.36|grey,olive|L.18 mag24 ext.04
 Wasp Nest|lava|.66|yellow,black|sty=poly poly mag33 dmag s=dot
 Backup Plan|halberd|.56|olive,olive|sty=poly poly mag30 ext.05 fg=vert
 Rattler|shed|.06|rust,brown|L.17 mag18 ext.04
-Pool Party|lava|.9|teal,papaya|sty=poly poly L.2 mag36 dmag muz=comp`,
+Pool Party|lava|.9|teal,papaya|sty=poly poly L.2 mag36 dmag muz=comp
+House Edge|pellegra|1|gold,cherry|L.24 vent mag77 ext.07 fg=vert muz=comp s=dot rpm1177 dmg24 uniq`,
 smg: `
 Levanter Nine|quillon|.16|black,black|sty=box mag25
 Levanter Mini|quillon|.3|black,black|sty=box L.06 mag25 ml.07
@@ -173,6 +174,7 @@ Kaminari 12|tetsuba|.88|white,carbon|sty=auto pg st=thumb mag10 rpm260 s=holo
 Luau Lead|lava|.54|papaya,ivory|sty=pump mag7 heat
 Party Popper|lava|.84|pink,teal|sty=drum mag16 rpm280 s=dot
 Gilt Trip|lava|.95|gold,cherry|sty=double L.4 mag2
+Exact Change|halberd|1|gold,black|sty=drum L.42 mag24 rpm300 s=holo dmg15 uniq
 Marine Boarding 12|barnacle|.36|nickel,black|sty=pump mag8 L.5 pg st=fixed
 Riot Act|halberd|.48|olive,olive|sty=pump pg st=tube mag8 L.5 heat`,
 rifle: `
@@ -250,6 +252,7 @@ Rowe Arctic Magnum|rowe|.86|black,olive|sty=chassis mag5 L.74 flute
 Mosina|molotka|.1|blued,birch|mag5 L.7 s=scope
 Mosina Winter|molotka|.3|white,birch|mag5 L.7
 Event Horizon|molotka|.88|black,tan|sty=chassis mag5 L.8 flute s=huge
+Deep Six|barnacle|1|teal,gold|sty=semi L.86 br.02 mag6 rpm80 muz=brake s=huge shroud fx=boombolt dmg250 uniq
 Karabiner Opa|eisen|.14|blued,walnut|mag5 L.6 s=scope
 Scharfblick|eisen|.66|grey,black|sty=chassis mag8 L.64
 Fernweh .338|eisen|.8|black,black|sty=chassis mag6 L.72 muz=brake s=huge

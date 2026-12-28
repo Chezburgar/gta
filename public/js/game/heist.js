@@ -18,14 +18,15 @@ export class Heist {
    * its moving parts are put up and taken down, order: what is shared about it, once, mask, count, part: how that is merged,
    * ahead: which times may lie in the future, stir: what counts as something having happened, hold: seconds until an empty
    * place is manned again, blow: until it is all over after the big moment, reopen: until it can be robbed again, there:
-   * how close is close enough to be in it, nocab: metres, bend: where cabs stop, hunt: cars that follow [with, without the loot], say }
+   * how close is close enough to be in it, nocab: metres, bend: where cabs stop, hunt: cars that follow [with, without the loot],
+   * pay, about, rumour: what the phone says about it, the last one as long as nobody has found it, say }
    * Shared about all of them: al alarm since, vd the big moment, lt what is taken, gn guards gone, wv waves so far, wt the
    * last one, go begun at; c is who takes part: 1 in it, 2 out of it.
    */
   constructor(g, D) {
     this.g = g; this.D = D; for (const k of ['once', 'mask', 'count', 'part']) D[k] = new Set(D[k] || []); this.S = this.fresh(0); this.on = this.host = false; this.in = null; this.inT = this.leftT = -99; this.crowd = []; /* those who count */ this.mob = []; /* and everybody else the guards can see */ this.parts = []; this.prog = {}; this.heard = 0; this.newT = -99; this.last = null; this.ran = -1; (g.big ||= []).push(this);
     const vd = +(g.prof.big?.[D.id]) || 0, t = g.now(); if (vd && t - vd < D.reopen && t > vd) this.S.vd = vd;
-    g.on('blips', (L) => { if (D.secret && !g.prof.seen[D.secret]) return; const w = this.wait(), [x, z] = this.D.pin || this.mid(); L.push({ x, z, icon: D.icon || 'bank', col: D.col, label: w ? `${D.name}: ${D.say.wait} for another ${Math.ceil(w / 60)} min` : this.shutOut ? `${D.name}: ${D.say.busy}` : D.name, edge: false }); });
+    g.on('blips', (L) => { if (!this.known) return; const w = this.wait(), [x, z] = this.D.pin || this.mid(); L.push({ x, z, icon: D.icon || 'bank', col: D.col, label: w ? `${D.name}: ${D.say.wait} for another ${Math.ceil(w / 60)} min` : this.shutOut ? `${D.name}: ${D.say.busy}` : D.name, edge: false }); });
     g.on('death', (a) => { if (!a.isMe || this.role(a) === 2 || !(this.role(a) === 1 || (this.trouble() && this.spot(a.p, 60)))) return; this.mark(2); this.fell = this.S.vd && g.time > this.S.vd + D.blow ? 0 : this.spot(a.p, 60) ? this.S.n + 1 : 0; });
     g.on('revive', () => this.wake()); g.on('dropActor', (a) => this.guards?.men.delete(a.uid));
   }
@@ -60,6 +61,10 @@ export class Heist {
   there(p) { return Math.hypot(p.x - this.D.x, p.z - this.D.z) < this.D.there || this.spot(p); }
   /** Everybody who would be in it if it began now. */
   ready() { const g = this.g, p = g.player; let n = +(!p.dead && this.role(p) !== 2 && this.there(p.p)); if (g.net?.on) for (const P of g.net.peers.values()) if (P.a && !P.a.dead && !P.away && this.role(P.a) !== 2 && this.there(P.a.p)) n++; return n; }
+  /** For the phone: can one go there now? */
+  get state() { const w = this.wait(), n = this.still(); return w ? `${this.D.say.wait[0].toUpperCase()}${this.D.say.wait.slice(1)} for another ${Math.ceil(w / 60)} min` : this.shutOut ? 'Closed for you until this one is over' : n && this.S.go ? `${n} in there right now` : 'Open to anybody, right now'; }
+  /** Has this player heard of it yet? */
+  get known() { const D = this.D; return !D.secret || !!this.g.prof.seen[D.secret]; }
   /** How many are still at it, as far as is known here. */
   still() { return this.on ? this.crowd.length : this.g.time - this.S.hb < 6 ? this.heard : 0; }
   mark(v) { const S = this.S, id = this.g.myId; if ((S.c[id] || 0) >= v) return; S.c[id] = v; this.tell({ c: [[id, v]] }); }
@@ -95,12 +100,12 @@ export class Heist {
   update(dt) {
     const g = this.g, p = g.player, D = this.D, t = g.time; if (!p) return; const q = this.mid(), d = Math.hypot(p.p.x - q[0], p.p.z - q[1]); this.carried(p); if (this.on ? d > D.far : d < D.near) this.on ? this.strike() : this.build(); this.clock(t, dt); this.always?.(t, dt, d, p); if (!this.on) { if (this.guards.H) this.guards.hunt(dt); return; }
     const S = this.S, C = this.crowd, M = this.mob, put = (a) => { const r = this.role(a); M.push(a); if (S.go ? r === 1 : r !== 2) C.push(a); }; C.length = M.length = 0; if (!p.dead && this.spot(p.p, 45)) put(p); if (g.net?.on) for (const P of g.net.peers.values()) { const a = P.a; if (a && !a.dead && !P.away && this.spot(a.p, 45) && Math.hypot(P.x - a.p.x, P.z - a.p.z) < 60) put(a); } let low = null; for (const a of C.length ? C : M) { const id = a.isMe ? g.myId : a.uid; if (low === null || id < low) low = id; } this.host = low !== null && low === g.myId;
-    const was = this.in; this.in = p.dead ? null : this.where(p.p); if (this.shutOut) { if (this.deep(p.p)) { this.putOut(p); this.in = null; } } else if (!S.go && this.begins(p)) this.set('go', t); if (this.toldT && t > this.toldT) this.begun(); if (this.in) { this.inT = t; this.inside?.(p); } else if (was) this.leftT = t;
+    const was = this.in; this.in = p.dead ? null : this.where(p.p); if (this.shutOut) { if (!p.dead && this.deep(p.p)) { this.putOut(p); this.in = null; } } else if (!S.go && this.begins(p)) this.set('go', t); if (this.toldT && t > this.toldT) this.begun(); if (this.in) { this.inT = t; this.inside?.(p); } else if (was) this.leftT = t;
     if (!this.in && !p.dead && t - this.inT < 60 && !this.spot(p.p, 5) && this.ran !== S.n && g.venues.bag > 50000) { this.ran = S.n; this.guards.start(D.hunt[S.vd ? 0 : 1]); } this.guards.update(dt); this.frame?.(t, dt, p); this.told?.(t, p);
   }
   /** What time does to it: an empty place is manned again, a robbed one opens again. */
   clock(t, dt) {
-    const S = this.S, g = this.g, D = this.D, n = this.crowd.length; if (n) { S.hb = t; this.heard = n; } else if (!S.hb && this.trouble()) S.hb = t; if (S.vd ? t > S.vd + D.reopen : S.hb && t - S.hb > D.hold && this.trouble()) { this.kept?.(this.renew(S.n + 1), S); return; }
+    const S = this.S, g = this.g, D = this.D, n = this.crowd.length; if (n) { S.hb = t; this.heard = n; } else if (!S.hb && this.trouble()) S.hb = t; if (S.vd ? t > S.vd + D.reopen : S.hb && t - S.hb > D.hold && this.trouble()) { const Q = this.renew(S.n + 1); this.kept?.(Q, S); return; }
     this.hbT = (this.hbT || 0) - dt; if (n && g.net?.on && this.hbT <= 0) { this.hbT = 2.5; if (this.crowd.includes(g.player)) this.tell({ ...this.list(), in: n }); } this.work?.(t, dt);
   }
   /** Something to hold E for. */

@@ -20,7 +20,8 @@ const HOLD = 40, WINDOW = 24, DRILL = 95, FLOOD = 62, BLOW = 205, REOPEN = 1260,
 const RACK = { bit: LOOT.length, x: VAULT.x0 + 2.4, z: DOOR.z, y: DECK + 1.3 }, READER = [1355.7, -1715.1], KNOB = [1361.2, -1706.45], TABLES = LOOT.reduce((m, q, i) => (q.k === 'table' ? m | 1 << i : m), 0), WORD = { cashpile: ['cash', 2], goldpile: ['gold', 2.6], gems: ['diamonds', 2.1] };
 /** gt gate open since, kc card there since, k0 k1 keys turned at, vd vault open since, dr drill since, dk how far, dj odd: stuck, rs tables full again at. */
 const PLACE = {
-  id: 'cb', name: 'Banco Caldera', x: 1450, z: -1750, pin: [GATE.x - 4, GATE.z], icon: 'bank', col: '#e2571e', secret: 'caldera', near: 580, far: 720, there: THERE, hold: HOLD, reopen: REOPEN, blow: BLOW, hunt: [5, 3], ahead: { rs: RESTOCK },
+  id: 'cb', name: 'Banco Caldera', x: 1450, z: -1750, pin: [GATE.x - 4, GATE.z], icon: 'bank', col: '#e2571e', secret: 'caldera', near: 580, far: 720, there: THERE, hold: HOLD, reopen: REOPEN, blow: BLOW, hunt: [5, 3], ahead: { rs: RESTOCK }, hard: 5,
+  pay: '$2.7 million each', about: 'The cartel’s own bank, inside Mount Cinder. Somebody has to get through the gate, past everybody on two floors, and find both keys, or bring a very long drill and hold out. Once the vault is open, the lava comes up.', rumour: 'People say something is going on inside the volcano.',
   order: ['gt', 'al', 'kc', 'k0', 'k1', 'vd', 'dr', 'dk', 'dj', 'lt', 'gn', 'wv', 'wt', 'rs', 'go'], mask: ['lt', 'gn'], once: ['vd', 'gt', 'al', 'go'], count: ['dj', 'wv'], part: ['dk'], stir: ['go', 'gt', 'al', 'kc', 'gn', 'dr', 'wv'],
   nocab: 620, bend: [1894, -2214, -1.57], // a turn of the mountain road, 900 metres before the gate
   say: { wait: 'full of lava', busy: 'a crew is in there, the gate is shut', gone: 'You’re out, and the lava takes the rest.', out: 'The gate stays shut for you until they’re done. They could use a driver, though.', back: 'The lava has gone down. <b>Banco Caldera</b> is open for business again.', again: 'It’s over up there. <b>Banco Caldera</b> has new guards, and anybody can try again.', left: 'You left. The gate stays shut for you until this one is over.', cab: 'No cab goes further up Mount Cinder than this. It’s 900 metres to the top.' },
@@ -38,6 +39,8 @@ export class Caldera extends Heist {
   outside() { return [1343, groundAt(1343, -1710, 709.6, 0.5).h, -1710]; }
   where(p) { return whereIn(p.x, p.y + 0.5, p.z, 0.4); }
   begins(p) { return (this.S.gt && this.crowd.length) || this.deep(p.p); }
+  /** An open gate makes them nervous. */
+  touchy() { return !!this.S.gt; }
   /** The captain has the card on him. */
   fallen(i) { if (i === 0 && !this.S.kc) this.set('kc', this.g.time); }
   /** Where they run to when the lava comes, or null as long as it is dry. */

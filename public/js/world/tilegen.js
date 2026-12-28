@@ -10,7 +10,7 @@ import { GID, GROUNDS } from '../render/textures.js';
 import { blockJobs, runBlock, TREE } from './city.js';
 import { makeBox, makeWedge, makeCirc, makeSurf, crossed, cellHeight, TN, TS } from './collide.js';
 import { buildCaldera, HOLES, LOT } from './caldera.js';
-import { buildFeature, buildPier, buildCircuitExtras, beachThings, PIER } from './roadside.js';
+import { buildFeature, buildPier, buildCircuitExtras, beachThings, PIER, JETTIES } from './roadside.js';
 import { COL, lin } from './buildings.js';
 
 // ---------------------------------------------------------------- index: what belongs to which tile
@@ -28,7 +28,7 @@ export function indexTiles() {
     let cur = -1, run = null; for (let i = 0; i < e.n - 1; i++) { const t = tileOf((p[i * 3] + p[i * 3 + 3]) / 2, (p[i * 3 + 2] + p[i * 3 + 5]) / 2); if (t !== cur) { run = [e, i, i]; tileDefs[t].runs.push(run); cur = t; } run[2] = i + 1; }
   }
   for (let i = 0; i < circuit.pts.length - 1; i++) { const a = circuit.pts[i], b = circuit.pts[i + 1]; tileDefs[tileOf((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)].ring.push(i); }
-  for (const f of features) tileDefs[tileOf(f.x, f.z)].feats.push(f);
+  for (const f of features) tileDefs[tileOf(f.x, f.z)].feats.push(f); JETTIES.forEach(([x, z, yaw, len], i) => tileDefs[tileOf(x, z)].feats.push({ type: 'jetty', id: 900 + i, x, z, ang: -yaw, y: 0, len }));
   const lot = (x0, z0, x1, z1, extra) => { const d = { id: tileDefs.length, x0, z0, x1, z1, jobs: [], nodes: [], grid: [], runs: [], ring: [], feats: [], ...extra }; d.lot = d.id - NC * NC + 1; tileDefs.push(d); return d; };
   for (const d of DISTRICTS) for (const j of blockJobs(d)) {
     const big = j.air || (j.s && (j.s.type === 'containers' || j.s.type === 'airstrip'));

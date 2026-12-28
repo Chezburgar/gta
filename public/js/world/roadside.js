@@ -10,6 +10,8 @@ import { shop } from './interiors.js';
 import { terrainHeight } from './terrain.js';
 
 export const PIER = { x: -60, z0: 5028, z1: 5585, deck: 6.06, w: 9, head: 5470 };
+/** Wooden jetties with boats at them, all around the island: x, z where they start, which way they point, how long. */
+export const JETTIES = [[-846, 5270, 0, 64], [920, 5262, 1.83, 28], [2402, 5054, 0.52, 38], [-3058, 5470, 0.26, 30], [-4462, 4274, 5.5, 44], [5548, -198, 1.83, 40], [4846, 4924, 0.52, 58], [-926, -5476, 3.14, 38], [3286, -4670, 3.67, 42], [-5554, 1180, 4.45, 42], [4950, 3390, 2.88, 34], [-5216, 2818, 4.97, 46], [1414, -5346, 2.62, 42], [-4436, -4384, 3.4, 44], [5028, -3266, 0.79, 48]];
 const GRAVEL = lin('#e8dcc4');
 /** Where the road edge lies in front of a plot at x: [z, height above the plot]; and how much higher or lower the ground is on the slope up to it. */
 const front = (F, x) => { const E = F.front, f = clamp((x - E[0][0]) / (E[8][0] - E[0][0]) * 8, 0, 7.999), i = f | 0, t = f - i; return [lerp(E[i][1], E[i + 1][1], t), lerp(E[i][2], E[i + 1][2], t)]; };
@@ -75,6 +77,12 @@ const KIND = {
     for (let k = 0; k < 7; k++) C.sb.put(F, -36 + k * 12, 11.2, 5.6, 10, 2.4, signUV(k % 2 ? 32 : 5 + k)); C.far(F, 0, -1, 42, 5, 0, 13, 'ribbon', COL.white, 0.3); for (let k = 0; k < 6; k++) C.spot(F, -35 + k * 12, -14, 0, 'race');
   },
 };
+KIND.jetty = (C, F, rng, f) => {
+  const L = f.len, y = 1.25, W = 1.35, H = 2.3, K = L - 7, wood = [0.9, 0.8, 0.68], pile = lin('#5b4a3a'), deck = (z0, z1, w) => { C.gr.rect(F, -w, z0, w, z1, y, 'boardwalk', wood); C.pb.box(F, 0, (z0 + z1) / 2, w, (z1 - z0) / 2, y - 0.26, y - 0.02, COL.wood, true); C.box(F, 0, (z0 + z1) / 2, w, (z1 - z0) / 2, y - 0.45, y, 'deck'); }; deck(-7, K, W); deck(K, L, H);
+  for (let z = 1; z < K; z += 4.4) for (const s of [-1, 1]) C.pb.cyl(F, s * (W + 0.02), z, 0.13, 0.12, -6, y - 0.04, 7, pile, false); for (const [x, z] of [[-H, K + 0.3], [H, K + 0.3], [-H, L - 0.2], [H, L - 0.2], [H + 3.3, L - 1.2], [H + 3.3, L - 5], [-W - 2.6, K - 5]]) { C.pb.cyl(F, x, z, 0.15, 0.13, -7, y + 0.8, 7, pile, true); C.pb.cyl(F, x, z, 0.165, 0.165, y + 0.42, y + 0.52, 7, COL.white, false); C.circ(F, x, z, 0.16, -1, y + 0.8); }
+  C.lamp(F, -H + 0.35, L - 1, y, Math.PI, 'lampS'); C.inst('bench', F, 1.1, L - 0.6, y, Math.PI, 1, null, 0.5); C.inst('crate', F, -1.7, K + 1, y, 0.3, 0.6, null, 0.4); C.inst('barrel', F, 1.8, K + 0.8, y, 0, 0.8, null, 0.35); C.pb.box(F, W - 0.1, 2.4, 0.05, 0.05, y, y + 2.1, COL.wood); C.pb.box(F, W - 0.1, 2.4, 0.5, 0.04, y + 1.5, y + 2.05, lin('#1fb5a8')); C.pb.box(F, W - 0.1, 2.35, 0.42, 0.03, y + 1.56, y + 1.99, COL.white);
+  C.spot(F, -H - 2.2, L - 1.5, 0, 'launch'); C.spot(F, H + 1.7, L - 3.4, 0, 'skiff'); C.spot(F, H + 4.6, L - 3.2, 0, 'jetski'); C.spot(F, -W - 1.7, K - 6.5, 1.1, 'jetski');
+};
 export function buildFeature(C, f) { const F = new Frame(f.x, f.z, f.ang || 0, f.y), g = KIND[f.type]; F.front = f.front; if (g) g(C, F, new RNG((f.seed || 1) + f.id * 31), f); }
 
 /** Start gantry and pit wall for the circuit; runs in the tile that owns point 0. */
@@ -106,7 +114,7 @@ export function buildPier(C) {
 export function beachThings(C, t) {
   const O = new Frame(0, 0, 0, 0), S = 11, cols = [lin('#ff5d5d'), lin('#ffd23f'), lin('#2fb7c4'), lin('#ffffff'), lin('#ff8fb1'), lin('#7ed957')];
   for (let gx = Math.ceil(t.x0 / S); gx * S < t.x0 + 256; gx++) for (let gz = Math.ceil(t.z0 / S); gz * S < t.z0 + 256; gz++) {
-    const x = gx * S, z = gz * S; if (z < 5050 || z > 5400 || Math.abs(x + 600) > 1620 || Math.abs(x - PIER.x) < 18) continue; const rng = new RNG(gx * 7919 + gz * 104729), y = t.at(x, z); if (y < 0.9 || y > 5.4 || !rng.chance(0.17)) continue; const c = rng.pick(cols), a = rng.range(-0.3, 0.3);
+    const x = gx * S, z = gz * S; if (z < 5050 || z > 5400 || Math.abs(x + 600) > 1620 || Math.abs(x - PIER.x) < 18 || Math.abs(x - JETTIES[0][0]) < 5) continue; const rng = new RNG(gx * 7919 + gz * 104729), y = t.at(x, z); if (y < 0.9 || y > 5.4 || !rng.chance(0.17)) continue; const c = rng.pick(cols), a = rng.range(-0.3, 0.3);
     C.inst('umbrella', O, x, z, y - 0.05, a, 1, c, 0); for (const s of [-1, 1]) if (rng.chance(0.8)) C.inst('lounger', O, x + s * 1.1, z + 0.5, t.at(x + s * 1.1, z + 0.5), a + 0.1 * s, 1, rng.pick(cols), 0);
   }
   for (let x = -2100; x <= 900; x += 250) { const z = 5170; if (x < t.x0 || x >= t.x0 + 256 || z < t.z0 || z >= t.z0 + 256) continue; const y = t.at(x, z); if (y < 0.5 || y > 6) continue; const F = new Frame(x, z, 0, y), c = cols[(x / 250 | 0) & 1 ? 0 : 2]; for (const [a, b] of [[-1.2, -1.2], [1.2, -1.2], [1.2, 1.2], [-1.2, 1.2]]) C.pb.beam(F, a * 1.25, -0.5, b * 1.25, a, 2.4, b, 0.09, COL.white); C.pb.box(F, 0, 0, 1.9, 1.9, 2.3, 2.45, COL.wood, true); C.pb.box(F, 0, -0.3, 1.3, 1.2, 2.45, 4.6, c); C.pb.box(F, 0, 0.92, 0.9, 0.03, 3.2, 4.2, COL.black); C.pb.box(F, 0, 0, 1.8, 1.8, 4.6, 4.8, COL.white, true); C.pb.beam(F, 0, 0, 3.6, 0, 2.4, 1.9, 0.3, COL.wood); C.box(F, 0, 0, 1.4, 1.4, 0, 4.8); }

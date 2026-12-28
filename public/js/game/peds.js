@@ -15,7 +15,7 @@ import { SAY } from '../data/lines.js';
 const P = [0, 0, 0, 0, 0], R = Math.random, s1 = (e, d) => e.len - ((d > 0 ? e.trimB : e.trimA) || 0), endNode = (e, d) => nodes[d > 0 ? e.b : e.a], V3 = THREE.Vector3, A = new V3();
 const BEAT = new Set(['main', 'beach', 'mirage', 'maple', 'orchard', 'docks', 'foundry']), DENS = { main: 1, beach: 0.95, mirage: 0.75, orchard: 0.6, maple: 0.5, gannet: 0.45, docks: 0.4, foundry: 0.45, cane: 0.4, ember: 0.35, pine: 0.4, key: 0.25, air: 0.15, camp: 0.5 };
 /** These never call the police. */
-const MUM = new Set(['gang', 'army', 'police', 'swat', 'guard', 'cartel', 'sicario', 'capo']);
+const MUM = new Set(['gang', 'army', 'police', 'swat', 'guard', 'cartel', 'sicario', 'capo', 'merc']);
 export class Peds {
   constructor(g) {
     this.g = g; g.peds = this; this.list = new Set(); this.t = 0; this.on = true; this.fresh = 50; this.callers = new Set(); this.wheels = new Map(); this.mouths = []; g.on('dropActor', (a) => { this.list.delete(a); if (this.callers.has(a)) this.lose(a); }); g.on('noise', (x, z, r) => this.alarm(x, z, r * 0.6)); g.on('shot', (a, W, mz, ends) => { if (W.silent) return this.alarm(mz.x, mz.z, 9, a); this.alarm(mz.x, mz.z, 52, a); const e = ends[0]; if (e) this.alarm(e.x, e.z, 7, a); });

@@ -59,7 +59,7 @@ export function route(px, py, pz, x, y, z) {
 export class Cartel extends Guards {
   constructor(C) {
     super(C, { tag: 'cb', team: 'cartel', kind: KIND, posts: POSTS, base: 709.6, crew: ['cartel', 'sicario'], fleet: { cars: ['conductor', 'big-sky', 'landgraf'], heli: 'kingfisher', paint: [0, 0, 'gloss'] },
-      say: { spot: 'cal spot', alarm: 'cal alarm', flee: 'cal lava', chase: 'cal chase', after: 'The cartel wants its money back. Shake them off.' } });
+      say: { front: 'cal front', warn: 'cal warn', spot: 'cal spot', alarm: 'cal alarm', flee: 'cal lava', chase: 'cal chase', after: 'The cartel wants its money back. Shake them off.' } });
   }
   at(p) { return p.x > 1326 && p.x < 1590 && p.z > -1846 && p.z < -1690 && p.y < 716; }
   way(a, x, y, z) { return route(a.p.x, a.p.y, a.p.z, x, y, z); }
@@ -72,8 +72,6 @@ export class Cartel extends Guards {
     const g = this.g, C = this.C, L = C.crowd, w = C.S.wv; let s = 0; if (top) { for (const e of [10, 60, 110]) { along(e, O); if (L.every((o) => Math.hypot(o.p.x - O.x, o.p.z - O.z) > 42 || Math.abs(o.p.y - O.y) > 14)) { s = e; break; } } if (!s && !C.S.vd) top = false; if (!s && C.S.vd) return; } if (C.S.vd && g.time > C.S.vd + 8) top = true; if (top && !s) return;
     C.set('wv', w + 1); C.set('wt', g.time); for (let j = 0; j < n; j++) { const u = `${id}w${w}_${j}`; if (g.actors.has(u)) continue; let a; if (top) { along(s + (j >> 1) * 1.6, O); const q = j & 1 ? 1.1 : -1.1; a = this.spawn(u, j ? 'sicario' : 'cartel', w * 11 + j, O.x - O.dz * q, O.y, O.z + O.dx * q, Math.atan2(O.dx, O.dz)); } else a = this.spawn(u, 'sicario', w * 11 + j, BARRACKS.x + (j % 3 - 1) * 1.05, DECK, BARRACKS.z - 1.1 - (j / 3 | 0) * 1.1, Math.PI); a.equip(a.pack); if (!j) g.peds.say(a, 'cal wave'); }
   }
-  /** The two at the gate are paid to look like power station guards. They start with words. */
-  front(a, m, b, d, dt) { const g = this.g; if (!b || d > 26) { m.near = Math.max(0, (m.near || 0) - dt); return; } const gun = b.aim && b.D && b.D.cls !== 'melee', C = this.C; m.near = (m.near || 0) + dt * (d < 7 ? 1.5 : d < 13 ? 1 : 0) + (gun && d < 24 ? dt * 5 : 0) + (C.S.gt && d < 9 ? dt * 4 : 0); const talk = (k, w) => { if ((this[w] || 0) > g.time) return; this[w] = g.time + 25; a.sayT = 0; g.peds.say(a, k); }; if (m.near > 1 && !m.w1) { m.w1 = true; talk('cal front', 'saidA'); } if (m.near > 8 && !m.w2) { m.w2 = true; talk('cal warn', 'saidB'); } if (m.near > 13) { for (const o of this.men.values()) if (POSTS[o.ai?.post]?.front && o.mode !== 'remote') { o.ai.foe = b; this.rouse(o, b); } } }
   /** The first ones come out of the station yard. */
   yard(p) { const d = Math.hypot(p.p.x - 1340, p.p.z + 1706); return d > 45 && d < 190 && !this.g.seen(1341, 709, -1705) ? [1341, groundAt(1341, -1705, 710, 0.5).h, -1705, W] : null; }
 }

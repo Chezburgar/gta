@@ -114,6 +114,13 @@ export const SAY = {
   'race won': ['Was that it?', 'Better luck next time!', 'You’ve got the car. Now learn to drive it.', 'Thanks for the money!'],
 
   // ---------------------------------------------------------------- the men in the volcano
+  'rig front': ['You’re in restricted waters. Turn around.', 'Nice boat. Point it the other way.', 'No visitors. No fishing. No questions.', 'This is as far as you go. Everything here is private, down to the fish.'],
+  'rig warn': ['Last warning. The next one won’t be a word.', 'I’m counting to five, and I’m at four.', 'Turn it around, or swim home.'],
+  'rig spot': ['Contact! On deck!', 'Somebody’s aboard! Somebody’s aboard!', 'Who let them up here?', 'Boarders! Take them down!'],
+  'rig alarm': ['All hands! We’ve got boarders!', 'Sound it! Sound the alarm!', 'Everybody up! This is not a drill!'],
+  'rig wave': ['Down the rope! Go, go, go!', 'Find them! Check every deck!', 'Keep them off that winch!'],
+  'rig flee': ['She’s going down! Get off, get off!', 'Leave it! Swim!', 'I’m not paid enough to drown!'],
+  'rig chase': ['There they are! Stay on them!', 'That gold is not reaching the beach!', 'Sink them! Sink them right here!'],
   'cal front': ['This is private property. Turn around.', 'There’s nothing here for you. Go home.', 'No tours. Turn around.', 'You’re lost. Trust me on that.', 'It’s a power station. Very boring. Goodbye.'],
   'cal warn': ['I’m not going to say it again. Leave.', 'You’ve got five seconds.', 'Walk away. While you still can.'],
   'cal spot': ['Hey! Who let you in here?', 'Intruder! Intruder!', 'Over there! Shoot!', 'You just made the last mistake of your life.'],

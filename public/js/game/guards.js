@@ -19,18 +19,20 @@ const V3 = THREE.Vector3, P = [0, 0, 0, 0, 0], R = Math.random; export const rr 
  * every frame, by trying every step of the way, so it needs no plan of the place.
  */
 export class Walk {
-  /** seeds: [[x, y, z], ...], box: { x0, z0, x1, z1, y0, y1 } it stays in. */
-  constructor(seeds, box, step = 1.2) { this.box = box; this.step = step; this.X = []; this.Y = []; this.Z = []; this.L = []; this.at = new Map(); this.fields = new Map(); this.h = 0; this.done = false; for (const [x, y, z] of seeds) this.node(Math.round((x - box.x0) / step), groundAt(x, z, y + 0.3, 0.6).h, Math.round((z - box.z0) / step)); }
-  node(i, y, j) { const k = j * 4096 + i, L = this.at.get(k); if (L) for (const n of L) if (Math.abs(this.Y[n] - y) < 0.6) return n; const n = this.X.length; this.X.push(this.box.x0 + i * this.step); this.Y.push(y); this.Z.push(this.box.z0 + j * this.step); this.L.push([]); L ? L.push(n) : this.at.set(k, [n]); return n; }
+  /** seeds: [[x, y, z], ...] in the world, box: { x0, z0, x1, z1, y0, y1 } it stays in, F: the frame box and squares lie along. */
+  constructor(seeds, box, step = 1.2, F = null) { this.box = box; this.step = step; this.F = F; this.X = []; this.Y = []; this.Z = []; this.I = []; this.L = []; this.at = new Map(); this.fields = new Map(); this.h = 0; this.done = false; for (const [x, y, z] of seeds) { const [i, j] = this.cell(x, z); this.node(i, groundAt(x, z, y + 0.3, 0.6).h, j); } }
+  /** Column and row of a point. */
+  cell(x, z) { const B = this.box, S = this.step, F = this.F; if (F) { const a = x - F.x, b = z - F.z; x = a * F.c + b * F.s; z = -a * F.s + b * F.c; } return [Math.round((x - B.x0) / S), Math.round((z - B.z0) / S)]; }
+  node(i, y, j) { const k = j * 4096 + i, L = this.at.get(k); if (L) for (const n of L) if (Math.abs(this.Y[n] - y) < 0.25) return n; const n = this.X.length, u = this.box.x0 + i * this.step, w = this.box.z0 + j * this.step, F = this.F; this.I.push(i, j); this.X.push(F ? F.X(u, w) : u); this.Y.push(y); this.Z.push(F ? F.Z(u, w) : w); this.L.push([]); L ? L.push(n) : this.at.set(k, [n]); return n; }
   /** How high one stands after walking from (x, y, z) to (u, w), or null when something is in the way. */
   pace(x, y, z, u, w) { const d = Math.hypot(u - x, w - z), n = Math.max(1, Math.ceil(d / 0.42)); for (let k = 1; k <= n; k++) { const a = x + (u - x) * k / n, b = z + (w - z) * k / n, h = groundAt(a, b, y + 0.08, 0.42).h; if (h < y - 0.5) return null; y = h; const q = pushCircle(a, b, 0.27, y, y + 1.7, 0.5); if (Math.hypot(q.x - a, q.z - b) > 0.1) return null; } return y; }
   /** Learns more of it for ms milliseconds. True once all of it is known. */
   grow(ms = 1.5) {
-    const B = this.box, S = this.step, t = performance.now(); while (this.h < this.X.length) { const a = this.h++, x = this.X[a], y = this.Y[a], z = this.Z[a], i = Math.round((x - B.x0) / S), j = Math.round((z - B.z0) / S); for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + p * S, w = z + q * S; if (u < B.x0 || u > B.x1 || w < B.z0 || w > B.z1) continue; const h = this.pace(x, y, z, u, w); if (h === null || h < B.y0 || h > B.y1) continue; const b = this.node(i + p, h, j + q); if (!this.L[a].includes(b)) this.L[a].push(b); } if (!(this.h & 7) && performance.now() - t > ms) return false; }
+    const B = this.box, S = this.step, t = performance.now(); while (this.h < this.X.length) { const a = this.h++, x = this.X[a], y = this.Y[a], z = this.Z[a], i = this.I[a * 2], j = this.I[a * 2 + 1]; for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let u = B.x0 + (i + p) * S, w = B.z0 + (j + q) * S; if (u < B.x0 || u > B.x1 || w < B.z0 || w > B.z1) continue; const F = this.F; if (F) [u, w] = [F.X(u, w), F.Z(u, w)]; const h = this.pace(x, y, z, u, w); if (h === null || h < B.y0 || h > B.y1) continue; const b = this.node(i + p, h, j + q); if (!this.L[a].includes(b)) this.L[a].push(b); } if (!(this.h & 7) && performance.now() - t > ms) return false; }
     this.done = true; return true;
   }
   /** The square one stands on. */
-  near(x, y, z) { const B = this.box, S = this.step, i = Math.round((x - B.x0) / S), j = Math.round((z - B.z0) / S); let b = -1, bd = 1e9; for (let r = 0; r < 4; r++) { for (let p = -r; p <= r; p++) for (let q = -r; q <= r; q++) { if (Math.max(Math.abs(p), Math.abs(q)) !== r) continue; for (const n of this.at.get((j + q) * 4096 + i + p) || []) { const e = Math.abs(this.Y[n] - y); if (e > 1.4) continue; const d = Math.hypot(this.X[n] - x, this.Z[n] - z) + e; if (d < bd) { bd = d; b = n; } } } if (b >= 0) break; } return b; }
+  near(x, y, z) { const [i, j] = this.cell(x, z); let b = -1, bd = 1e9; for (let r = 0; r < 4; r++) { for (let p = -r; p <= r; p++) for (let q = -r; q <= r; q++) { if (Math.max(Math.abs(p), Math.abs(q)) !== r) continue; for (const n of this.at.get((j + q) * 4096 + i + p) || []) { const e = Math.abs(this.Y[n] - y); if (e > 1.4) continue; const d = Math.hypot(this.X[n] - x, this.Z[n] - z) + e; if (d < bd) { bd = d; b = n; } } } if (b >= 0) break; } return b; }
   /** Steps from everywhere to one square. */
   field(to) { let F = this.fields.get(to); if (F && F.length === this.X.length) return F; F = new Int16Array(this.X.length).fill(-1); const Q = [to]; F[to] = 0; for (let h = 0; h < Q.length; h++) { const a = Q[h]; for (const b of this.L[a]) if (F[b] < 0) { F[b] = F[a] + 1; Q.push(b); } } if (this.fields.size > 48) this.fields.delete(this.fields.keys().next().value); this.fields.set(to, F); return F; }
   /** Next point for somebody on the way to (x, y, z); null when it is straight ahead or can't be reached. */
@@ -45,7 +47,7 @@ export class Guards {
    * o: { tag: start of their ids, team, kind: { name: { look, hp, armor, guns, acc, speed, range, react } }, posts: [{ k, x, y, z, yaw, hold: 1 stays in
    * place as long as nobody comes round the corner, 2 always, front: talks first }], base: height to look for the ground from where a post has no y,
    * reach: metres from the nearest player at which a post is manned,
-   * eye: how far they see [calm, on edge], ear, few: how many go for one player at a time [alone, with a crew], wave: [size, kind, ...] , say: { spot, alarm, wave, flee, chase }, fleet: { cars, heli, boats, paint } }
+   * eye: how far they see [calm, on edge], ear, few: how many go for one player at a time [alone, with a crew], near: how far those out front let one come, say: { spot, alarm, wave, flee, chase, after, front, warn }, crew: two kinds that ride along, fleet: { cars, heli, boats, paint } }
    */
   constructor(C, o) {
     const g = C.g; this.C = C; this.g = g; this.o = o; this.men = new Map(); this.H = null; this.hostT = 0; this.mine = new RegExp(`^${o.tag}\\d+\\.`); const old = NAV.via; o.eye ||= [48, 130]; o.reach ||= 92; o.few ||= [3, 4];
@@ -103,8 +105,11 @@ export class Guards {
     m.foe = b; m.seen = !!b && !!m.s2; if (!b || awake || m.front) { m.spot = 0; if (m.front && !awake) this.front(a, m, b, bd, dt); return; }
     const off = Math.abs(angleDiff(a.yaw, Math.atan2(b.p.x - a.p.x, b.p.z - a.p.z))); m.spot = off < 1.5 || bd < 6 ? (m.spot || 0) + dt * (b.crouch ? 0.6 : 1) * clamp(1.9 - bd / (E[0] * 0.67), 0.35, 2) : Math.max(0, (m.spot || 0) - dt); if (m.spot > (this.o.slow || 0.62)) this.rouse(a, b);
   }
-  /** Those out front start with words. */
-  front(a, m, b, d, dt) { void a; void m; void b; void d; void dt; }
+  /** Those out front start with words. C.touchy: something nobody should be doing in front of them. */
+  front(a, m, b, d, dt) {
+    const g = this.g, P = this.o.posts, T = this.o.say, D = this.o.near || 26; if (!b || d > D) { m.near = Math.max(0, (m.near || 0) - dt); return; } const gun = b.aim && b.D && b.D.cls !== 'melee', k = D / 26; m.near = (m.near || 0) + dt * (d < 7 * k ? 1.5 : d < 13 * k ? 1 : 0) + (gun && d < 24 * k ? dt * 5 : 0) + (d < 12 && this.C.touchy?.(b) ? dt * 4 : 0); const talk = (s, w) => { if ((this[w] || 0) > g.time) return; this[w] = g.time + 25; a.sayT = 0; g.peds.say(a, s); };
+    if (m.near > 1 && !m.w1) { m.w1 = true; talk(T.front, 'saidA'); } if (m.near > 8 && !m.w2) { m.w2 = true; talk(T.warn, 'saidB'); } if (m.near > 13) { for (const o of this.men.values()) if (P[o.ai?.post]?.front && o.mode !== 'remote') { o.ai.foe = b; this.rouse(o); } }
+  }
   /** Nothing going on: back to the post, look around, shift from one foot to the other. */
   wait(a, m, dt) {
     const h = m.home, b = m.foe; a.hostile = false; a.aim = false; a.crouch = false; m.ty = h?.[1]; if (m.wave || !h) { a.wx = a.wz = 0; if (!m.foe && m.wave) { const o = this.C.crowd[0]; if (o) { m.ty = o.p.y; walkTo(a, o.p.x, o.p.z, 4.6, dt); } } return; } if (Math.hypot(h[0] - a.p.x, h[2] - a.p.z) > 0.9) { walkTo(a, h[0], h[2], 1.7, dt); return; } const beat = this.o.posts[m.post]?.beat;
@@ -145,7 +150,8 @@ export class Guards {
   }
   /** Out of the window with it. */
   lean(a, p, dt) { const m = a.ai, v = a.veh; m.gt = (m.gt ?? 1 + R()) - dt; if (m.gt > 0) return; m.gt = 0.3 + R() * 0.5 + (R() < 0.22 ? 2 : 0); this.g.heat.shot(a, v, v.at((R() < 0.5 ? 1 : -1) * (v.body.W / 2 + 0.15), v.body.H * 0.66, 0.3, new V3()), p, GUN['levanter-nine'], 1.3); }
-  fly(v, p, dt) { const m = v.hunt, d = far(v.p, p.p), a = v.seats[1], dr = v.driver; if (!dr || dr.dead) return; m.ph += dt * 0.2; hoverTo(v, p.p.x + Math.cos(m.ph) * 34, p.p.y + 9, p.p.z + Math.sin(m.ph) * 34, p.p.x, p.p.z, dt); if (!a || a.dead || d > 110) return; m.gt = (m.gt ?? 2) - dt; if (m.gt > 0) return; m.bn = (m.bn || 0) + 1; m.gt = m.bn % 6 ? 0.15 : 2.4 + R(); if (sees(this.g, a, p, 120)) this.g.heat.shot(a, v, v.at((R() < 0.5 ? 1 : -1) * 1.2, 0.8, 0.4, new V3()), p, GUN['samovar'], 1.6); }
+  fly(v, p, dt) { const m = v.hunt, d = far(v.p, p.p), a = v.seats[1], dr = v.driver; if (!dr || dr.dead) return; m.ph += dt * 0.2; hoverTo(v, p.p.x + Math.cos(m.ph) * 34, p.p.y + 9, p.p.z + Math.sin(m.ph) * 34, p.p.x, p.p.z, dt); this.strafe(v, a, m, p, d, dt); }
+  strafe(v, a, m, p, d, dt) { if (!a || a.dead || d > 110) return; m.gt = (m.gt ?? 2) - dt; if (m.gt > 0) return; m.bn = (m.bn || 0) + 1; m.gt = m.bn % 6 ? 0.15 : 2.4 + R(); if (sees(this.g, a, p, 120)) this.g.heat.shot(a, v, v.at((R() < 0.5 ? 1 : -1) * 1.2, 0.8, 0.4, new V3()), p, GUN['samovar'], 1.6); }
 }
 /** Alone, one is up against three at a time, and they miss more. Every further player makes them better. */
 const EASE = [0.6, 0.6, 0.8, 0.92, 1];
