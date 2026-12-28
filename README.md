@@ -75,6 +75,13 @@ Behind the gate of the "Cinder Geothermal" power station, at the end of the road
 
 Nobody there calls the police. Afterwards the place stays full of lava for 21 minutes.
 
+**Who gets in.** The heist begins when the gate opens, or when somebody gets in from the crater. Everybody within 150 metres of the gate at that moment is in the crew. After that the gate and the shutters on the crater side stay shut for everybody else.
+
+- If you die, you're out until the heist is over. The others can carry on. You can still wait outside with a car.
+- Leaving by cab, bus or job counts as leaving the crew. No cab picks you up near the bank or while the cartel is after you.
+- Cabs going there stop at a bend in the mountain road, 900 metres before the gate.
+- Once nobody from the crew has been there for 40 seconds, new guards take over and anybody can start again from the beginning.
+
 </details>
 
 ## A home of your own

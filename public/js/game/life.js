@@ -88,7 +88,7 @@ export class Life {
     } return v ? null : service(g, q);
   }
   /** A cab ride, skipping the ride. */
-  async cab(x, z, yaw) { const g = this.g; g.sfx?.('door', g.player.p); await g.teleport(x, z, yaw); g.player.hurtT = -99; g.hud?.note('That was quick.', 'flag'); }
+  async cab(x, z, yaw) { const g = this.g, q = g.caldera?.bend(x, z); g.sfx?.('door', g.player.p); await (q ? g.teleport(...q) : g.teleport(x, z, yaw)); g.player.hurtT = -99; g.hud?.note(q ? 'No cab goes further up Mount Cinder than this. It’s 900 metres to the top.' : 'That was quick.', 'flag'); }
   /** A crate under a parachute, landing next to the player. */
   crate(x, z, on, o = {}) { const g = this.g, gy = groundAt(x, z, 1e9).h, d = this.drop('crate', x, gy + (o.up || 46), z, null, { keep: true, r: o.r ?? 2.1, on, life: 1e9, still: true, ...o }); const c = new THREE.Mesh(new THREE.SphereGeometry(2.3, 18, 7, 0, Math.PI * 2, 0, 1.15), new THREE.MeshStandardMaterial({ color: o.col || '#ff6b35', roughness: 0.8, side: THREE.DoubleSide })); c.position.y = 3.1; c.scale.y = 0.8; c.castShadow = true; d.m.add(c); d.fall = (q, dt) => { const h = Math.max(groundAt(q.x, q.z, q.y + 1, 1).h, waterLevel(q.x, q.z) ?? -99) + 0.55; if (q.y > h) { q.y = Math.max(h, q.y - 5.2 * dt); if (q.y === h) { d.m.remove(c); g.sfx?.('thud', d.m.position); g.fx.dust(q.x, h - 0.5, q.z, 10, 0.62, 0.55, 0.45); q.landed = true; } } }; return d; }
   ammoDrop() { const g = this.g, p = g.player, a = R() * 6.283; this.crate(p.p.x + Math.cos(a) * 5, p.p.z + Math.sin(a) * 5, () => { for (const k in AMMO) this.giveAmmo(k, AMMO[k][1] * 0.5); p.armor = 100; p.hp = p.maxHp; g.sfx?.('equip', p.p); g.hud?.note('Ammo, armour and a snack. Thank the pilot.', 'crate'); g.hud?.weapon(true); }, { up: 38 }); }

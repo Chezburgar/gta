@@ -56,7 +56,7 @@ export class Jobs {
   // ------------------------------------------------------------ start and stop
   get on() { return this.cur; }
   start(j, net) {
-    const g = this.g; if (this.cur || !j || g.player?.dead) return; if (g.heat?.level > 1) { g.hud.note('Lose the police first.', 'police'); return; } const c = (this.cur = { def: j, t: 0, lives: j.lives ?? 1, timer: null, cars: new Set(), men: new Set(), drops: [], marks: [], sideH: null, goalH: '', paid: 1, id: net?.id || g.newId(), host: net?.host || g.myId, list: net?.list || [g.myId], at0: net?.at || 0, seed: net?.seed || (R() * 1e9) | 0 }); g.sfx?.('job'); g.net?.jobStart?.(c, net); c.it = j.run(this, c); c.go = true; g.hud.banner(esc(j.name), j.hook || esc(j.who), '', 3600); return c;
+    const g = this.g; if (this.cur || !j || g.player?.dead) return; if (g.heat?.level > 1) { g.hud.note('Lose the police first.', 'police'); return; } if (!net && g.caldera?.hot()) { g.hud.note('Get away from the volcano first.', 'bank'); return; } const c = (this.cur = { def: j, t: 0, lives: j.lives ?? 1, timer: null, cars: new Set(), men: new Set(), drops: [], marks: [], sideH: null, goalH: '', paid: 1, id: net?.id || g.newId(), host: net?.host || g.myId, list: net?.list || [g.myId], at0: net?.at || 0, seed: net?.seed || (R() * 1e9) | 0 }); g.sfx?.('job'); g.net?.jobStart?.(c, net); c.it = j.run(this, c); c.go = true; g.hud.banner(esc(j.name), j.hook || esc(j.who), '', 3600); return c;
   }
   /** Joins someone else's crew: their computer runs the script. */
   join(id) { const i = this.invites.find((q) => q.id === id); if (!i) return; if (this.cur) { this.g.hud.note('Finish what you’re doing first.', 'case'); return; } this.invites = this.invites.filter((q) => q !== i); this.g.net?.joinJob(i); }

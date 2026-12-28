@@ -81,7 +81,7 @@ export class Cartel {
   update(dt) {
     const g = this.g, C = this.C, S = C.S; if (C.on && !FREE && C.solid()) floorplan(); if (C.host) { this.hostT += dt; this.keep(dt); } else this.hostT = 0;
     if ((this.tkT = (this.tkT || 0) - dt) <= 0) { this.tkT = 0.4; this.turns(); }
-    for (const [k, a] of this.men) { if (a.gone || a.dead) { this.men.delete(k); continue; } if (a.mode === 'remote' || !a.ai) continue; if (!C.crowd.length || (!g.world.live?.size && 0)) { a.wx = a.wz = 0; continue; } this.man(a, a.ai, dt); } this.hunt(dt); void S;
+    for (const [k, a] of this.men) { if (a.gone || a.dead) { this.men.delete(k); continue; } if (a.mode === 'remote' || !a.ai) continue; if (!C.mob.length) { a.wx = a.wz = 0; continue; } this.man(a, a.ai, dt); } this.hunt(dt); void S;
   }
   /** Three or four at a time go for the same person, the closest ones first. The others keep their heads down and wait for a gap. */
   turns() { const n = new Map(), L = []; for (const a of this.men.values()) if (a.ai?.hot && a.ai.foe && a.ai.seen && !a.dead && a.mode !== 'remote') L.push(a); L.sort((a, b) => far(a.p, a.ai.foe.p) + (a.ai.hold > 1 ? 60 : 0) - far(b.p, b.ai.foe.p) - (b.ai.hold > 1 ? 60 : 0)); for (const a of L) { const f = a.ai.foe, k = n.get(f) || 0; a.ai.go = k < (this.C.crowd.length > 1 ? 4 : 3); n.set(f, k + 1); } }
@@ -90,7 +90,7 @@ export class Cartel {
     const g = this.g, C = this.C, S = C.S, L = C.crowd, id = 'cb' + S.n + '.'; this.kt = (this.kt || 0) - dt; if (this.kt > 0) return; this.kt = 0.3;
     // whoever is here runs them, not somebody at the other end of the island
     for (const a of g.actors.values()) { if (a.dead || !a.uid.startsWith?.('cb')) continue; if (a.mode === 'remote') { if (g.net?.on) g.net.claim(a); if (a.mode === 'remote') continue; } if (!a.uid.startsWith(id)) { if (!g.seen(a.p.x, a.p.y + 1, a.p.z)) g.dropActor(a); continue; } if (!a.ai?.cal) this.fit(a); this.men.set(a.uid, a); } if (this.hostT < 0.7) return;
-    if (!S.vd || g.time < S.vd + 2) POSTS.forEach((q, i) => { if (S.gn >> i & 1 || g.actors.has(id + i)) return; let d = 1e9; for (const o of L) d = Math.min(d, Math.hypot(o.p.x - q.x, o.p.z - q.z)); if (d < 92) this.post(q, i, id + i); });
+    if (!S.vd || g.time < S.vd + 2) POSTS.forEach((q, i) => { if (S.gn >> i & 1 || g.actors.has(id + i)) return; let d = 1e9; for (const o of C.mob) d = Math.min(d, Math.hypot(o.p.x - q.x, o.p.z - q.z)); if (d > 92 || (i < 3 && d < 45 && g.time - C.newT < 15 && g.seen(q.x, 708.6, q.z))) return; this.post(q, i, id + i); });
     if (!S.al) return; const n = L.length, T = S.vd ? g.time - S.vd : 0, most = S.vd ? 6 + 2 * n : 4 + 2 * (n - 1); if (S.wv >= most || this.men.size > 11 + 2 * n || !L.some((o) => C.spot(o.p))) return; const first = S.wv === 0, gap = S.vd ? 34 : first ? 16 : clamp(32 - n * 2.5, 20, 30); if (g.time - Math.max(S.wt, S.al) < gap || T > 120) return; this.wave(Math.min(6, 3 + (n >> 1)), !!S.vd || S.wv % 3 === 2, id);
   }
   fit(a) { const k = a.uid.split('.')[1], w = k[0] === 'w', i = w ? -1 : +k, q = POSTS[i], K = w ? (a.sort === 'sicario' ? KIND.sicario : KIND.cartel) : KIND[q?.k] || KIND.cartel; a.team = 'cartel'; a.ai = { mode: 'cartel', cal: true, fixed: true, post: i, K, hold: q?.hold || 0, hot: w || this.C.S.al ? this.g.time : 0, radio: 1e12, scan: rr(0, 0.4), yaw: q?.yaw ?? a.yaw, t: rr(1, 5) }; a.pack ||= pick(K.guns); if (w) a.ai.wave = true; this.g.peds?.list.delete(a); }
@@ -114,7 +114,7 @@ export class Cartel {
   }
   /** Who is there, and can this one see them? */
   look(a, m, dt) {
-    const g = this.g, C = this.C, S = C.S; let b = null, bd = 1e9; const awake = m.hot || S.al; for (const o of C.crowd) { const p = o.p, d = Math.hypot(p.x - a.p.x, p.z - a.p.z) + Math.abs(p.y - a.p.y) * 1.5; if (d > (awake ? 130 : 48)) continue; m.eyeT = 0; const s = sees(g, a, o, 110), w = d + (s ? 0 : 60) - (o === m.foe ? 8 : 0); if (!awake && !s) continue; if (w < bd) { bd = w; b = o; m.s2 = s; } } if (m.foe && m.foe.kind !== 'player' && !m.foe.dead && !m.foe.gone && far(m.foe.p, a.p) < 40 && bd > 25) { m.seen = sees(g, a, m.foe, 60); return; }
+    const g = this.g, C = this.C, S = C.S; let b = null, bd = 1e9; const awake = m.hot || S.al; for (const o of C.mob) { const p = o.p, d = Math.hypot(p.x - a.p.x, p.z - a.p.z) + Math.abs(p.y - a.p.y) * 1.5; if (d > (awake ? 130 : 48)) continue; m.eyeT = 0; const s = sees(g, a, o, 110), w = d + (s ? 0 : 60) - (o === m.foe ? 8 : 0); if (!awake && !s) continue; if (w < bd) { bd = w; b = o; m.s2 = s; } } if (m.foe && m.foe.kind !== 'player' && !m.foe.dead && !m.foe.gone && far(m.foe.p, a.p) < 40 && bd > 25) { m.seen = sees(g, a, m.foe, 60); return; }
     m.foe = b; m.seen = !!b && !!m.s2; if (!b || awake || m.post < 3) { m.spot = 0; if (m.post >= 0 && m.post < 3 && !awake) this.front(a, m, b, bd, dt); return; }
     const off = Math.abs(angleDiff(a.yaw, Math.atan2(b.p.x - a.p.x, b.p.z - a.p.z))); m.spot = off < 1.5 || bd < 6 ? (m.spot || 0) + dt * (b.crouch ? 0.6 : 1) * clamp(1.9 - bd / 32, 0.35, 2) : Math.max(0, (m.spot || 0) - dt); if (m.spot > 0.62) this.rouse(a, b);
   }
