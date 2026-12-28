@@ -6,11 +6,13 @@ import { DISTRICT, toWorld } from './terrain.js';
 import { Frame, WHITE } from './builders.js';
 import * as B from './buildings.js';
 import { PAL, COL, lin } from './buildings.js';
-import { blockRect, poiByBlock, bayAt, sizeOf, SIDEWALK as SW } from './pois.js';
+import { blockRect, poiByBlock, bayAt, sizeOf, estateOf, SIDEWALK as SW } from './pois.js';
 import { homeOf } from '../data/homes.js';
 import { signsOf } from '../render/textures.js';
 import { airport, lot } from './airport.js';
 import { shop } from './interiors.js';
+import { ESTATE } from './estates.js';
+import { pieces } from './rooms.js';
 
 const CURB = 0.15;
 const LAWN = [0.95, 1, 0.85], G1 = lin('#7fae55');
@@ -209,5 +211,11 @@ export function runBlock(C, job) {
   const F = new Frame(d.cx, d.cz, d.ang, d.elev);
   if (job.s) return special(C, F, d, job.s, new RNG(hash2(job.s.i0 * 31 + job.s.j0, d.nu, 91)));
   const r = blockRect(d, job.i, job.j), pl = poiByBlock.get(`${d.id}:${job.i},${job.j}`) || [];
-  STYLE[d.style](C, F, d, job.i, job.j, r, new RNG(hash2(job.i, job.j, d.cx | 0)), pl);
+  const rng = new RNG(hash2(job.i, job.j, d.cx | 0)), own = estateOf(pl); if (own) return estateBlock(C, F, d, job.i, job.j, r, rng, own);
+  STYLE[d.style](C, F, d, job.i, job.j, r, rng, pl);
+}
+/** A block that belongs to one house. */
+function estateBlock(C, F, d, i, j, [u0, v0, u1, v1], rng, p) {
+  const f = F.child((u0 + u1) / 2, (v0 + v1) / 2, p.side === 's' ? 0 : Math.PI), A = (u1 - u0) / 2, E = (v1 - v0) / 2, K = ESTATE[homeOf(p.label).site]; pavement(C, F, u0, v0, u1, v1, null); for (const [a, b, c, e] of pieces(-A + SW, A - SW, -E + SW, E - SW, K.cut)) C.gr.rect(f, a, c, b, e, CURB, K.ground, K.tint);
+  K.lay(C, f, A - SW, E - SW, rng, p); shop(C, f, 'home', p); furnish(C, F, d, i, j, u0, v0, u1, v1, rng, K.kerb);
 }

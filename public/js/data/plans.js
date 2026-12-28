@@ -4,6 +4,8 @@
 //      'open' for no wall at all, null for a wall without a door. A room is a string of things joined with + (see
 //      MAKE in world/rooms.js), or [string, options]. 'solid' is closed off, 'void' has no floor, 'court' has no roof.
 //   st: stairs up from here: [x, z, direction]. r: the outline when it is smaller than the house. back: more doors to the outside.
+// Estates also have: tw (half the tower they stand on), up or deep (metres above or below the street), gate (width and height
+//   of the front door), park (covered places outside), boast (what the agent says first).
 // S: the taste of whoever lived there. Options of a room: w wall, f floor, ft its colour, win windows, l lamps, k wall covering.
 export const PLANS = {
   // one shabby room, and neighbours one can hear
@@ -130,5 +132,38 @@ export const PLANS = {
     ],
     pool: [-4.4, -10.7, 5.2, 1.9, 'e'], spa: [6.6, -10.6],
   },
+  // cream marble, brass and nothing above it but weather
+  'Zenith penthouse': {
+    a: 17, b: 8.6, oz: -7.6, tw: [20, 17], door: -0.6, gate: [1.9, 2.5], park: 6, boast: ['a helipad with a helicopter', 'a butler', 'a pool on the edge of the roof'], w: ['#f3efe6', '#e2d9c9', '#d3dde0'],
+    S: { floor: 'marble', ft: [1.2, 1.13, 1.02], sofa: 'low', sc: '#efe8da', cc: '#b98a4a', bed: 'tall', bc: '#1f3a4a', wood: '#4a2f20', metal: '#d9a441', lamp: 'chand', glow: [1, 0.9, 0.72], table: 'marble', kit: '#23262b', top: '#e9e2d2', cur: '#efe8da', fire: 'marble', green: ['palm', 'fiddle'], pot: '#d9a441', art: ['art4', 'art6', 'art3', 'art2'], win: 'wide', gold: true, wet: '#dfe5e3', rail: 'glass', trim: '#d9a441', rug: '#a88f62', cloth: '#1f3a4a', piano: '#17181b' },
+    lv: [
+      { h: 3.4, t: ['|', 7.2, [[4.7, 2.0], -5.0], ['|', -7.0, [[4.4, 2.8], -5.4], ['-', -2.2, -14.6, ['|', -12.2, null, 'bath', 'wine'], ['kitchen+dining+fish', { island: true, seats: 10 }]], ['-', -2.0, [[0.0, 2.4]], 'lift+papers+butler+cups', ['living+fire+piano+juke', { l: 'none' }]]], ['-', -0.6, null, ['cinema', { w: '#1f2f3a', f: 'carpet', ft: [0.16, 0.26, 0.36], l: 'none' }], 'bar+billiard+slots']], st: [[6.52, 3.2, 'n', { L: 4.6 }]] },
+      { h: 3.1, t: ['|', 7.2, [-5.0], ['|', -7.0, [[-1.95, 0.95]], ['-', 0.4, -12, ['plunge+sauna', { pw: 6.4, pd: 3.6 }], 'gym+darts'], ['-', -1.4, 'open', 'gallery', ['void', { l: 'chand' }]]], ['-', -0.4, 12, 'library+desk', ['dance', { w: '#2a2430', l: 'none' }]]], st: [[-6.32, -2.6, 'n', { L: 4.6 }]] },
+      { h: 3.2, r: [-17, -8.6, 1.4, 8.6], t: ['|', -7.0, [4.0], ['-', -0.6, -15, ['bath+dressing+safe', { tub: true }], 'bed+fire'], 'desk+rack+scope+sofa+books'], back: [['e', 3.2, 2.0]], deck: { r: [1.4, -8.6, 17, 8.6], k: 'pad', rail: 'none' } },
+    ],
+    out: { tub: [15.6, 3.4], pool: [-3.2, 12.6, 9.4, 2.1], loungers: [[-15.6, 6.4], [-13.2, 6.4], [-10.8, 6.4], [-8.4, 6.4]], umbrella: [[-14.4, 5.6], [-9.6, 5.6]] },
+  },
+  // concrete, steel, tinned peaches and a button
+  'Nightfall bunker': {
+    a: 24, b: 11.5, oz: -15.5, deep: 8.7, door: -11, gate: [1.4, 2.3], port: [6.2, 3.1], boast: ['a rocket', 'a vault that prints money', 'a shooting range'], w: ['#8f958c', '#a59d8a', '#7d8986'],
+    S: { floor: 'concrete', ft: [0.82, 0.84, 0.82], sofa: 'chester', sc: '#4a5a45', cc: '#8a4a2a', bed: 'plain', bc: '#4a5a45', wood: '#5a4634', metal: '#9aa3a8', lamp: 'strip', glow: [0.98, 0.98, 1], table: 'crate', kit: '#5c646b', top: '#c3c8cb', cur: 'blind', fire: 'stone', green: ['snake', 'fern'], pot: '#3b4147', art: ['art3', 'art5', 'art6'], win: 'none', wet: '#a3b0ac', rail: 'steel', trim: '#2b2d31', rug: '#5a3a2a', cloth: '#2f5a44', neon: [1, 0.55, 0.1] },
+    lv: [
+      { h: 3.7, t: ['|', 9, [[7.4, 1.4]], ['|', -9, [[8.8, 1.6]], ['-', 4.6, [[-16, 2.0]], ['-', -3.6, [[-19.5, 1.6]], ['kitchen+dining', { island: true, seats: 10 }], 'living+fire+juke+darts'], 'hall+papers+cups'], ['-', -1.5, [[-6.6, 1.4]], ['silo', { l: 'none' }], 'garage']], ['-', 2.6, [[12, 1.4]], ['range', { l: 'strip' }], 'armory+workshop']], st: [[-9.72, 3.2, 'n', { L: 5.2 }]] },
+      { h: 3.0, t: ['|', 9, [[6.4, 1.2]], ['|', -9, [[5.4, 1.2]], ['|', -12.1, [-7, 7], ['-', 0.6, null, 'bed+safe+fish+dressing', ['spa+sauna+bath', { tub: false }]], 'books+rack'], ['-', -1.5, 'open', ['void', { l: 'none', hatch: [-2.7, -9.2, 2.7, -3.8] }], ['war+desk', { w: '#3f4a52' }]]], ['-', 1.4, [[12.6, 1.2]], ['|', 16.2, [-6], ['vault', { w: '#6a7068' }], ['green', { w: '#d9c9e0', l: 'grow' }]], ['|', 16.2, [6], 'gym+arcade', ['cinema', { w: '#3a2a22', f: 'carpet', ft: [0.5, 0.3, 0.16], l: 'none' }]]]] },
+    ],
+  },
+  // white, gold and a very long way down
+  'Seventh Heaven': {
+    a: 24, b: 15, oz: -22, up: 590, door: 0, gate: [2.6, 3.5], park: 8, boast: ['a throne', 'a treasury', 'a fountain of youth'], w: ['#fbf6ea', '#f1e6d0', '#e6eef5'],
+    S: { floor: 'marble', ft: [1.34, 1.29, 1.18], sofa: 'round', sc: '#ffffff', cc: '#d3e2ee', bed: 'round', bc: '#e8c56a', wood: '#e6d6b0', metal: '#d9a441', lamp: 'chand', glow: [1, 0.94, 0.8], table: 'marble', kit: '#ffffff', top: '#e8c56a', cur: '#fff2cf', fire: 'marble', green: ['palm', 'fiddle'], pot: '#d9a441', art: ['art6', 'art4', 'art2', 'art7'], win: 'castle', gold: true, wet: '#f4f7fa', rail: 'glass', trim: '#d9a441', rug: '#e0c988', cloth: '#3a6a9a', piano: '#ffffff', frame: '#d9a441' },
+    lv: [
+      { h: 4.6, t: ['|', 8, [[9, 2.4], [-9, 1.6]], ['|', -8, [[9, 2.4], [-9, 1.6]], ['-', 0, [[-16, 2.0]], 'library+snug+fire', ['kitchen+dining+cat', { island: true, seats: 12 }]], ['throne', { l: 'none' }]], ['-', 0, [[16, 2.0]], ['plunge+sauna', { pw: 9, pd: 5 }], ['dance+piano+bar+juke', { l: 'none' }]]], st: [[-7.3, -2.8, 's', { L: 6.4, w: 1.3 }], [7.3, -2.8, 's', { L: 6.4, w: 1.3 }]] },
+      { h: 3.6, t: ['|', 8, [[9, 1.6]], ['|', -8, [[9, 1.6]], ['-', 1.0, [[-12, 1.4]], ['|', -16.4, [-7], ['bath', { tub: true }], 'dressing+safe+rack'], 'bed+fire+fish'], ['-', 3.6, 'open', ['void', { l: 'chand' }], 'gallery+cups']], ['-', 1.0, [[12, 1.4], [20, 1.2]], ['|', 16, null, ['cinema', { w: '#22324a', f: 'carpet', ft: [0.2, 0.3, 0.55], l: 'none' }], ['treasury', { w: '#e8d8b0' }]], 'billiard+arcade+darts']], st: [[-3.4, 14.16, 'e', { L: 5.2 }]] },
+      { h: 3.4, r: [-8, 3.6, 8, 15], t: 'desk+scope+books+sofa+papers', back: [['w', 8, 1.8], ['e', 8, 1.8]], deck: [{ r: [-24, -15, -8, 15], k: 'loungers+bbq+tub', rail: 'gold' }, { r: [8, -15, 24, 15], k: 'loungers+tub', rail: 'gold' }] },
+    ],
+  },
 };
 export const planOf = (label) => PLANS[label] || PLANS['Emberton bungalow'];
+
+/** Where the garage door is, in metres from the middle of the house; null when there is none. */
+export function garageAt(label) { const P = planOf(label), find = (n, x0, x1) => { if (!Array.isArray(n) || (n[0] !== '|' && n[0] !== '-')) return (Array.isArray(n) ? n[0] : n).split('+')[0] === 'garage' ? (x0 + x1) / 2 : null; return n[0] === '|' ? find(n[3], x0, n[1]) ?? find(n[4], n[1], x1) : find(n[3], x0, x1) ?? find(n[4], x0, x1); }; return find(P.lv[0].t, -P.a, P.a); }

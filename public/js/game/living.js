@@ -13,6 +13,7 @@ import { gunModel } from './actor.js';
 import { lx, lz } from './rooms.js';
 import { PLAY } from './fun.js';
 import { Comforts } from './comforts.js';
+import { Luxury } from './luxury.js';
 import { NEWS } from './street.js';
 import { DAY } from '../render/sky.js';
 
@@ -22,22 +23,22 @@ const CUP = ['#c47b3a', '#cfd6da', '#f0b52a'];
 function copies(geo, L) { const P = geo.attributes.position, N = geo.attributes.normal, ix = geo.index, n = P.count, p = new Float32Array(L.length * n * 3), q = new Float32Array(L.length * n * 3), I = []; L.forEach(([x, y, z], k) => { for (let i = 0; i < n; i++) { const o = (k * n + i) * 3; p[o] = P.getX(i) + x; p[o + 1] = P.getY(i) + y; p[o + 2] = P.getZ(i) + z; q[o] = N.getX(i); q[o + 1] = N.getY(i); q[o + 2] = N.getZ(i); } for (let i = 0; i < ix.count; i++) I.push(ix.getX(i) + k * n); }); const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.BufferAttribute(q, 3)); o.setIndex(I); return o; }
 
 export class Living {
-  constructor(V) { this.V = V; this.g = V.g; V.g.living = this; this.comforts = new Comforts(this); this.t = 0; this.tvT = 0; this.sleepT = 0; this.g.on('broke', (c, v, W, type) => { if (type === 'pane') for (const r of V.hot) if (r.home && r.panes?.includes(c)) V.st(r.id).u = Math.max(V.st(r.id).u, this.g.time + 150); }); }
+  constructor(V) { this.V = V; this.g = V.g; V.g.living = this; this.comforts = new Comforts(this); this.lux = new Luxury(this); this.t = 0; this.tvT = 0; this.sleepT = 0; this.g.on('broke', (c, v, W, type) => { if (type === 'pane') for (const r of V.hot) if (r.home && r.panes?.includes(c)) V.st(r.id).u = Math.max(V.st(r.id).u, this.g.time + 150); }); }
   own(id) { const g = this.g; return !!(g.rules.sandbox || g.prof.homes.includes(id)); }
   room(id) { return this.V.hot.find((r) => r.id === id) || null; }
 
   // ---------------------------------------------------------------- what is only there for some
   furnish(r) {
     const g = this.g, V = this.V, E = r.entry, own = this.own(r.id);
-    { const P = (r.leafH = V.homes.leaf(r, E)); r.parts.push(P); r.swH = 0; r.shutH = true; this.wall(r, 'colH', true); }
+    { const two = E.w > 1.7, half = (s) => { const u = s * E.w / 4; return { ...E, w: E.w / 2, x: E.x + Math.cos(E.yaw) * u, z: E.z - Math.sin(E.yaw) * u, yaw: E.yaw + (s > 0 ? Math.PI : 0) }; }, P = (r.leafH = V.homes.leaf(r, two ? half(-1) : E)); r.parts.push(P); r.leafB = two ? V.homes.leaf(r, half(1)) : null; if (two) r.parts.push(r.leafB); r.swH = 0; r.shutH = true; this.wall(r, 'colH', true); }
     if (r.gateAt) { const s = r.gateAt, m = (r.gate = new THREE.Mesh(PROPS.shutter.hi, V.metal())); m.castShadow = true; m.position.set(s.x, s.y + s.h, s.z); m.rotation.y = s.yaw; m.scale.set(s.w, 1, 1); g.scene.add(m); r.parts.push(m); r.gk = 1; this.wall(r, 'colG', true); }
     r.shows = -1; r.screens = (r.tvs || []).map((s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), (this.off ||= new THREE.MeshBasicMaterial({ color: '#07090b' }))); m.position.set(s.x, s.y, s.z); m.rotation.y = s.yaw; g.scene.add(m); r.parts.push(m); return m; });
-    r.flames = (r.fires || []).map((s) => this.flame(r, s)); this.comforts.furnish(r);
+    r.flames = (r.fires || []).map((s) => this.flame(r, s)); this.comforts.furnish(r); this.lux.furnish(r);
     if (own) { if (r.cups) this.cups(r); if (r.rack) this.guns(r); } else if (r.sign) this.board(r);
   }
-  strip(r) { if (!this.redo) this.putAway(r); for (const k of ['colH', 'colG']) if (r[k]) { removeBox(r[k]); r[k] = null; } r.gate = r.leafH = r.screens = r.flames = null; r.shows = -1; this.comforts.strip(r); }
+  strip(r) { if (!this.redo) this.putAway(r); for (const k of ['colH', 'colG']) if (r[k]) { removeBox(r[k]); r[k] = null; } r.gate = r.leafH = r.leafB = r.screens = r.flames = null; r.shows = -1; this.comforts.strip(r); this.lux.strip(r); }
   /** The door and the garage door, as something to bump into. */
-  wall(r, k, on) { if (!on) { if (r[k]) { removeBox(r[k]); r[k] = null; } return; } if (r[k]) return; const s = k === 'colH' ? r.entry : r.gateAt; r[k] = makeBox(s.x, s.z, -s.yaw, s.w / 2, k === 'colH' ? 0.05 : 0.08, s.y - 0.1, s.y + s.h, k === 'colH' ? 'wood' : 'metal'); addBox(r[k]); }
+  wall(r, k, on) { if (!on) { if (r[k]) { removeBox(r[k]); r[k] = null; } return; } if (r[k]) return; const s = k === 'colH' ? r.entry : r.gateAt; r[k] = makeBox(s.x, s.z, -s.yaw, s.w / 2, k === 'colH' ? 0.05 : 0.08, s.y - 0.1, s.y + s.h, k === 'colH' ? 'wood' : 'metal'); if (r.over) r[k].over = true; addBox(r[k]); }
   /** One cup for every medal from the races. */
   cups(r) {
     const M = this.g.prof.medals || {}, L = [[], [], []]; let i = 0; for (const m of Object.values(M).sort((a, b) => b - a)) { if (!(m > 0) || i >= 39) continue; const row = 2 - Math.floor(i / 13), k = i % 13 - 6, p = r.cups.p[row], f = k / 13 * r.cups.w; L[m - 1].push([p[0] + r.cups.dx * f, p[1], p[2] + r.cups.dz * f]); i++; } r.cupN = i;
@@ -49,7 +50,7 @@ export class Living {
   }
   /** A board in the front garden. */
   board(r) {
-    const s = r.sign, P = new THREE.Group(), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 512; c.height = 384; x.fillStyle = '#f6efdf'; x.fillRect(0, 0, 512, 384); x.fillStyle = '#d6254d'; x.fillRect(0, 0, 512, 132); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.font = '88px Shrikhand, "Arial Black", sans-serif'; x.fillText('For sale', 256, 70, 480); x.fillStyle = '#06302f'; x.font = `700 92px ${FONT}`; x.fillText(this.g.rules.sandbox ? 'FREE' : fmtMoney(priceOf(r.poi)), 256, 208, 480); x.font = `600 42px ${FONT}`; x.fillText(r.lift ? 'Take the lift, have a look' : 'The door is open, have a look', 256, 296, 480); x.font = `500 32px ${FONT}`; x.fillText('No questions asked about the money', 256, 346, 480);
+    const s = r.sign, P = new THREE.Group(), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 512; c.height = 384; x.fillStyle = '#f6efdf'; x.fillRect(0, 0, 512, 384); x.fillStyle = '#d6254d'; x.fillRect(0, 0, 512, 132); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.font = '88px Shrikhand, "Arial Black", sans-serif'; x.fillText('For sale', 256, 70, 480); x.fillStyle = '#06302f'; x.font = `700 92px ${FONT}`; x.fillText(this.g.rules.sandbox ? 'FREE' : fmtMoney(priceOf(r.poi)), 256, 208, 480); x.font = `600 42px ${FONT}`; x.fillText(r.lift ? 'Take the lift, have a look' : r.golden ? 'Take the golden elevator up' : r.hatch ? 'Down the ramp, the door is open' : 'The door is open, have a look', 256, 296, 480); x.font = `500 32px ${FONT}`; x.fillText('No questions asked about the money', 256, 346, 480);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const face = new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }), post = new THREE.MeshStandardMaterial({ color: '#f2f0ea', roughness: 0.7 }), add = (geo, m, X, Y, Z, ry = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(X, Y, Z); q.rotation.y = ry; q.castShadow = true; P.add(q); }; add(new THREE.BoxGeometry(1.36, 1.02, 0.05), post, 0, 1.45, 0); add(new THREE.PlaneGeometry(1.28, 0.96), face, 0, 1.45, 0.027); add(new THREE.PlaneGeometry(1.28, 0.96), face, 0, 1.45, -0.027, Math.PI); for (const k of [-1, 1]) add(new THREE.BoxGeometry(0.08, 2.0, 0.08), post, k * 0.7, 1.0, 0);
     P.position.set(s.x, s.y, s.z); P.rotation.y = s.yaw; this.g.scene.add(P); r.parts.push(P);
   }
@@ -60,9 +61,9 @@ export class Living {
   // ---------------------------------------------------------------- doors, cars, television
   tick(r, dt) {
     const g = this.g, V = this.V, E = r.entry, p = g.player; if (!r.leafH) return; let near = false; for (const P of V.players()) if (!P.dead && !P.veh && Math.abs(P.p.y - E.y) < 1.6 && Math.hypot(P.p.x - E.x, P.p.z - E.z) < 2.1) near = true;
-    const was = r.swH; r.swH = damp(r.swH, near ? 1 : 0, near ? 7 : 3, dt); if (near && was < 0.04 && r.swH >= 0.04 && r.d < 30) g.sfx?.('doorOpen', E); r.leafH.rotation.y = E.yaw + r.swH * 1.72; this.wall(r, 'colH', !near && r.swH < 0.25);
-    if (r.gate) this.garage(r, dt); if (r.d < 60) for (const F of r.flames || []) { const t = g.time; F.children.forEach((m, i) => { const k = 0.75 + 0.35 * Math.sin(t * (9 + i * 1.7) + i * 2); m.scale.set(0.9 + 0.2 * Math.sin(t * 7 + i), k, 1); m.rotation.z = Math.sin(t * 5 + i) * 0.12; }); }
-    if (r.screens) this.tv(r, dt); if (r.d < 40) for (const q of r.tubs || []) if (R() < dt * 5) g.fx?.steam?.(...q); this.comforts.tick(r, dt);
+    const was = r.swH; r.swH = damp(r.swH, near ? 1 : 0, near ? 7 : 3, dt); if (near && was < 0.04 && r.swH >= 0.04 && r.d < 30) g.sfx?.('doorOpen', E); r.leafH.rotation.y = E.yaw + r.swH * 1.72; if (r.leafB) r.leafB.rotation.y = E.yaw + Math.PI - r.swH * 1.72; this.wall(r, 'colH', !near && r.swH < 0.25);
+    if (r.gate) this.garage(r, dt); else if (r.slots?.length && this.own(r.id) && (r.parkT = (r.parkT || 0) - dt) <= 0) { r.parkT = 0.5; this.parked(r); } if (r.d < 60) for (const F of r.flames || []) { const t = g.time; F.children.forEach((m, i) => { const k = 0.75 + 0.35 * Math.sin(t * (9 + i * 1.7) + i * 2); m.scale.set(0.9 + 0.2 * Math.sin(t * 7 + i), k, 1); m.rotation.z = Math.sin(t * 5 + i) * 0.12; }); }
+    if (r.screens) this.tv(r, dt); if (r.d < 40) for (const q of r.tubs || []) if (R() < dt * 5) g.fx?.steam?.(...q); this.comforts.tick(r, dt); this.lux.tick(r, dt);
   }
   garage(r, dt) {
     const g = this.g, s = r.gateAt, fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), at = (q, m) => { const dx = q.x - s.x, dz = q.z - s.z, f = dx * fx + dz * fz, u = Math.abs(dx * fz - dz * fx); if (Math.abs(q.y - s.y) > 2.5) return false; if (f <= 0 && r.gar) { const x = lx(r, q.x, q.z), z = lz(r, q.x, q.z); return x > r.gar[0] && x < r.gar[2] && z > r.gar[1] && z < r.gar[3] + 0.5; } return u < s.w / 2 + 0.6 && f > 0 && f < m; }; let want = false; for (const P of this.V.players()) if (!P.dead && at(P.p, P.veh ? 10 : 3)) want = true; if (!want) for (const v of g.vehNear(s.x, s.z, 5)) if (Math.abs((v.p.x - s.x) * fx + (v.p.z - s.z) * fz) < v.body.L / 2 + 0.25) want = true;
@@ -73,7 +74,7 @@ export class Living {
   parked(r) {
     const g = this.g, L = g.life, P = g.prof, p = g.player; if (!p || r.poi === undefined || g.loading) return; const inG = (v) => r.slots.some((s) => Math.hypot(v.p.x - s.x, v.p.z - s.z) < 3.1 && Math.abs(v.p.y - v.body.cg - s.y) < 1.5) && (!r.gar || (lz(r, v.p.x, v.p.z) < r.gar[3] + 0.4 && lx(r, v.p.x, v.p.z) > r.gar[0] && lx(r, v.p.x, v.p.z) < r.gar[2]));
     for (const [c, v] of L.out) { if (v.gone || v.dead) continue; const here = inG(v); if (here && !v.driver && c.home !== r.id && p.veh !== v) { const n = P.cars.filter((q) => q.home === r.id && q !== c && inG(L.out.get(q) || { p: { x: 1e9, y: 0, z: 0 }, body: { cg: 0 } })).length; if (n < r.slots.length) { c.home = r.id; P.save(); if (p.p.distanceTo(v.p) < 14) g.hud?.note(`Your <b>${esc(v.D.name)}</b> lives here now. It’ll be waiting for you.`, 'home'); } } v.athome = here && !v.driver && c.home === r.id; }
-    if (r.d > 70) return;
+    if (!r.slots.some((s) => Math.hypot(p.p.x - s.x, p.p.z - s.z) < 70)) return;
     const free = r.slots.filter((s) => !g.vehNear(s.x, s.z, 2.4).some((v) => Math.hypot(v.p.x - s.x, v.p.z - s.z) < 2.3) && Math.hypot(p.p.x - s.x, p.p.z - s.z) > 2.2), mine = P.cars.filter((c) => c.home === r.id && !c.dead && VEH[c.id] && !(L.out.has(c) && !L.out.get(c).gone)); for (const s of free) { const c = mine.shift(); if (!c) break; if (g.net?.on && [...g.net.peers.values()].some((q) => q.a && q.a.p.distanceTo(p.p) < 4) && r.d < 4) break; const v = L.bring(c, s.x, s.z, s.yaw, s.y); v.athome = true; }
   }
   /** Far away nobody sees them, so they needn't stand there. */
@@ -115,7 +116,7 @@ export class Living {
   /** The start of a session: you wake up in your own bed. */
   wake() { const g = this.g, id = g.prof.spawn; if (id == null || !g.prof.homes.includes(id) || pois[id]?.kind !== 'home') return false; this.V.scan(); const r = this.room(id); if (!r) return false; this.lie(r); g.rig.yaw = r.bed.yaw; g.rig.pitch = -0.1; g.rig.snap = true; return true; }
 
-  buy(poi) { const g = this.g, P = g.prof, r = this.room(poi.id); if (P.homes.includes(poi.id)) return null; if (!g.pay(priceOf(poi))) return 'You can’t afford that yet.'; const first = !P.homes.length; P.homes.push(poi.id); if (first || P.spawn == null) P.spawn = poi.id; if (r) { this.movein(r); this.refresh(r); } g.life.addXp(300); P.save(true); g.sfx?.('buy'); g.hud?.banner('Home', esc(poi.label) + ' is yours', 'win'); return null; }
+  buy(poi) { const g = this.g, P = g.prof, r = this.room(poi.id); if (P.homes.includes(poi.id)) return null; if (!g.pay(priceOf(poi))) return 'You can’t afford that yet.'; const first = !P.homes.length; P.homes.push(poi.id); (P.tills ||= {})[poi.id] = Date.now(); if (first || P.spawn == null) P.spawn = poi.id; if (r) { this.movein(r); this.refresh(r); } g.life.addXp(300); P.save(true); g.sfx?.('buy'); g.hud?.banner('Home', esc(poi.label) + ' is yours', 'win'); return null; }
   /** An estate agent takes their share. */
   worth(poi) { return Math.round(priceOf(poi) * 0.7); }
   sell(poi) { const g = this.g, P = g.prof, i = P.homes.indexOf(poi.id); if (i < 0) return; P.homes.splice(i, 1); if (P.spawn === poi.id) P.spawn = P.homes[0] ?? null; for (const c of P.cars) if (c.home === poi.id) delete c.home; for (const v of g.life.out.values()) v.athome = false; g.earn(this.worth(poi)); const r = this.room(poi.id); if (r) this.refresh(r); P.save(true); }

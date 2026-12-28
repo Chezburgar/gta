@@ -21,9 +21,9 @@ const SPOT = {
 };
 const FIX = { police: ['pursuit-sedan', 'pursuit-sedan', 'pursuit-suv', 'pursuit-interceptor'], military: ['halberd-scout', 'halberd-hauler', 'halberd-wardog', 'halberd-scout', 'basilisk-mbt'], milheli: ['osprey-utility', 'mantis'], miljet: ['shrike', 'shrike-delta', 'shrike', 'night-shift'],
   liner: ['halcyon-clipper', 'halcyon-clipper', 'gannet-clipper', 'cinder-clipper', 'mirage-clipper'], jumbo: ['halcyon-leviathan'], cargo: ['packmule', 'packmule', 'fat-pelican'], milcargo: ['packmule-drab', 'fat-pelican'], bizjet: ['tax-haven', 'tax-haven-xl', 'tax-haven', 'silver-goose', 'puddle-jumper'], blimp: ['lava-java-blimp', 'taco-cinder-blimp'], rescue: ['blaze-engine'], medevac: ['osprey-medevac'],
-  toy: ['firecracker', 'tumbledry', 'old-glory-hog', 'wasp-waist', 'barnstormer'], flyboat: ['pelagia', 'sandpiper-floatplane'], ramp: ['forkful', 'courier', 'umi', 'plank', 'shuttle-12'], cartel: ['conductor', 'big-sky', 'landgraf'], cartelheli: ['osprey-utility'], boss: ['contessa-caldera'] };
+  toy: ['firecracker', 'tumbledry', 'old-glory-hog', 'wasp-waist', 'barnstormer'], flyboat: ['pelagia', 'sandpiper-floatplane'], ramp: ['forkful', 'courier', 'umi', 'plank', 'shuttle-12'], cartel: ['conductor', 'big-sky', 'landgraf'], cartelheli: ['osprey-utility'], boss: ['contessa-caldera'], skyheli: ['osprey-utility'] };
 /** Aircraft are seen from much further away than cars. */
-export const AIRSPOT = new Set(['plane', 'heli', 'milheli', 'miljet', 'liner', 'jumbo', 'cargo', 'milcargo', 'bizjet', 'blimp', 'medevac', 'toy', 'flyboat', 'cartelheli']);
+export const AIRSPOT = new Set(['plane', 'heli', 'milheli', 'miljet', 'liner', 'jumbo', 'cargo', 'milcargo', 'bizjet', 'blimp', 'medevac', 'toy', 'flyboat', 'cartelheli', 'skyheli']);
 export const pickClass = (r, cls) => { const l = pool[cls]; return l?.length ? r.weighted(l.map((D) => [D, weight(D)])) : VEH.palmetto; };
 /** Definition for ordinary traffic in a district. */
 export function pickTraffic(r, did) { const m = MIX[did] || MIX.rural; return pickClass(r, r.weighted(m)); }

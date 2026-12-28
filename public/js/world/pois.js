@@ -4,6 +4,7 @@ import { DISTRICT, toWorld } from './terrain.js';
 import { nodes, features } from './roads.js';
 
 import { homeOf, LOTS } from '../data/homes.js';
+import { garageAt } from '../data/plans.js';
 
 export const SIDEWALK = 3.4;
 export const SHOP_SIZE = { guns: [15, 13], clothes: [15, 13], mods: [20, 14], cars: [26, 14], store: [15, 13], spray: [20, 14], jewel: [15, 13], hospital: [34, 20], police: [26, 17], bank: [20, 17], club: [22, 18], home: [20, 16],
@@ -42,18 +43,21 @@ const PLAN = [
   ['mirage', 0, 2, 's', 'house'], ['mirage', 8, 5, 'n', 'house'], ['key', 1, 1, 's', 'house', 'Villa'], ['key', 5, 0, 's', 'house', 'Villa'], ['key', 6, 1, 'n', 'house', 'Villa'],
   // more homes for sale, described in data/homes.js
   ['maple', 3, 3, 's', 'home', 'Cardigan Row house'], ['maple', 12, 1, 's', 'home', 'Maplewood family home'], ['orchard', 0, 6, 's', 'home', 'Orchard End'], ['orchard', 4, 2, 's', 'home', 'Vesper Lane villa'], ['cane', 3, 1, 's', 'home', 'Cane farmhouse'], ['mirage', 0, 4, 's', 'home', 'Dune Road casita'], ['key', 2, 0, 's', 'home', 'Flamingo villa'], ['main', 16, 8, 's', 'home', 'Old Quarter loft'],
+  // three that have a block to themselves (world/estates.js)
+  ['main', 10, 6, 's', 'home', 'Zenith penthouse'], ['mirage', 0, 0, 's', 'home', 'Nightfall bunker'], ['key', 4, 2, 's', 'home', 'Seventh Heaven'],
 ];
 export const LABEL = { guns: 'Loud Hardware', clothes: 'Second Skin', mods: 'Wrench & Flame', spray: 'Second Coat', jewel: 'Vanderglint', cars: 'Halcyon Motor Haus', store: 'Nite Owl Mart', hospital: 'Mercy Point Hospital', police: 'Island Police', bank: 'Bellwether Bank', club: 'Nightclub', home: 'Safehouse', gas: 'Zip Fuel', race: 'Cinder Ring',
   casino: 'Casino', museum: 'Halcyon Museum', pawn: 'Pawn King', pharmacy: 'Placebo Plus', diner: '24H Diner', arcade: 'Tidepool Arcade', barber: 'Ink & Iron', depot: 'Dropkick Parcels', food: 'Food truck', house: 'Somebody’s house' };
 
 /** Frontage and depth of a place. */
-export const sizeOf = (p) => (p.kind === 'home' ? LOTS[homeOf(p.label).lot] : SHOP_SIZE[p.kind]);
+export const sizeOf = (p) => (p.kind === 'home' ? LOTS[homeOf(p.label).lot] : SHOP_SIZE[p.kind]), estateOf = (pl) => pl.find((p) => p.kind === 'home' && homeOf(p.label).lot === 'estate');
 
 export const pois = [];
 export const poiByBlock = new Map();
 /** Where cars drive in, in metres along the front of the shop. The kerb there stays free of posts, trees and parked cars. */
-const BAYS = { spray: [-5.2], mods: [-5.4, 0.6], depot: [-8.6, -2.4] }, drives = [];
-export const bayAt = (p, u) => (BAYS[p.kind] || []).some((b) => Math.abs(u - p.cu - (p.side === 's' ? b : -b)) < 3.7);
+const BAYS = { spray: [-5.2], mods: [-5.4, 0.6], depot: [-8.6, -2.4] }, DRIVE = { spire: [25.6, 31, 36.4], bunker: [-1.8, 1.8], cloud: [-51, -45, -39, -33] }, drives = [];
+const baysOf = (kind, label) => { if (kind !== 'home') return BAYS[kind] || []; const D = homeOf(label), x = D.site ? null : garageAt(label); return D.site ? DRIVE[D.site] : x === null ? [] : [x]; };
+export const bayAt = (p, u) => baysOf(p.kind, p.label).some((b) => Math.abs(u - p.cu - (p.side === 's' ? b : -b)) < 3.7);
 /** Would a car standing at this kerb be in the way of a drive? */
 export const inDrive = (x, z) => drives.some((q) => { const dx = x - q.x, dz = z - q.z, f = dx * q.fx + dz * q.fz; return f > -2 && f < 8 && Math.abs(dx * q.fz - dz * q.fx) < 5.6; });
 
@@ -66,10 +70,10 @@ export function buildPois() {
   for (const [did, i, j, side, kind, label] of PLAN) {
     const d = DISTRICT[did]; if (!d.us || i >= d.nu || j >= d.nv) continue;
     const [u0, v0, , v1] = blockRect(d, i, j), [w] = sizeOf({ kind, label });
-    const cu = u0 + SIDEWALK + 1 + w / 2, v = side === 's' ? v1 - SIDEWALK * 0.55 : v0 + SIDEWALK * 0.55, p = toWorld(d, cu, v, [0, 0]);
+    const cu = LOTS.estate === sizeOf({ kind, label }) ? (u0 + blockRect(d, i, j)[2]) / 2 : u0 + SIDEWALK + 1 + w / 2, v = side === 's' ? v1 - SIDEWALK * 0.55 : v0 + SIDEWALK * 0.55, p = toWorld(d, cu, v, [0, 0]);
     const s = side === 's' ? 1 : -1, face = toWorld({ cx: 0, cz: 0, cos: d.cos, sin: d.sin }, 0, s, [0, 0]);
     const poi = { id: pois.length, kind, label: label || LABEL[kind], x: p[0], z: p[1], y: d.elev + 0.15, fx: face[0], fz: face[1], d, i, j, side, cu };
-    for (const b of BAYS[kind] || []) { const q = toWorld(d, cu + b * s, v, [0, 0]); drives.push({ x: q[0], z: q[1], fx: face[0], fz: face[1] }); }
+    for (const b of baysOf(kind, label)) { const q = toWorld(d, cu + b * s, v, [0, 0]); drives.push({ x: q[0], z: q[1], fx: face[0], fz: face[1] }); }
     pois.push(poi); const k = `${did}:${i},${j}`; (poiByBlock.get(k) || poiByBlock.set(k, []).get(k)).push(poi);
   }
   for (const f of features) { // roadside shops sit 8.5 m in front of the feature centre

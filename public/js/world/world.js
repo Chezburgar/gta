@@ -13,6 +13,8 @@ import { indexTiles, tileDefs, maskCell, MASKN, buildTile, far, SEAMS } from './
 import { buildProps, PROPS } from './props.js';
 import { runBlock } from './city.js';
 import { buildFeature, buildPier } from './roadside.js';
+import { digEstates } from './estates.js';
+import { Heaven } from './heaven.js';
 import { addTile, removeTile } from './collide.js';
 import { lin } from './buildings.js';
 
@@ -39,7 +41,7 @@ export class World {
 
   /** Loading steps; yields a label now and then. */
   *load() {
-    buildPois(); indexTiles(); buildProps(); yield 'planting trees'; yield* this.farGround(); yield* this.farCity(); this.farSea(); yield 'filling the sea';
+    buildPois(); indexTiles(); buildProps(); yield 'planting trees'; yield* this.farGround(); yield* this.farCity(); this.farSea(); digEstates(); yield 'filling the sea'; this.heaven = new Heaven(this.scene, this.q < 1); yield 'hanging a castle in the sky';
     this.signal = new Pool(new THREE.CircleGeometry(0.14, 12), M.signal, false); this.blade = turbineGeo(); this.wheel = wheelGeo(); this.beam = beamMat();
   }
   *farGround() {
@@ -129,7 +131,7 @@ export class World {
     const l = this.last, x = cam.x, z = cam.z; l.t += dt; const turned = Math.abs(Math.atan2(Math.sin(yaw - l.yaw), Math.cos(yaw - l.yaw)));
     if (this.dirty || turned > 0.16 || Math.hypot(x - l.x, z - l.z) > 7 || l.t > 2) { this.dirty = false; l.x = x; l.z = z; l.yaw = yaw; l.t = 0; this.gather(x, z, yaw, fov / 2 + 0.3); }
     for (const o of this.fx.children) { const u = o.userData; if (u.spin) { if (u.spin[0] === 2) o.rotation.z = time * u.spin[1]; else o.rotation.y = time * u.spin[1]; } else if (u.wheel) { const w = u.wheel, a = time * 0.09; w.w.rotation.z = w.n.rotation.z = a; for (const c of w.cab) { const q = c.userData.a + a; c.position.set(Math.cos(q) * w.r, Math.sin(q) * w.r - 1.2, 0); } } }
-    const oc = this.ocean; oc.position.set(Math.round(cam.x / 32) * 32, 0, Math.round(cam.z / 32) * 32); oc.updateMatrix(); oc.matrixWorld.copy(oc.matrix); this.beam.uniforms.k.value = G.uNight.value; const f = this.scene.fog; for (const m of [this.seaNear, this.seaFar]) { m.uniforms.fogColor.value.copy(f.color); m.uniforms.fogDensity.value = f.density; }
+    this.heaven?.tick(cam); const oc = this.ocean; oc.position.set(Math.round(cam.x / 32) * 32, 0, Math.round(cam.z / 32) * 32); oc.updateMatrix(); oc.matrixWorld.copy(oc.matrix); this.beam.uniforms.k.value = G.uNight.value; const f = this.scene.fog; for (const m of [this.seaNear, this.seaFar]) { m.uniforms.fogColor.value.copy(f.color); m.uniforms.fogDensity.value = f.density; }
   }
 }
 const V = new THREE.Vector3(), O = new Frame(0, 0, 0, 0);

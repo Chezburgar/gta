@@ -119,7 +119,7 @@ export function groundAt(x, z, y = 1e9, step = 0.7) {
       let h = b.y1; if (b.ta !== undefined) { h = b.y0 + (b.y1 - b.y0) * Math.min(1, b.a > b.ta ? (b.a - u) / (b.a - b.ta) : 1, b.b > b.tb ? (b.b - v) / (b.b - b.tb) : 1); if (h > y + step || h <= hit.h) continue; }
       hit.h = h; hit.kind = b.floor || 'roof'; hit.box = b; hit.surf = null;
     }
-    for (const q of c.c) { if (q.dead || q.r < 0.7 || q.y1 > y + step || q.y1 <= hit.h) continue; const dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz <= q.r * q.r) { hit.h = q.y1; hit.kind = 'roof'; hit.box = q; hit.surf = null; } }
+    for (const q of c.c) { if (q.dead || q.r < 0.7 || (sky && q.over) || q.y1 > y + step || q.y1 <= hit.h) continue; const dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz <= q.r * q.r) { hit.h = q.y1; hit.kind = 'roof'; hit.box = q; hit.surf = null; } }
   }
   if (hit.box || hit.surf) hit.deep = false; return hit;
 }

@@ -1,6 +1,7 @@
 // Homes for sale. The label is the key: saved games and the places in world/pois.js use it.
-// lot: town (a flat at street level), house (detached), sky (on top of a tower, by lift). What is inside: data/plans.js.
-export const LOTS = { town: [20, 16], house: [24, 27], sky: [24, 23] };
+// lot: town (a flat at street level), house (detached), sky (on top of a tower, by lift), estate (a whole block of its own,
+// laid out by world/estates.js: site). What is inside: data/plans.js. pays: what the place earns by itself, $ a minute and at most.
+export const LOTS = { town: [20, 16], house: [24, 27], sky: [24, 23], estate: [30, 30] };
 export const HOMES = {
   'Mirage Wells motel': { price: 24000, lot: 'town', H: 4.6, wall: 'stuccoPlain', tint: '#e9b98f', trim: '#1f7a78', text: 'Room 6, ground floor. The ice machine is louder than the neighbours.' },
   'Tinsel Heights flat': { price: 58000, lot: 'town', H: 34.7, wall: 'hotel', tint: '#f2a0ae', trim: '#b06bff', text: 'Ground floor, nine storeys of other people’s music above you.' },
@@ -17,6 +18,9 @@ export const HOMES = {
   'Cane farmhouse': { price: 62000, lot: 'house', wall: 'siding', tint: '#f4efe2', roof: 'gable', text: 'A kitchen table for eight and sugar cane on every side. Nobody hears anything out here.' },
   'Dune Road casita': { price: 110000, lot: 'house', wall: 'stuccoPlain', tint: '#e6b48c', roof: 'flat', text: 'Thick walls round a courtyard, and a pool the size of a car. You can guess how they know.' },
   'Flamingo villa': { price: 1650000, lot: 'house', wall: 'stuccoPlain', tint: '#f7b7a8', roof: 'flat', text: 'Pink. Extremely pink. With its own nightclub, cinema and round bed. The pool is blue.' },
+  'Zenith penthouse': { price: 9500000, lot: 'estate', site: 'spire', floors: 66, wall: 'stuccoPlain', tint: '#efe9dc', trim: '#23262b', base: 'glassFin', baseTint: '#8fb7c4', pays: [6000, 300000], text: 'Three floors on top of sixty-six others, a pool on the edge of the sky, a butler, and a helicopter on the roof. The rent from downstairs is yours too.' },
+  'Nightfall bunker': { price: 16000000, lot: 'estate', site: 'bunker', wall: 'concrete', tint: '#8d938c', trim: '#5c646b', roof: 'flat', pays: [11000, 600000], text: 'A weather station that has never once reported any weather. Below it: a blast door, twelve cars, a war room, a press in the vault that prints what it likes, and a rocket. Nobody knows if the rocket works.' },
+  'Seventh Heaven': { price: 60000000, lot: 'estate', site: 'cloud', wall: 'stuccoPlain', tint: '#fffaf0', trim: '#e3b64e', roof: 'flat', pays: [30000, 2000000], text: 'A castle on a cloud, 590 metres above the Palisade Key, with a throne, a treasury and a fountain of youth. The golden elevator is included. The cloud is load-bearing.' },
   'Old Quarter loft': { price: 290000, lot: 'town', H: 17, wall: 'brickArch', tint: '#9c4634', trim: '#ffb02e', text: 'An old print shop: brick, iron, a gallery to sleep on, and a press nobody could carry out.' },
 };
 export const homeOf = (label) => HOMES[label] || HOMES['Emberton bungalow'];

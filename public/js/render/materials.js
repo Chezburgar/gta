@@ -160,7 +160,7 @@ export function buildMaterials() {
     fp: 'uniform mediump sampler2DArray uGround; uniform sampler2D uNoise; uniform float uWet; uniform float uNight; uniform vec3 uGlowCol; uniform float uTime; varying vec2 vGuv; varying vec3 vGt; varying vec2 vGw; flat varying float vGl; float gPud;',
     frag: [
       ['#include <map_fragment>', /* glsl */`
-        vec4 gt = texture( uGround, vec3( vGuv, vGl ) );
+        vec4 gt = texture( uGround, vec3( vGuv, vGl > 63.5 ? vGl - 64.0 : vGl ) );
         vec3 gn = texture2D( uNoise, vGw * 0.0112 ).rgb;
         diffuseColor.rgb = gt.rgb * vGt * ( 0.8 + 0.4 * gn.r );
         gPud = smoothstep( 0.52, 0.66, gn.g ) * uWet;

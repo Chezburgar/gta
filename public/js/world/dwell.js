@@ -7,11 +7,14 @@ import { DIR, mul, CREAM, GLASS, CHROME, INK } from './interiors.js';
 import { homeOf } from '../data/homes.js';
 import { planOf } from '../data/plans.js';
 import { Space, MAKE, FLOOR, PERK, pieces, OAK, STEEL } from './rooms.js';
+import { SITE } from './estates.js';
+import './luxe.js';
+import { fill } from './fill.js';
 
 const T = 0.22, FL = 0.2, GAP = 0.3, TW = [12, 11.2], WATER = [0.05, 0.47, 0.6];
-const NOWIN = new Set(['garage', 'cinema', 'sauna', 'wine', 'armory', 'closet', 'dressing', 'solid', 'dance', 'vault', 'range', 'press']), DULL = new Set(['garage', 'cinema', 'sauna', 'bath', 'void', 'court', 'wine', 'workshop', 'armory', 'gym', 'vault', 'range']);
+const NOWIN = new Set(['garage', 'cinema', 'sauna', 'wine', 'armory', 'closet', 'dressing', 'solid', 'dance', 'vault', 'range', 'press', 'treasury', 'silo']), DULL = new Set(['garage', 'cinema', 'sauna', 'bath', 'void', 'court', 'wine', 'workshop', 'armory', 'gym', 'vault', 'range', 'treasury', 'silo', 'throne']);
 /** Windows: width, sill, top, how much wall each one gets. */
-const WIN = { std: [1.8, 0.9, 2.3, 3.6], wide: [4.0, 0.14, 2.55, 4.4], small: [0.85, 1.15, 2.05, 3.4], tall: [1.1, 0.45, 2.5, 2.9], grid: [2.9, 0.9, 2.75, 3.6], bath: [0.75, 1.55, 2.2, 99] };
+const WIN = { std: [1.8, 0.9, 2.3, 3.6], wide: [4.0, 0.14, 2.55, 4.4], small: [0.85, 1.15, 2.05, 3.4], tall: [1.1, 0.45, 2.5, 2.9], grid: [2.9, 0.9, 2.75, 3.6], bath: [0.75, 1.55, 2.2, 99], castle: [1.5, 0.6, 3.3, 3.4] };
 const SIDE = { s: ['z1', 1], n: ['z0', -1], e: ['x1', -1], w: ['x0', 1] };
 const near = (a, b) => Math.abs(a - b) < 1e-6, box4 = (g, x, z, a, b, G) => { const P = [[x - a, z - b], [x + a, z + b]].map(([u, v]) => { const X = g.X(u, v) - G.x, Z = g.Z(u, v) - G.z; return [X * G.c + Z * G.s, -X * G.s + Z * G.c]; }); return [Math.min(P[0][0], P[1][0]), Math.min(P[0][1], P[1][1]), Math.max(P[0][0], P[1][0]), Math.max(P[0][1], P[1][1])]; };
 
@@ -19,11 +22,11 @@ const SHAPES = new Map();
 /** Sizes, storeys and place on the lot. ys: height of every floor above the first, hs: height of the rooms, R: outline of every storey. */
 export function shape(label) {
   let B = SHAPES.get(label); if (B) return B; const D = homeOf(label), P = planOf(label), { a, b } = P, hs = P.lv.map((l) => l.h || 2.9), ys = []; let y = 0; for (const h of hs) { ys.push(y); y += h + GAP; }
-  const sky = D.lot === 'sky', flat = D.roof === 'flat' || sky, R = P.lv.map((l) => l.r || [-a, -b, a, b]); B = { D, P, a, b, hs, ys, R, flat, sky, H: D.H || FL + y - GAP + (flat ? 0.6 : 0.15), oz: P.oz ?? (sky ? -4.3 : D.lot === 'town' ? 0.2 : -0.7), up: sky ? 5 + D.floors * 3.2 : 0 }; SHAPES.set(label, B); return B;
+  const sky = D.lot === 'sky' || D.site === 'spire', flat = D.roof === 'flat' || sky, tw = P.tw || TW, R = P.lv.map((l) => l.r || [-a, -b, a, b]); B = { D, P, a, b, hs, ys, R, flat, sky, H: D.H || FL + y - GAP + (flat ? 0.6 : 0.15), oz: P.oz ?? (sky ? -4.3 : D.lot === 'town' ? 0.2 : -0.7), tw, up: P.up ?? (P.deep ? -P.deep : sky ? 5 + D.floors * 3.2 : 0) }; SHAPES.set(label, B); return B;
 }
 /** The block in the distance. */
 export function homeFar(C, F, label) {
-  const { D, H, oz, up, ys, R } = shape(label), n = R.length, top = H + (D.roof === 'gable' ? 1.2 : 0); if (up) C.far(F, 0, 0, ...TW, 0, up, D.base, lin(D.baseTint), 0.4); const one = R.every((q) => q.every((v, i) => near(v, R[0][i])));
+  const { D, H, oz, up, ys, R, sky, tw } = shape(label), n = R.length; if (up < 0) return; const top = H + (D.roof === 'gable' ? 1.2 : 0); if (sky) C.far(F, 0, 0, ...tw, 0, up, D.base, lin(D.baseTint), 0.4); const one = R.every((q) => q.every((v, i) => near(v, R[0][i])));
   (one ? [R[0]] : R).forEach(([x0, z0, x1, z1], i) => C.far(F, (x0 + x1) / 2, oz + (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, up + (i ? FL + ys[i] : 0), up + (one || i === n - 1 ? top : FL + ys[i + 1]), D.wall, lin(D.tint), 0.3));
 }
 /** Splits one storey into rooms and the walls between them. */
@@ -37,8 +40,8 @@ function split(tree, I) {
 const inner = ([x0, z0, x1, z1]) => [x0 + T, z0 + T, x1 - T, z1 - T];
 /** What an estate agent would say: how many cars fit in, and what else there is. */
 export function facts(label) {
-  const { P, R, sky } = shape(label), all = P.lv.map((l, i) => split(l.t, inner(R[i])).raw).flat(), N = new Set(all.flatMap((q) => q.names)); for (const l of P.lv) for (const k of l.deck?.k.split('+') || []) N.add(k); if (P.pool || P.out?.pool) N.add('pool'); if (P.spa || P.out?.tub || N.has('tub')) N.add('tub'); if (all.some((q) => q.names[0] === 'court')) N.add('court');
-  let cars = 0; for (const { q, names } of all) if (names[0] === 'garage') cars += Math.max(1, Math.floor((q[2] - q[0] - 0.5) / 2.7)) * (q[3] - q[1] > 11 ? 2 : 1); return { cars, sky, rooms: all.filter((q) => !['solid', 'void', 'court', 'garage'].includes(q.names[0])).length, floors: P.lv.length, perks: [...N].map((k) => PERK[k]).filter(Boolean) };
+  const { D, P, R, sky } = shape(label), all = P.lv.map((l, i) => split(l.t, inner(R[i])).raw).flat(), N = new Set(all.flatMap((q) => q.names)); for (const l of P.lv) for (const e of [l.deck || []].flat()) for (const k of e.k.split('+')) N.add(k); if (P.pool || P.out?.pool) N.add('pool'); if (P.spa || P.out?.tub || N.has('tub')) N.add('tub'); if (all.some((q) => q.names[0] === 'court')) N.add('court');
+  let cars = 0; for (const { q, names } of all) if (names[0] === 'garage') cars += Math.max(1, Math.floor((q[2] - q[0] - 0.5) / 2.7)) * (q[3] - q[1] > 11 ? 2 : 1); cars += P.park || 0; return { cars, sky, boast: P.boast || [], pays: D.pays, rooms: all.filter((q) => !['solid', 'void', 'court', 'garage'].includes(q.names[0])).length, floors: P.lv.length, perks: [...N].map((k) => PERK[k]).filter(Boolean) };
 }
 /** Everything about taste, with the colours ready to use. */
 function dress(D, P) {
@@ -46,7 +49,7 @@ function dress(D, P) {
 }
 
 export function home(C, F0, K0, rng, label, kit) {
-  const B = shape(label), { D, P, a, b, H: top, oz, up, hs, ys, R, sky, flat } = B, n = R.length, town = D.lot === 'town', F = F0.child(0, oz, 0, up), G = F.child(0, 0, 0, FL), r = K0.r, S = dress(D, P), tint = lin(D.tint), seed = 0.3;
+  const B = shape(label), { D, P, a, b, H: top, oz, up, hs, ys, R, sky, flat } = B, site = SITE[D.site], n = R.length, town = D.lot === 'town', F = F0.child(0, oz, 0, up), G = F.child(0, 0, 0, FL), r = K0.r, S = dress(D, P), tint = lin(D.tint), seed = 0.3;
   Object.assign(r, { home: D, play: [], seats: [], tvs: [], fires: [], slots: [], doors: [], holes: [], x: G.x, y: G.y, z: G.z, c: G.c, s: G.s, a, b, h: ys[n - 1] + hs[n - 1], zb: -b + T, glow: S.glow.map((v, i) => v * [0.72, 0.7, 0.76][i]) });
   const W = { C, F0, F, G, r, rng, S, D, P, B, price0: Math.round(D.price / 1000), bay: { x: 0 }, tub: (g, x, z, y) => tub(W, g, x, z, y), pool: (Q, x0, z0, x1, z1, e) => pool(W, Q.G, (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, { e }) };
   // ---- the plan: rooms, and what is cut into their walls and floors
@@ -60,25 +63,25 @@ export function home(C, F0, K0, rng, label, kit) {
     } return l;
   });
   const lies = (l, x, z) => l.Q.find((Q) => x > Q.raw[0] && x < Q.raw[2] && z > Q.raw[1] && z < Q.raw[3]), open = (l, s, at, w, y0, y1, k) => { const v = s === 'e' || s === 'w', q = R[l.i], e = 0.4, Q = lies(l, v ? (s === 'e' ? q[2] - e : q[0] + e) : at, v ? at : s === 's' ? q[3] - e : q[1] + e); if (Q) Q.door(s, at, w, y1); l.out[s].push({ at, w, y0, y1, k }); };
-  open(L[0], 's', P.door, 1.15, 0, 2.15, 'h'); const px = P.door;
-  for (const Q of L[0].Q) if (Q.main === 'garage') { const x = (Q.x0 + Q.x1) / 2, w = Q.w > 5.6 ? 5.4 : 3.7; W.bay = { x, w }; open(L[0], 's', x, w, 0, 2.5, 'b'); }
+  open(L[0], 's', P.door, P.gate?.[0] || 1.15, 0, P.gate?.[1] || 2.15, 'h'); const px = P.door;
+  for (const Q of L[0].Q) if (Q.main === 'garage') { const x = (Q.x0 + Q.x1) / 2, w = P.port?.[0] || (Q.w > 5.6 ? 5.4 : 3.7); W.bay = { x, w }; open(L[0], 's', x, w, 0, P.port?.[1] || 2.5, 'b'); }
   for (const l of L) for (const [s, at, w = 1.2] of l.lv.back || []) open(l, s, at, w, 0, 2.3, 'p');
   for (const l of L) for (const Q of l.Q) for (const s of 'snew') if (Q.side[s] === 'out' && !(town && s !== 's')) windows(W, l, Q, s);
   // ---- stairs, and the holes they come up through
   L.forEach((l, i) => { for (const [x, z, dir, o = {}] of l.lv.st || []) stairs(W, l, L[i + 1], x, z, dir, o); }); for (const l of L) for (const Q of l.Q) if (Q.main === 'void' && l.i) { l.holes.push(Q.raw); for (const q of L[l.i - 1].Q) q.over.push(Q.raw); }
   husk(W, L, seed); for (const l of L) { inside(W, l); for (const Q of l.Q) if (Q.main === 'void') brink(W, l, Q); }
   // ---- floors, paint, furniture
-  let k = 0; for (const l of L) for (const Q of l.Q) finish(W, Q, k++); for (const l of L) if (l.lv.deck) deck(W, l);
+  let k = 0; for (const l of L) for (const Q of l.Q) finish(W, Q, k++); for (const l of L) for (const d of [l.lv.deck || []].flat()) deck(W, l, d);
   // ---- roofs
   R.forEach(([x0, z0, x1, z1], i) => {
-    const last = i === n - 1, y = last ? top : FL + ys[i + 1], cut = [...(last ? [] : [R[i + 1]]), ...L[i].Q.filter((Q) => Q.main === 'court').map((Q) => Q.raw)].map((q) => [q[0], q[2], q[1], q[3]]), low = FL + ys[i] + hs[i]; for (const [u0, u1, v0, v1] of pieces(x0, x1, z0, z1, cut)) { if (last && (D.roof === 'gable' || D.roof === 'tile')) { C.slab(F, (u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2, (v1 - v0) / 2, low, y, 'roof'); continue; } C.fb.flat(F, (u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2, (v1 - v0) / 2, y, 'roofGravel', C_.conc); C.slab(F, (u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2, (v1 - v0) / 2, low, y, 'roof'); }
-    if (!last || !(flat || (town && D.H < 6))) return; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, A = (x1 - x0) / 2, E = (z1 - z0) / 2; for (const [x, z, p, q] of [[cx, z1, A, 0.12], [cx, z0, A, 0.12], [x1, cz, 0.12, E], [x0, cz, 0.12, E]]) { C.pb.box(F, x, z, p + 0.06, q + 0.06, y, y + 0.4, C_.white); C.box(F, x, z, p, q, y, y + 0.4); }
+    const last = i === n - 1, y = last ? top : FL + ys[i + 1], cut = [...(last ? [] : [R[i + 1]]), ...L[i].Q.filter((Q) => Q.main === 'court').map((Q) => Q.raw), ...L[i].Q.flatMap((Q) => (Q.o.hatch ? [Q.o.hatch] : []))].map((q) => [q[0], q[2], q[1], q[3]]), low = FL + ys[i] + hs[i]; for (const [u0, u1, v0, v1] of pieces(x0, x1, z0, z1, cut)) { if (last && (D.roof === 'gable' || D.roof === 'tile')) { C.slab(F, (u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2, (v1 - v0) / 2, low, y, 'roof'); continue; } C.fb.flat(F, (u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2, (v1 - v0) / 2, y, 'roofGravel', C_.conc); C.slab(F, (u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2, (v1 - v0) / 2, low, y, 'roof'); }
+    if (!last || up < 0 || !(flat || (town && D.H < 6))) return; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, A = (x1 - x0) / 2, E = (z1 - z0) / 2; for (const [x, z, p, q] of [[cx, z1, A, 0.12], [cx, z0, A, 0.12], [x1, cz, 0.12, E], [x0, cz, 0.12, E]]) { C.pb.box(F, x, z, p + 0.06, q + 0.06, y, y + 0.4, C_.white); C.box(F, x, z, p, q, y, y + 0.4); }
   });
   if (D.roof === 'gable' || D.roof === 'tile') { const [x0, z0, x1, z1] = R[n - 1], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, A = (x1 - x0) / 2, E = (z1 - z0) / 2, tile = D.roof === 'tile', rl = tile ? 'roofTile' : 'roofShingle', rt = tile ? [0.8, 0.8, 0.8] : rng.pick(PAL.roof), rh = D.rh || 2.6; C.fb.gable(F, cx, cz, A, E, top, rh, 0.55, 'x', rl, rt, D.wall, tint); gableC(C, F, cx, cz, A, E, top, rh, 0.55, 'x'); for (const q of r.fires) { const X = q.x - F.x, Z = q.z - F.z; C.pb.box(F, X * F.c + Z * F.s, -X * F.s + Z * F.c, 0.42, 0.42, top - 0.4, top + rh + 1.1, S.fire === 'stone' ? lin('#8d8a84') : PAL.brick[1]); } }
   if (town) { const g = lin(D.trim), y = 2.62; C.pb.box(F, px, b + 0.75, 1.2, 0.75, y, y + 0.12, C_.white, true); C.gb.box(F, px, b + 1.5, 1.2, 0.03, y + 0.02, y + 0.1, g); if (D.H > 12) { C.pb.box(F, a - 0.7, b + 0.5, 0.3, 0.9, 7, D.H + 2.5, C_.white); C.gb.box(F, a - 0.7, b + 1.44, 0.1, 0.05, 8, D.H + 2.2, g); } }
   // ---- around the house
   r.door = null; C.pb.box(F, px, b + 0.55, 0.85, 0.5, -0.05, FL - 0.02, C_.conc); C.slab(F, px, b + 0.55, 0.85, 0.5, -0.2, FL - 0.02, 'walk').floor = 'walk';
-  if (sky) terrace(W); else if (town) { r.sign = L[0].K.at(px - 2.2, b + 0.5, px - 2.2, 30); r.sign.y -= FL; } else garden(W);
+  if (site) site(W); else if (sky) terrace(W); else if (town) { r.sign = L[0].K.at(px - 2.2, b + 0.5, px - 2.2, 30); r.sign.y -= FL; } else garden(W);
   return L[0].K;
 }
 
@@ -90,7 +93,7 @@ function windows(W, l, Q, s) {
 
 /** Outer walls of every storey with all their openings, and what is solid about them. */
 function husk(W, L, seed) {
-  const { C, F, G, r, S, D, P, B } = W, { R, ys, hs, a, b, H: top, flat } = B, n = R.length, tint = lin(D.tint), frame = S.frame || (flat || S.win === 'grid' ? INK : C_.white), low = P.low || D.wall, plinth = 0;
+  const { C, F, G, r, S, D, P, B } = W, { R, ys, hs, a, b, H: top, flat, up } = B, n = R.length, tint = lin(D.tint), frame = S.frame || (flat || S.win === 'grid' ? INK : C_.white), low = P.low || D.wall, plinth = 0;
   for (const l of L) for (const s of 'snew') {
     const [X0, Z0, X1, Z1] = R[l.i], fo = s === 's' ? F.child(0, Z1) : s === 'n' ? F.child(0, Z0, Math.PI) : s === 'e' ? F.child(X1, 0, DIR.e) : F.child(X0, 0, DIR.w), k = SIDE[s][1], v = s === 'e' || s === 'w', E = (v ? [Z0, Z1] : [X0, X1]).map((q) => q * k).sort((p, q) => p - q), lift = FL + ys[l.i], y0 = l.i ? lift : plinth, last = l.i === n - 1, y1 = last ? Math.min(top, lift + hs[l.i] + 1.2) : FL + ys[l.i + 1], go = fo.child(0, 0, 0, lift), O = l.out[s];
     for (const [u0, u1, p, q] of pieces(E[0], E[1], y0, y1, O.map((o) => [k * o.at - o.w / 2, k * o.at + o.w / 2, lift + o.y0 - (o.y0 <= 0 ? 0.012 : 0), lift + o.y1]))) { C.fb.wall(fo, u0, 0, u1, 0, p, q, low, tint, seed); const c = C.box(fo, (u0 + u1) / 2, -T / 2, (u1 - u0) / 2, T / 2, p, q); if (p > lift + 1.5) c.slab = true; }
@@ -101,7 +104,7 @@ function husk(W, L, seed) {
       if (o.y0 <= 0 && l.i) C.slab(go, x, -T / 2, w / 2, T / 2 + 0.25, -GAP, 0, 'walk').floor = 'walk';
       if (o.k === 'w') { C.pb.box(go, x, -T / 2, w / 2, T / 2 + 0.06, o.y0 - 0.04, o.y0 + 0.03, frame); const m = Math.max(1, Math.round(w / (S.win === 'grid' ? 0.75 : 1.7))), pw = w / m; for (let i = 0; i < m; i++) { (r.panes ||= []).push(C.pane(go, i0 + (i + 0.5) * pw, -T / 2, pw - 0.05, o.y0 + 0.03, o.y1 - 0.045)); if (i) C.pb.box(go, i0 + i * pw, -T / 2, 0.025, 0.04, o.y0, o.y1, frame); } if (S.win === 'grid') C.pb.box(go, x, -T / 2, w / 2, 0.03, (o.y0 + o.y1) / 2 - 0.02, (o.y0 + o.y1) / 2 + 0.02, frame, true); }
       if (o.k === 'p') for (const q of [-1, 1]) { const g = x + q * (w * 0.75 - 0.02); C.gl.box(go, g, -T - 0.05, w * 0.24, 0.012, 0.06, o.y1 - 0.05, GLASS); for (const u of [-1, 1]) C.pb.box(go, g + u * w * 0.24, -T - 0.05, 0.025, 0.022, 0.03, o.y1 - 0.03, frame); }
-      if (o.k === 'b') { C.pb.box(go, x, -T - 0.24, w / 2 + 0.1, 0.22, o.y1 - 0.02, o.y1 + 0.36, C_.steel, true); r.gateAt = pose(go, x, -T - 0.1, x, 30); r.gateAt.w = w; r.gateAt.h = 2.5; }
+      if (o.k === 'b') { C.pb.box(go, x, -T - 0.24, w / 2 + 0.1, 0.22, o.y1 - 0.02, o.y1 + 0.36, C_.steel, true); r.gateAt = pose(go, x, -T - 0.1, x, 30); r.gateAt.w = w; r.gateAt.h = o.y1; r.gateAt.blast = !!P.port; }
       if (o.k === 'h') r.entry = { ...pose(go, x, -T / 2, x, 30), w, h: o.y1, col: D.trim || W.rng.pick(['#7a2a24', '#1f4a52', '#3a4a2a', '#c98f2c', '#17324a']) };
     }
     if (s === 's' && l.blank) for (const q of l.blank) if (near(q[3], l.I[3])) for (let x = q[0] + 1.4; x < q[2] - 1; x += 3.1) { C.pb.box(go, x, 0.02, 0.95, 0.03, 0.85, 2.35, frame); C.pb.box(go, x, 0.04, 0.87, 0.03, 0.93, 2.27, [0.03, 0.05, 0.065]); C.pb.box(go, x + 1.6, 0.02, 0.5, 0.03, 0, 2.15, frame); C.pb.box(go, x + 1.6, 0.04, 0.45, 0.03, 0, 2.1, lin(D.trim || '#6e4a30')); }
@@ -109,7 +112,7 @@ function husk(W, L, seed) {
   C.slab(G, 0, 0, a, b, -FL - 0.2, 0, 'walk').floor = 'walk';
   for (const l of L) if (l.i) for (const [x0, x1, z0, z1] of pieces(l.I[0], l.I[2], l.I[1], l.I[3], l.holes.map((q) => [q[0], q[2], q[1], q[3]]))) C.slab(l.K.G, (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, -GAP, 0, 'walk').floor = 'walk';
 }
-const pose = (g, x, z, tx, tz, y = 0) => { const X = g.X(x, z), Z = g.Z(x, z); return { x: X, y: g.y + y, z: Z, yaw: Math.atan2(g.X(tx, tz) - X, g.Z(tx, tz) - Z) }; };
+export const pose = (g, x, z, tx, tz, y = 0) => { const X = g.X(x, z), Z = g.Z(x, z); return { x: X, y: g.y + y, z: Z, yaw: Math.atan2(g.X(tx, tz) - X, g.Z(tx, tz) - Z) }; };
 
 /** Walls between the rooms of a storey, with frames round the doorways. */
 function inside(W, l) {
@@ -145,29 +148,31 @@ function brink(W, l, V) {
 /** Floor, ceiling, walls, lamps and furniture of one room. */
 function finish(W, Q, i) {
   const { S, P, C } = W, o = Q.o, m = Q.main, c = o.w ? lin(o.w) : lin(P.w[i % P.w.length]), hole = m === 'void', court = m === 'court', wet = Q.names.includes('bath'), f = o.f || FLOOR[m] || S.floor, ft = o.ft || (o.f || FLOOR[m] ? (m === 'garage' ? [0.62, 0.63, 0.64] : m === 'bath' ? [0.95, 1, 1.02] : m === 'green' ? [1.05, 0.95, 0.85] : [0.8, 0.8, 0.8]) : S.ft), raw = Q.raw; Q.c = c;
-  if (!hole) for (const [a, b, p, q] of pieces(raw[0], raw[2], raw[1], raw[3], Q.cuts.map((h) => [h[0], h[2], h[1], h[3]]))) C.gr.rect(Q.G, a, p, b, q, 0.012, f, ft); if (!court) Q.ceil(o.c ? lin(o.c) : m === 'garage' ? lin('#d9dad6') : S.ceil || CREAM);
+  if (!hole) for (const [a, b, p, q] of pieces(raw[0], raw[2], raw[1], raw[3], Q.cuts.map((h) => [h[0], h[2], h[1], h[3]]))) C.gr.rect(Q.G, a, p, b, q, 0.012, court ? f : 'in:' + f, ft); if (o.hatch) Q.over.push(o.hatch); if (!court) Q.ceil(o.c ? lin(o.c) : m === 'garage' ? lin('#d9dad6') : S.ceil || CREAM);
   if (court) { Q.paint(lin(W.D.tint), 0, Q.h, 0.01); C.gr.rect(Q.G, raw[0], raw[1], raw[2], raw[3], 0.014, 'tiles', [1.1, 0.85, 0.7]); return MAKE.court(Q, o); }
   Q.paint(c, hole ? -GAP : 0, Q.h); const k = o.skin || (m === 'garage' || m === 'gym' || wet ? 'none' : S.skin); if (k && k !== 'none') Q.skin(k, S.skin2 || mul(c, 0.8), hole ? -GAP : 0); if (S.dado && !hole && !DULL.has(m) && k !== 'none') Q.dado(0.95, S.dado); if (S.beams && !hole && !wet && m !== 'garage' && !Q.over.length) Q.beams(S.beams);
   if (hole) { if (S.beams) Q.beams(S.beams, 2.2, 0.13); if (o.l) Q.lights(o.l); return Q.curtains(S.cur); }
   for (const q of Q.names) { const g = MAKE[q]; if (g) g(Q, o); else console.warn('No such room', q); }
-  if (!DULL.has(m)) { Q.art(1); Q.plant(1); } if (!DULL.has(m) || wet) Q.curtains(wet ? CREAM : S.cur); const l = o.l || (m === 'garage' || m === 'workshop' ? 'strip' : wet || m === 'dressing' || m === 'closet' ? 'panel' : m === 'sauna' || m === 'wine' ? 'bulb' : m === 'cinema' || m === 'gym' || m === 'dance' ? 'none' : S.lamp); if (l !== 'none') Q.lights(l, m === 'garage' || wet ? [0.96, 0.98, 1] : undefined);
+  if (!DULL.has(m)) { Q.art(1); Q.plant(1); } if (P.boast) fill(Q, W.D.site); if (!DULL.has(m) || wet) Q.curtains(wet ? CREAM : S.cur); const l = o.l || (m === 'garage' || m === 'workshop' ? 'strip' : wet || m === 'dressing' || m === 'closet' ? 'panel' : m === 'sauna' || m === 'wine' ? 'bulb' : m === 'cinema' || m === 'gym' || m === 'dance' ? 'none' : S.lamp); if (l !== 'none') Q.lights(l, m === 'garage' || wet ? [0.96, 0.98, 1] : undefined);
 }
 /** A roof terrace over the lower storey. */
-function deck(W, l) {
-  const { C } = W, { r: [x0, z0, x1, z1], k, rail: kind } = l.lv.deck, G = l.K.G, old = W.S.rail, e = 0.2; if (kind) W.S.rail = kind; C.gr.rect(G, x0, z0, x1, z1, 0.03, 'boardwalk', [1.05, 0.98, 0.9]); const O = W.B.R[l.i]; for (const [p, q, u, v, on] of [[x0 + e, z0 + e, x1 - e, z0 + e, z0], [x1 - e, z0 + e, x1 - e, z1 - e, x1], [x0 + e, z1 - e, x1 - e, z1 - e, z1], [x0 + e, z0 + e, x0 + e, z1 - e, x0]]) { const v2 = near(p, u), touch = v2 ? near(on, O[0]) || near(on, O[2]) : (near(on, O[1]) || near(on, O[3])) && x0 < O[2] && x1 > O[0]; if (!touch) rail(W, G, p, q, u, v, true); } W.S.rail = old;
-  const Q = new Space(W, l.K, [x0 + 0.35, z0 + 0.35, x1 - 0.35, z1 - 0.35], 2.9); Object.assign(Q, { raw: [x0, z0, x1, z1], open: '', out: true, o: {}, main: 'deck', names: k.split('+') }); for (const s of 'nswe') for (const o of l.out[s]) if (o.y0 <= 0) { const v = s === 'e' || s === 'w'; Q.soft.push(v ? [x0, o.at - o.w / 2 - 0.2, x0 + 1.3, o.at + o.w / 2 + 0.2] : [o.at - o.w / 2, z0, o.at + o.w / 2, z0 + 1.3]); } for (const q of Q.names) (OUT[q] || MAKE[q])(Q, {}); (W.r.outs ||= []).push([x0, z0, x1, z1, l.K.G.y - W.r.y - 0.5]);
+function deck(W, l, { r: [x0, z0, x1, z1], k, rail: kind }) {
+  const { C } = W, G = l.K.G, old = W.S.rail, e = 0.2; if (kind) W.S.rail = kind; if (kind === 'gold') W.S.rail = 'steel'; C.gr.rect(G, x0, z0, x1, z1, 0.03, k === 'pad' ? 'concrete' : kind === 'gold' ? 'plaza' : 'boardwalk', k === 'pad' ? [0.8, 0.8, 0.82] : kind === 'gold' ? [1.14, 1.1, 1.02] : [1.05, 0.98, 0.9]); const O = W.B.R[l.i]; for (const [p, q, u, v, on] of [[x0 + e, z0 + e, x1 - e, z0 + e, z0], [x1 - e, z0 + e, x1 - e, z1 - e, x1], [x0 + e, z1 - e, x1 - e, z1 - e, z1], [x0 + e, z0 + e, x0 + e, z1 - e, x0]]) { const v2 = near(p, u), touch = v2 ? near(on, O[0]) || near(on, O[2]) : (near(on, O[1]) || near(on, O[3])) && x0 < O[2] && x1 > O[0]; if (!touch && kind !== 'none') rail(W, G, p, q, u, v, true); } W.S.rail = old;
+  const Q = new Space(W, l.K, [x0 + 0.35, z0 + 0.35, x1 - 0.35, z1 - 0.35], 2.9); Object.assign(Q, { raw: [x0, z0, x1, z1], open: '', out: true, o: {}, main: 'deck', names: k.split('+') }); for (const s of 'nswe') for (const o of l.out[s]) if (o.y0 <= 0) { const v = s === 'e' || s === 'w'; Q.soft.push(v ? [s === 'e' ? x0 : x1 - 1.3, o.at - o.w / 2 - 0.2, s === 'e' ? x0 + 1.3 : x1, o.at + o.w / 2 + 0.2] : [o.at - o.w / 2, z0, o.at + o.w / 2, z0 + 1.3]); } for (const q of Q.names) (OUT[q] || MAKE[q])(Q, {}); (W.r.outs ||= []).push([x0, z0, x1, z1, l.K.G.y - W.r.y - 0.5]);
 }
 /** What stands on a terrace. */
 const OUT = {
+  // a place to land, and something to land there with
+  pad(Q) { const { C, G, cx, cz } = Q, y = G.y, ring = (r, h, t) => C.gr.disc(G.X(cx, cz), y + h, G.Z(cx, cz), r, 44, 'floor', t), R = Math.min(Q.w, Q.d) / 2 - 0.2; ring(R, 0.045, [1.6, 1.5, 1.25]); ring(R - 0.4, 0.058, [0.34, 0.37, 0.42]); for (const [a, b, c, d] of [[-2.5, -3.2, -1.6, 3.2], [1.6, -3.2, 2.5, 3.2], [-1.6, -0.45, 1.6, 0.45]]) C.gr.rect(G, cx + a, cz + b, cx + c, cz + d, 0.072, 'floor', [1.7, 1.6, 1.3]); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; C.gb.box(G, cx + Math.cos(a) * (R + 0.25), cz + Math.sin(a) * (R + 0.25), 0.09, 0.09, 0.03, 0.16, i % 2 ? [0.2, 1, 0.45] : [1, 0.75, 0.3]); } const [x0, z0, x1, z1] = Q.raw; for (const [x, z, a, b] of [[cx, z0 + 0.1, (x1 - x0) / 2, 0.1], [cx, z1 - 0.1, (x1 - x0) / 2, 0.1], [x1 - 0.1, cz, 0.1, (z1 - z0) / 2]]) C.pb.box(G, x, z, a, b, 0, 0.24, C_.white); C.pb.cyl(G, x1 - 0.7, z0 + 0.7, 0.05, 0.04, 0, 3.4, 8, C_.white); C.pb.beam(G, x1 - 0.7, 3.2, z0 + 0.7, x1 - 2.3, 3.0, z0 + 1.0, 0.16, lin('#ff6a2a')); C.spot(G.child(cx, cz, 0, 0.08), 0, 0, 0.5, 'skyheli'); },
   tub(Q) { const g = Q.mid(2.7, 2.7, { f: 0.6, z: Q.z1 - 1.9 }); if (g) Q.H.tub(g, 0, 0, 0.03); },
   loungers(Q) { for (let i = 0; i < 2; i++) { const g = Q.mid(0.8, 1.9, { f: 0.25, z: Q.z0 + 1.6, x: Q.cx + (i ? 1.2 : -1.2), turn: false }); if (g) Q.C.inst('lounger', g, 0, 0, 0.03, 0, 1, null, 0.5); } const u = Q.mid(0.3, 0.3, { f: 0, z: Q.z0 + 1.4 }); if (u) Q.C.inst('umbrella', u, 0, 0, 0.03, 0, 1, null, 0.1); },
   bbq(Q) { const g = Q.slot(1.5, 0.7, { f: 0.7, on: 'enws' }); if (g) bbq(Q.H, g, 0, 0.4, 0.03); },
   scope(Q) { const g = Q.slot(1.0, 1.0, { f: 0.6, on: 'esnw', at: 0.8 }); if (g) MAKE.scopeAt(Q, g, Q.C.pb); },
 };
-function bbq(W, g, x, z, y) { const { C, r } = W; C.pb.box(g, x, z, 0.62, 0.3, y, y + 0.8, STEEL); C.pb.box(g, x, z, 0.68, 0.34, y + 0.8, y + 0.86, CHROME, true); C.pb.box(g, x - 0.15, z, 0.4, 0.26, y + 0.86, y + 1.12, INK); C.gb.box(g, x - 0.15, z + 0.262, 0.32, 0.006, y + 0.88, y + 0.92, [1, 0.32, 0.06]); C.box(g, x, z, 0.65, 0.32, y, y + 1.1); (r.smokes ||= []).push([g.X(x - 0.15, z), g.y + y + 1.2, g.Z(x - 0.15, z)]); r.play.push({ k: 'h_bbq', n: 0, out: true, p: [g.X(x, z), g.y + y + 1, g.Z(x, z)], s: [g.X(x, z + 0.95), g.y + y, g.Z(x, z + 0.95)] }); }
+export function bbq(W, g, x, z, y) { const { C, r } = W; C.pb.box(g, x, z, 0.62, 0.3, y, y + 0.8, STEEL); C.pb.box(g, x, z, 0.68, 0.34, y + 0.8, y + 0.86, CHROME, true); C.pb.box(g, x - 0.15, z, 0.4, 0.26, y + 0.86, y + 1.12, INK); C.gb.box(g, x - 0.15, z + 0.262, 0.32, 0.006, y + 0.88, y + 0.92, [1, 0.32, 0.06]); C.box(g, x, z, 0.65, 0.32, y, y + 1.1); (r.smokes ||= []).push([g.X(x - 0.15, z), g.y + y + 1.2, g.Z(x - 0.15, z)]); r.play.push({ k: 'h_bbq', n: 0, out: true, p: [g.X(x, z), g.y + y + 1, g.Z(x, z)], s: [g.X(x, z + 0.95), g.y + y, g.Z(x, z + 0.95)] }); }
 
 /** Hot tub: somewhere to sit in warm water. */
-function tub(W, F, x, z, y) { const { C, r } = W; C.pb.cyl(F, x, z, 1.35, 1.35, y, y + 0.62, 18, lin('#8a5f3c')); C.gb.cyl(F, x, z, 1.18, 1.18, y + 0.5, y + 0.66, 18, [0.08, 0.5, 0.6]); C.circ(F, x, z, 1.35, y, y + 0.62); r.seats.push({ ...pose(F, x - 0.7, z, x + 5, z, y + 0.18), out: [F.X(x - 1.9, z), F.y + y + 0.05, F.Z(x - 1.9, z)] }); r.play.push({ k: 'h_tub', n: 0, out: true, i: r.seats.length - 1, p: [F.X(x, z), F.y + y + 0.6, F.Z(x, z)], s: [F.X(x - 1.85, z), F.y + y + 0.05, F.Z(x - 1.85, z)] }); (r.tubs ||= []).push([F.X(x, z), F.y + y + 0.7, F.Z(x, z)]); }
+export function tub(W, F, x, z, y) { const { C, r } = W; C.pb.cyl(F, x, z, 1.35, 1.35, y, y + 0.62, 18, lin('#8a5f3c')); C.gb.cyl(F, x, z, 1.18, 1.18, y + 0.5, y + 0.66, 18, [0.08, 0.5, 0.6]); C.circ(F, x, z, 1.35, y, y + 0.62); r.seats.push({ ...pose(F, x - 0.7, z, x + 5, z, y + 0.18), out: [F.X(x - 1.9, z), F.y + y + 0.05, F.Z(x - 1.9, z)] }); r.play.push({ k: 'h_tub', n: 0, out: true, i: r.seats.length - 1, p: [F.X(x, z), F.y + y + 0.6, F.Z(x, z)], s: [F.X(x - 1.85, z), F.y + y + 0.05, F.Z(x - 1.85, z)] }); (r.tubs ||= []).push([F.X(x, z), F.y + y + 0.7, F.Z(x, z)]); }
 /** A pool one can swim in: a stone rim, water, and a slope to walk in at the end e. (x, z) is its middle, a and b half the water. */
 export function pool(W, f, x, z, a, b, { e = 'e', y = 0, d = 1.75, rim = 0.4, c = C_.white } = {}) {
   const { C, r } = W, turn = e === 'n' || e === 's', g = f.child(x, z, e === 'e' ? 0 : e === 'w' ? Math.PI : e === 's' ? Math.PI / 2 : -Math.PI / 2, y), A = turn ? b : a, B = turn ? a : b, w = 0.17, lv = rim - 0.06;
@@ -176,11 +181,11 @@ export function pool(W, f, x, z, a, b, { e = 'e', y = 0, d = 1.75, rim = 0.4, c 
 }
 
 /** The roof of the tower a flat in the sky stands on. */
-function terrace(W) {
-  const { C, F0, F, r, D, P, B, rng } = W, { up, b, oz } = B, O = P.out || {}, bt = lin(D.baseTint), [A, E] = TW, z0 = oz + b, seed = rng.next(), px = P.door; C.fb.walls(F0, 0, 0, A, E, 0, 4.6, 'lobby', bt, seed); C.fb.walls(F0, 0, 0, A, E, 4.6, up, D.base, bt, seed); C.fb.flat(F0, 0, 0, A, E, up, 'roofGravel', C_.conc); C.box(F0, 0, 0, A, E, 0, up); const f = F0.child(0, 0, 0, up);
-  C.gr.rect(f, -A + 0.15, z0, A - 0.15, E - 0.15, 0.03, 'boardwalk', [1, 0.94, 0.86]);
-  for (const [x, z, p, q] of [[0, E - 0.12, A - 0.1, 0.03], [A - 0.12, (z0 + E) / 2, 0.03, (E - z0) / 2], [-A + 0.12, (z0 + E) / 2, 0.03, (E - z0) / 2]]) { C.gl.box(f, x, z, p, q, 0.06, 1.08, GLASS); C.pb.box(f, x, z, p + 0.03, q + 0.03, 1.08, 1.14, CHROME); C.box(f, x, z, p, Math.max(q, 0.06), 0, 1.14); } for (const s of [-1, 1]) { C.pb.box(f, s * (A - 0.4), oz, 0.4, b, 0, 0.35, C_.white); C.box(f, s * (A - 0.1), oz, 0.1, b, 0, 1.1); }
-  if (O.tub) tub(W, f, O.tub[0], z0 + O.tub[1], 0.03); if (O.pool) { const [x, z, a, c] = O.pool; pool(W, f, x, z0 + z, a, c, { e: 'e' }); } for (const [x, z] of O.loungers || []) C.inst('lounger', f, x, z0 + z, 0.05, 0, 1, null, 0.5); if (O.umbrella) C.inst('umbrella', f, O.umbrella[0], z0 + O.umbrella[1], 0.05, 0, 1, null, 0.1); bbq(W, f.child(A - 0.6, z0 + 1.6, DIR.w), 0, 0.1, 0.03); for (const x of [-11, -2.4, 2.9, 5.6, 11]) if (Math.abs(x - px) > 1.6) C.inst('bush', f, x, E - 0.8, 0.05, x, 0.8, null, 0);
+export function terrace(W) {
+  const { C, F0, F, r, D, P, B, rng } = W, { up, b, oz } = B, O = P.out || {}, bt = lin(D.baseTint), [A, E] = B.tw, z0 = oz + b, seed = rng.next(), px = P.door, wide = A - B.a > 1.5, zr = wide ? -E + 0.1 : z0; C.fb.walls(F0, 0, 0, A, E, 0, 4.6, 'lobby', bt, seed); C.fb.walls(F0, 0, 0, A, E, 4.6, up, D.base, bt, seed); C.fb.flat(F0, 0, 0, A, E, up, 'roofGravel', C_.conc); C.box(F0, 0, 0, A, E, 0, up); const f = F0.child(0, 0, 0, up);
+  C.gr.rect(f, -A + 0.15, z0, A - 0.15, E - 0.15, 0.03, 'boardwalk', [1, 0.94, 0.86]); if (wide) for (const s of [-1, 1]) C.gr.rect(f, s < 0 ? -A + 0.15 : B.a, zr, s < 0 ? -B.a : A - 0.15, z0, 0.03, 'boardwalk', [1, 0.94, 0.86]);
+  for (const [x, z, p, q] of [[0, E - 0.12, A - 0.1, 0.03], [A - 0.12, (zr + E) / 2, 0.03, (E - zr) / 2], [-A + 0.12, (zr + E) / 2, 0.03, (E - zr) / 2], ...(wide ? [[0, -E + 0.12, A - 0.1, 0.03]] : [])]) { C.gl.box(f, x, z, p, q, 0.06, 1.08, GLASS); C.pb.box(f, x, z, p + 0.03, q + 0.03, 1.08, 1.14, CHROME); C.box(f, x, z, p, Math.max(q, 0.06), 0, 1.14); } if (!wide) for (const s of [-1, 1]) { C.pb.box(f, s * (A - 0.4), oz, 0.4, b, 0, 0.35, C_.white); C.box(f, s * (A - 0.1), oz, 0.1, b, 0, 1.1); }
+  if (O.tub) tub(W, f, O.tub[0], z0 + O.tub[1], 0.03); if (O.pool) { const [x, z, a, c] = O.pool; pool(W, f, x, z0 + z, a, c, { e: 'e' }); } for (const [x, z] of O.loungers || []) C.inst('lounger', f, x, z0 + z, 0.05, 0, 1, null, 0.5); for (const [x, z] of O.umbrella ? (Array.isArray(O.umbrella[0]) ? O.umbrella : [O.umbrella]) : []) C.inst('umbrella', f, x, z0 + z, 0.05, 0, 1, null, 0.1); bbq(W, f.child(A - 0.6, z0 + 1.6, DIR.w), 0, 0.1, 0.03); for (const x of [-11, -2.4, 2.9, 5.6, 11]) if (Math.abs(x - px) > 1.6) C.inst('bush', f, x, E - 0.8, 0.05, x, 0.8, null, 0);
   // the way in from the street: a lift
   const g = F0.child(2.6, E, 0, 0); C.pb.box(g, 0, 0.7, 1.7, 0.8, 2.75, 2.95, C_.white, true); C.gb.box(g, 0, 1.5, 1.6, 0.03, 2.8, 2.9, lin('#ffd98a')); C.pb.box(g, 0, 0.06, 1.0, 0.08, 0, 2.5, C_.black); for (const s of [-1, 1]) C.pb.box(g, s * 0.44, 0.16, 0.42, 0.02, 0.05, 2.35, CHROME); C.pb.box(g, 1.25, 0.08, 0.08, 0.03, 1.0, 1.3, CHROME); C.gb.box(g, 1.25, 0.12, 0.03, 0.01, 1.13, 1.19, lin('#ffb02e')); C.box(g, 0, 0.06, 1, 0.14, 0, 2.5);
   r.street = pose(g, 0, 1.1, 0, 3, 0.16); r.sign = { x: g.X(-2.6, 0.9), y: g.y + 0.15, z: g.Z(-2.6, 0.9), yaw: r.street.yaw }; void F;

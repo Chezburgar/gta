@@ -120,6 +120,8 @@ export const GROUNDS = {
   floor: 10, lino: 4, carpet: 5, marble: 6, parquet: 4, dance: 8, // indoors: these stay dry and lit
 };
 export const GID = Object.fromEntries(Object.keys(GROUNDS).map((k, i) => [k, i]));
+// 'in:tiles' is the same picture as 'tiles', but under a roof: no rain on it, no sky in it
+for (const k of Object.keys(GROUNDS)) { GROUNDS['in:' + k] = GROUNDS[k]; GID['in:' + k] = GID[k] < 20 ? GID[k] + 64 : GID[k]; }
 
 function groundLayers(S, rng) {
   const out = []; const F = S / 512;
