@@ -80,7 +80,7 @@ export class Audio {
   }
   /** Phones let a page start a song later only if it played one in a tap. That stops the music of other apps, so it waits until there is a song to play. */
   nudge() { if (this.feed.list.some((s) => s.tracks.length)) this.radio.tape.wake(); this.tube.wake(); }
-  levels() { if (!this.ctx) return; const S = this.g.prof.set, t = this.ctx.currentTime; this.master.gain.setTargetAtTime((S.vol ?? 0.8) ** 1.6 * 1.15, t, 0.03); this.mus.gain.setTargetAtTime((S.music ?? 0.6) ** 1.6 * 0.95 * (this.inHall >= 0 ? 0.5 : 1), t, 0.03); }
+  levels() { if (!this.ctx) return; const S = this.g.prof.set, t = this.ctx.currentTime; this.master.gain.setTargetAtTime((S.vol ?? 0.8) ** 1.6 * 1.15, t, 0.03); this.mus.gain.setTargetAtTime((S.music ?? 0.6) ** 1.6 * 0.95 * (this.inHall >= 0 ? 0.5 : 1) * (this.hushed ?? 1), t, this.hushed < 1 ? 0.12 : 0.03); }
   theme(on) { this.wantTheme = on; if (this.ctx) this.car(true); }
   // ---------------------------------------------------------------- radio
   /** Turns the dial to a station, -1 is off. On foot that puts the earbuds in or takes them out. */

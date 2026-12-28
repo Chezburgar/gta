@@ -224,6 +224,7 @@ export class Human {
     }
     // looking and aiming
     const pit = s.pitch || 0, aw = Math.max(w.aim, w.hold * 0.25); if (!w.seat || s.aim) { p[SPINE * 3] -= pit * 0.3 * aw; p[CHEST * 3] -= pit * 0.3 * aw; p[HEAD * 3] -= pit * lerp(0.45, 0.3, w.aim); } if (s.look !== undefined) p[HEAD * 3 + 1] += clamp(s.look, -1.1, 1.1) * (1 - w.aim) * 0.8; if (w.aim > 0.01 && two && two !== 'pistol' && two !== 'melee' && two !== 'throw') { p[CHEST * 3 + 1] -= 0.38 * w.aim; p[HEAD * 3 + 1] += 0.38 * w.aim; p[HEAD * 3 + 2] -= 0.08 * w.aim; }
+    if (this.chat > 0.02) { const t = (this.chatT = (this.chatT || 0) + dt); p[HEAD * 3] += (Math.sin(t * 7.3) * 0.05 + Math.sin(t * 11.9) * 0.03) * this.chat; p[HEAD * 3 + 1] += Math.sin(t * 2.3) * 0.09 * this.chat; p[HEAD * 3 + 2] += Math.sin(t * 3.1) * 0.05 * this.chat; }
     if (s.twist) { const q = clamp(s.twist, -2.2, 2.2); p[SPINE * 3 + 1] += q * 0.3; p[CHEST * 3 + 1] += q * 0.4; p[HEAD * 3 + 1] += q * 0.25; } const act = this.act; if (act) { act.t += dt / act.d; if (act.t >= 1) this.act = null; else this.actPose(p, act); }
     this.kick = damp(this.kick, 0, 14, dt); this.fk(); if (act?.k === 'buds' && act.e > 0.01 && !s.seat && !armed) this.ears(act.e); if (s.seat) this.ride(s); else if (s.out) this.reach(s.out, armed); if (armed) this.hold(s, dt); else this.muz = null;
     this.blink -= dt; if (this.blink < 0) this.blink = 1.5 + Math.random() * 5; this.u.uFace.value.x = this.blink < 0.12 ? 1 : 0;
