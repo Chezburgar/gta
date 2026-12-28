@@ -26,7 +26,7 @@ export function onBullet(g, by, G, h, d, dmg) {
 }
 
 /** A shot that goes through windows, breaking them. */
-export function castThrough(g, o, d, max, a, v) { let h = castShot(g, o, d, max, a, v); for (let i = 0; i < 4 && h && h.mat === 'glass' && h.kind === 'world' && h.col?.prop; i++) { g.breakProp(h.col, A.copy(d).multiplyScalar(9), null, a); h = castShot(g, o, d, max, a, v); } return h; }
+export function castThrough(g, o, d, max, a, v) { let h = castShot(g, o, d, max, a, v); for (let i = 0; i < 4 && h && h.mat === 'glass' && h.kind === 'world' && h.col?.prop && !h.col.tough; i++) { g.breakProp(h.col, A.copy(d).multiplyScalar(9), null, a); h = castShot(g, o, d, max, a, v); } return h; }
 
 /** Spread in radians for the next shot. */
 export const spreadOf = (a, G) => { const mv = Math.hypot(a.v.x, a.v.z) / 6; return (G.spread * ((a.ads ?? a.aim) ? 0.55 : 1.2) * (a.crouch ? 0.72 : 1) * (1 + clamp(mv, 0, 1.4) * (a.veh ? 0.25 : 0.75)) + a.bloom * ((a.ads ?? a.aim) ? 0.6 : 1)) * Math.PI / 180; };

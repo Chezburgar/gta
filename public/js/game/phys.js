@@ -103,7 +103,7 @@ function statics(V, h) {
   for (const c of B.circ) {
     const ox = fx * c.z + (c.x ? fz * c.x : 0), oz = fz * c.z - (c.x ? fx * c.x : 0), hitOne = (nx, nz, pen, col) => {
       const px = -nx * c.r, pz = -nz * c.r, rx = ox + px, rz = oz + pz, vx = v.x + w.y * rz, vz = v.z - w.y * rx, vn = vx * nx + vz * nz;
-      if (col.prop && col.brk !== undefined) { const need = col.brk * clamp(1500 / B.m, 0.15, 5); if (-vn > need) { const o = V.g.breakProp(col, v, V); if (o) { const loss = Math.min(0.3, col.brk * 0.02 * 1300 / B.m); v.x *= 1 - loss; v.z *= 1 - loss; V.impact(Math.min(6, -vn * 0.12), V.p.x + rx, V.p.y, V.p.z + rz, nx, 0, nz, 'prop'); } return; } }
+      if (col.prop && col.brk !== undefined && !col.tough) { const need = col.brk * clamp(1500 / B.m, 0.15, 5); if (-vn > need) { const o = V.g.breakProp(col, v, V); if (o) { const loss = Math.min(0.3, col.brk * 0.02 * 1300 / B.m); v.x *= 1 - loss; v.z *= 1 - loss; V.impact(Math.min(6, -vn * 0.12), V.p.x + rx, V.p.y, V.p.z + rz, nx, 0, nz, 'prop'); } return; } }
       V.p.x += nx * pen; V.p.z += nz * pen; if (vn >= 0) return; const I1 = B.I[1] * 1.5, rn = rx * nz - rz * nx, j = -(vn < -12 ? 1.05 : 1.18) * vn / (1 / B.m + rn * rn / I1), tx = -nz, tz = nx, vt = vx * tx + vz * tz, rt = rx * tz - rz * tx, jt = clamp(-vt / (1 / B.m + rt * rt / I1), -j * 0.32, j * 0.32), Jx = nx * j + tx * jt, Jz = nz * j + tz * jt; v.x += Jx / B.m; v.z += Jz / B.m; w.y += (rz * Jx - rx * Jz) / I1; V.impact(j / B.m, V.p.x + rx, V.p.y, V.p.z + rz, nx, 0, nz, 'wall');
     };
     const x = V.p.x + ox + v.x * h, z = V.p.z + oz + v.z * h, r = c.r, ey = F[1] * (c.z + Math.sign(c.z) * r * 0.8), y0 = Y0 + ey, y1 = Y1 + ey; seen.length = 0; // the body leans with the slope it is on

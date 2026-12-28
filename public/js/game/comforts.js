@@ -91,8 +91,8 @@ export class Comforts {
 
 // ---------------------------------------------------------------- what the prompts do
 const C = (V) => V.living.comforts, own = (V, r) => V.living.own(r.id), toast = (V, L) => V.g.ui.toast(typeof L === 'string' ? L : pick(L));
-/** Being at home does you good, somebody else's does less. */
-const good = (V, r, k, s, text) => { const p = V.g.player; if (!own(V, r)) return toast(V, 'That does you good. It would do you more good if all this were yours.'); if ((p[k] || 0) > V.g.time + s * 0.8) return toast(V, 'You couldn’t feel any better than this.'); dose(V.g, k, s, text); }, steam = (V, a, n = 4) => { for (let i = 0; i < n; i++) setTimeout(() => V.g.fx?.steam?.(a[0], a[1] + 0.2, a[2]), i * 350); };
+/** Being at home does you good, and so does having friends with a home. */
+const good = (V, r, k, s, text) => { const p = V.g.player; if ((p[k] || 0) > V.g.time + s * 0.8) return toast(V, 'You couldn’t feel any better than this.'); dose(V.g, k, s, text); }, steam = (V, a, n = 4) => { for (let i = 0; i < n; i++) setTimeout(() => V.g.fx?.steam?.(a[0], a[1] + 0.2, a[2]), i * 350); };
 const eat = (V, L, hp = 1e3) => { const g = V.g, p = g.player; p.human.play('grab', 0.5); p.hp = Math.min(p.maxHp, p.hp + hp); g.sfx?.('heal', p.p); toast(V, L); };
 Object.assign(PLAY, {
   h_cook: (V, r, q) => ({ text: 'Cook something proper', f: () => { const g = V.g, p = g.player; if (r.cooked > g.time) return toast(V, 'The pan is still hot, and so is what you made in it.'); r.cooked = g.time + 45; g.audio?.play('sizzle', { p: p.p, vol: 0.4, ref: 5 }); steam(V, q.p, 7); for (let i = 0; i < 4; i++) setTimeout(() => { if (g.player === p && V.here === r) p.human.play('grab', 0.5, i % 2 ? 1 : -1); }, i * 600); setTimeout(() => { if (g.player !== p || p.dead || V.here !== r) return; p.hp = p.maxHp; g.sfx?.('heal', p.p); good(V, r, 'pep', 120, pick(['Garlic, chilli and prawns. You feel <b>quick on your feet</b>.', 'An omelette the size of a hubcap. You feel <b>quick on your feet</b>.', 'Grandma’s stew, from memory. You feel <b>quick on your feet</b>.'])); }, 2600); } }),

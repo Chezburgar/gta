@@ -38,6 +38,8 @@ function split(tree, I) {
   }; cut(tree, I); return { raw, walls };
 }
 const inner = ([x0, z0, x1, z1]) => [x0 + T, z0 + T, x1 - T, z1 - T];
+/** Every room of a home and where it is, seen from the middle of the ground floor. */
+export function rooms(label) { const { P, R, ys, hs } = shape(label); return P.lv.flatMap((l, i) => [...split(l.t, inner(R[i])).raw.map(({ q, names }) => ({ q, names, y: ys[i], h: hs[i] })), ...[l.deck || []].flat().map((d) => ({ q: d.r, names: ['deck', ...d.k.split('+')], y: ys[i], h: 9 }))]); }
 /** What an estate agent would say: how many cars fit in, and what else there is. */
 export function facts(label) {
   const { D, P, R, sky } = shape(label), all = P.lv.map((l, i) => split(l.t, inner(R[i])).raw).flat(), N = new Set(all.flatMap((q) => q.names)); for (const l of P.lv) for (const e of [l.deck || []].flat()) for (const k of e.k.split('+')) N.add(k); if (P.pool || P.out?.pool) N.add('pool'); if (P.spa || P.out?.tub || N.has('tub')) N.add('tub'); if (all.some((q) => q.names[0] === 'court')) N.add('court');
@@ -50,7 +52,7 @@ function dress(D, P) {
 
 export function home(C, F0, K0, rng, label, kit) {
   const B = shape(label), { D, P, a, b, H: top, oz, up, hs, ys, R, sky, flat } = B, site = SITE[D.site], n = R.length, town = D.lot === 'town', F = F0.child(0, oz, 0, up), G = F.child(0, 0, 0, FL), r = K0.r, S = dress(D, P), tint = lin(D.tint), seed = 0.3;
-  Object.assign(r, { home: D, play: [], seats: [], tvs: [], fires: [], slots: [], doors: [], holes: [], x: G.x, y: G.y, z: G.z, c: G.c, s: G.s, a, b, h: ys[n - 1] + hs[n - 1], zb: -b + T, glow: S.glow.map((v, i) => v * [0.72, 0.7, 0.76][i]) });
+  Object.assign(r, { home: D, play: [], seats: [], tvs: [], fires: [], slots: [], doors: [], holes: [], x: G.x, y: G.y, z: G.z, c: G.c, s: G.s, a, b, h: ys[n - 1] + hs[n - 1], lv: R.map((q, i) => [...q, ys[i], ys[i] + hs[i]]), zb: -b + T, glow: S.glow.map((v, i) => v * [0.72, 0.7, 0.76][i]) });
   const W = { C, F0, F, G, r, rng, S, D, P, B, price0: Math.round(D.price / 1000), bay: { x: 0 }, tub: (g, x, z, y) => tub(W, g, x, z, y), pool: (Q, x0, z0, x1, z1, e) => pool(W, Q.G, (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, { e }) };
   // ---- the plan: rooms, and what is cut into their walls and floors
   const L = P.lv.map((lv, i) => {
@@ -103,7 +105,7 @@ function husk(W, L, seed) {
       if (o.y0 <= 0) { C.gr.rect(go, i0, -T, i1, 0.03, 0.004, o.k === 'b' ? 'floor' : S.floor, o.k === 'b' ? [0.62, 0.63, 0.64] : S.ft); if (s === 's' && !l.i) r.doors.push({ w, k: o.k, x: go.X(x, 0), z: go.Z(x, 0), ox: go.X(x, 1.5), oz: go.Z(x, 1.5), ix: go.X(x, -1.5), iz: go.Z(x, -1.5) }); }
       if (o.y0 <= 0 && l.i) C.slab(go, x, -T / 2, w / 2, T / 2 + 0.25, -GAP, 0, 'walk').floor = 'walk';
       if (o.k === 'w') { C.pb.box(go, x, -T / 2, w / 2, T / 2 + 0.06, o.y0 - 0.04, o.y0 + 0.03, frame); const m = Math.max(1, Math.round(w / (S.win === 'grid' ? 0.75 : 1.7))), pw = w / m; for (let i = 0; i < m; i++) { (r.panes ||= []).push(C.pane(go, i0 + (i + 0.5) * pw, -T / 2, pw - 0.05, o.y0 + 0.03, o.y1 - 0.045)); if (i) C.pb.box(go, i0 + i * pw, -T / 2, 0.025, 0.04, o.y0, o.y1, frame); } if (S.win === 'grid') C.pb.box(go, x, -T / 2, w / 2, 0.03, (o.y0 + o.y1) / 2 - 0.02, (o.y0 + o.y1) / 2 + 0.02, frame, true); }
-      if (o.k === 'p') for (const q of [-1, 1]) { const g = x + q * (w * 0.75 - 0.02); C.gl.box(go, g, -T - 0.05, w * 0.24, 0.012, 0.06, o.y1 - 0.05, GLASS); for (const u of [-1, 1]) C.pb.box(go, g + u * w * 0.24, -T - 0.05, 0.025, 0.022, 0.03, o.y1 - 0.03, frame); }
+      if (o.k === 'p') (r.slides ||= []).push({ ...pose(go, x, -T - 0.05, x, 30), w, h: o.y1, tint: frame });
       if (o.k === 'b') { C.pb.box(go, x, -T - 0.24, w / 2 + 0.1, 0.22, o.y1 - 0.02, o.y1 + 0.36, C_.steel, true); r.gateAt = pose(go, x, -T - 0.1, x, 30); r.gateAt.w = w; r.gateAt.h = o.y1; r.gateAt.blast = !!P.port; }
       if (o.k === 'h') r.entry = { ...pose(go, x, -T / 2, x, 30), w, h: o.y1, col: D.trim || W.rng.pick(['#7a2a24', '#1f4a52', '#3a4a2a', '#c98f2c', '#17324a']) };
     }
