@@ -45,7 +45,7 @@ Robberies and jobs are open from the start, and robberies aren't missions: you w
 | Pawn shops, chemists, diners, arcades, barbers, parcel depots and food trucks | Each has something to buy, eat, play or change about yourself, and each can be robbed. A pawn shop also swaps your bag of loot for clean money, for a cut. |
 | On the pavement | Bins, mailboxes, parking meters, drinks machines and cash machines can be searched or broken open. Benches are for sitting, and the bus takes you across the island. |
 | Armoured trucks | They drive around the island with guards on board. Stop one and get the back doors open. |
-| Four big robberies | A bank in a volcano, an oil platform, a casino vault and an army convoy, for up to $3.4 million a head. See [The big ones](#the-big-ones). |
+| Four big robberies | An oil platform, a casino vault, an army convoy, and whatever is going on inside the volcano. Up to $3.4 million a head. See [The big ones](#the-big-ones). |
 | Two challenges | Ten rounds in a stadium, or six minutes live on television with every police officer after you. See [Challenges](#challenges). |
 | Jewellers and car showrooms | Smash the glass cases, or drive the show car out through the window. |
 | Second Coat spray shops | Drive in for a new colour. If the police didn't see you go in, they lose you. The same screen registers a stolen car, and then it's yours. |
@@ -142,7 +142,7 @@ Cut the doors open or use explosives, and take what you can carry. Two minutes a
 | **Last One Standing** | Ring the bell in the Cauldron, the stadium of Port Halcyon. Ten rounds: runners, shotguns, bikes, snipers, a cartel and worse. Between two rounds the gates open, and you walk out with the pot or stay for more. After the tenth it's $3.5 million for everybody who is still standing. |
 | **Most Wanted** | The Channel 6 van stands at the beach. Sign up and a helicopter films you for six minutes while the police send everybody they have. Only time on camera counts: stay outside, on land and moving. Cash out at the van after any full minute, or make all six for $2 million. |
 
-The amounts are for each of you, and lost if you die. Both have a gun as an extra for the first time you win.
+The amounts are for each of you, and lost if you die. Win one for the first time and you also get a gun that no shop has ever seen.
 
 ## A home of your own
 
@@ -167,7 +167,7 @@ Three of them are in a class of their own, and they earn money while you play:
 | **Nightfall bunker**, $16 million | Under a weather station in the desert: a blast door, room for twelve cars, a war room, a shooting range, a press that prints money and a rocket you can launch. |
 | **Seventh Heaven**, $60 million | A castle on a cloud, 590 metres up, with a throne, a treasury, a fountain of youth and two boards to jump from. A golden lift takes you there. |
 
-Nobody can see Seventh Heaven but its owner. When you come near, the lift rises out of the square in the garden and the castle appears above it, for you and for whoever came along with you. When you leave, it's gone again.
+Strangers never see Seventh Heaven, only a garden with a sign. When you own it and come near, the lift rises out of the square in the garden and the castle appears above it, for you and for whoever came along with you. When you leave, it's gone again.
 
 Friends who come along with you get into any of your homes. If you'd rather be alone, you can switch that off in the papers of the home. When you leave, they have twelve seconds to follow. If you sell a home you get 70 percent back.
 
