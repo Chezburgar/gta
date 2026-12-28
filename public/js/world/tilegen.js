@@ -44,7 +44,7 @@ export function indexTiles() {
 export class Tile {
   constructor(def) {
     this.def = def; this.id = def.id; this.x0 = def.x0; this.z0 = def.z0; this.H = null; this.W = null;
-    this.boxes = []; this.circs = []; this.surfs = []; this.views = []; this.props = new Map(); this.meshes = []; this.spots = []; this.lamps = []; this.fx = []; this.signals = []; this.homes = []; this.rooms = []; this.stops = []; this.live = false; this.y = 0;
+    this.boxes = []; this.circs = []; this.surfs = []; this.views = []; this.pools = []; this.props = new Map(); this.meshes = []; this.spots = []; this.lamps = []; this.fx = []; this.signals = []; this.homes = []; this.rooms = []; this.stops = []; this.live = false; this.y = 0;
   }
   /** Height on the tile's own mesh. */
   at(x, z) { const fx = (x - this.x0) / TS, fz = (z - this.z0) / TS, a = clamp(fx | 0, 0, 63), b = clamp(fz | 0, 0, 63); return cellHeight(this.H, b * TN + a, fx - a, fz - b); }

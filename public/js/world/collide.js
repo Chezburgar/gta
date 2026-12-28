@@ -26,14 +26,14 @@ const boxSpan = (b, f) => { const ex = Math.abs(b.c) * b.a + Math.abs(b.s) * b.b
 const surfSpan = (s, f) => { const x1 = s.x0 + s.dx * s.l, z1 = s.z0 + s.dz * s.l, m = s.hw; each(Math.min(s.x0, x1) - m, Math.min(s.z0, z1) - m, Math.max(s.x0, x1) + m, Math.max(s.z0, z1) + m, f); };
 
 export function addTile(t) {
-  if (t.H) tiles.set(t.id, t);
+  if (t.H) tiles.set(t.id, t); if (t.pools?.length) pools.push(...t.pools);
   for (const b of t.boxes) boxSpan(b, (c) => c.b.push(b));
   for (const q of t.circs) each(q.x - q.r, q.z - q.r, q.x + q.r, q.z + q.r, (c) => c.c.push(q));
   for (const s of t.surfs) surfSpan(s, (c) => c.s.push(s));
   for (const b of t.views || []) boxSpan(b, (c) => c.v.push(b));
 }
 export function removeTile(t) {
-  if (t.H) tiles.delete(t.id);
+  if (t.H) tiles.delete(t.id); if (t.pools?.length) for (const q of t.pools) { const i = pools.indexOf(q); if (i >= 0) pools.splice(i, 1); }
   const gone = new Set();
   for (const b of t.boxes) boxSpan(b, (c) => gone.add(c));
   for (const q of t.circs) each(q.x - q.r, q.z - q.r, q.x + q.r, q.z + q.r, (c) => gone.add(c));
@@ -91,11 +91,19 @@ export const hollows = [];
 /** Floor of the room inside a mountain a point is in; null if it isn't in one. */
 export function deep(x, z, y, slack = 0) { for (const q of hollows) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && y > q.y0 && y < q.y1) return q.floor(x, z, y, slack); return null; }
 
+/**
+ * Swimming pools: water that stands above the ground it is built on, inside a rim. x, z: its middle, c, s: which way it lies,
+ * a, b: half sizes, y: the water, d: how deep, k: how long the slope is that leads out at the +a end.
+ */
+export const pools = [];
+export function poolAt(x, z, y) { for (const q of pools) { if (y > q.y + 1.2 || y < q.y - q.d - 0.7) continue; const dx = x - q.x, dz = z - q.z; if (Math.abs(dx * q.c + dz * q.s) < q.a && Math.abs(-dx * q.s + dz * q.c) < q.b) return q; } return null; }
+const bottom = (q, x, z) => q.y - 0.35 - (q.d - 0.35) * Math.min(1, (q.a - (x - q.x) * q.c - (z - q.z) * q.s) / q.k);
+
 const hit = { h: 0, kind: 'land', box: null, dhx: 0, dhz: 0 };
 /** Highest walkable surface at or below y + step. */
 // Asked "from the sky" (y left at 1e9) it looks past canopies and the like, so what gets put somewhere stands under them; anything with a real height lands on top.
 export function groundAt(x, z, y = 1e9, step = 0.7) {
-  const sky = y > 1e8, d = sky ? null : deep(x, z, y, 1.6);
+  const sky = y > 1e8; if (pools.length && !sky) { const q = poolAt(x, z, y); if (q) { hit.h = bottom(q, x, z); hit.kind = 'floor'; hit.box = hit.surf = null; hit.deep = false; return hit; } } const d = sky ? null : deep(x, z, y, 1.6);
   const g = d === null ? gridGround(x, z) : null;
   hit.box = null; hit.surf = null; hit.deep = d !== null;
   if (hit.deep) { hit.h = d; hit.kind = 'floor'; } else if (g) { hit.h = g.h; hit.kind = g.walk ? 'walk' : 'road'; } else { hit.h = tileHeight(x, z); hit.kind = 'land'; }

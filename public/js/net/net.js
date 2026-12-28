@@ -18,7 +18,7 @@ import { Mesh } from './mesh.js';
 import { crewWork } from './crew.js';
 
 const V3 = THREE.Vector3, A = new V3(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), TICK = 0.05, R = Math.random;
-const EMO = ['wave', 'cower', 'dance', 'hula', 'robot', 'phone', 'sit', 'hands', 'lean', 'shrug', 'salute', 'sleep'], ACTS = ['roll', 'punch', 'swing', 'throw', 'reload', 'hit', 'grab', 'climb', 'buds'], ARMS = Object.values(VARMS), GN = new Map(GLIST.map((q, i) => [q.id, i]));
+const EMO = ['wave', 'cower', 'dance', 'hula', 'robot', 'phone', 'sit', 'hands', 'lean', 'shrug', 'salute', 'sleep', 'jog', 'lift', 'box', 'keys'], ACTS = ['roll', 'punch', 'swing', 'throw', 'reload', 'hit', 'grab', 'climb', 'buds'], ARMS = Object.values(VARMS), GN = new Map(GLIST.map((q, i) => [q.id, i]));
 const COLS = ['#ff8a5c', '#5fd0ff', '#ffd45e', '#8ce99a', '#ff7eb6', '#b9a2ff', '#6df0d8', '#ffb3a0', '#c5e86c', '#7fb2ff', '#f7a8ff', '#ffe2a8'];
 const num = (x, lo, hi, d = 0) => { x = +x; return Number.isFinite(x) ? clamp(x, lo, hi) : d; }, txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g, '').slice(0, n), hex = (c, d) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : d), ang = (a) => Math.round(wrapAngle(a) / Math.PI * 32767), cm = (x) => clamp(Math.round(x * 100), -32767, 32767);
 /** Only plain values of a sensible size survive. */

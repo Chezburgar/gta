@@ -2,11 +2,12 @@
 // depends on its kind: four sprung tyres, a hull in water, wings or a rotor.
 // Body axes: +x left, +y up, +z forward. Yaw grows to the left.
 import { clamp, lerp, smooth, damp } from '../core/util.js';
-import { groundAt, tileHeight, deep, surfaceKind, near, waterLevel, ceilAt, sizeAt } from '../world/collide.js';
+import { groundAt, tileHeight, deep, surfaceKind, near, waterLevel, ceilAt, sizeAt, poolAt } from '../world/collide.js';
 
 export const GRAV = 11.6;
 const SURF = { road: [1, 0], walk: [0.98, 0], bridge: [1, 0], roof: [0.92, 0], deck: [0.9, 0], grass: [0.74, 0.9], sand: [0.62, 2.2], dirt: [0.8, 0.5], rock: [0.78, 0.8], land: [0.74, 0.9] };
-export const waterY = (x, z, t) => { const l = waterLevel(x, z); return l + (l < 1 ? Math.sin(x * 0.11 + t * 1.1) * 0.1 + Math.sin(z * 0.17 - t * 1.4) * 0.07 : 0); };
+/** y: how high the one asking is, to be told about a swimming pool too. */
+export const waterY = (x, z, t, y) => { const q = y === undefined ? null : poolAt(x, z, y); if (q) return q.y; const l = waterLevel(x, z); return l + (l < 1 ? Math.sin(x * 0.11 + t * 1.1) * 0.1 + Math.sin(z * 0.17 - t * 1.4) * 0.07 : 0); };
 const L = [0, 0, 0], U = [0, 0, 0], F = [0, 0, 0], n = [0, 1, 0], S = [0, 0, 0, 0, 0, 0]; // S: force xyz, torque xyz
 export const basis = (q) => { const { x, y, z, w } = q; L[0] = 1 - 2 * (y * y + z * z); L[1] = 2 * (x * y + z * w); L[2] = 2 * (x * z - y * w); U[0] = 2 * (x * y - z * w); U[1] = 1 - 2 * (x * x + z * z); U[2] = 2 * (y * z + x * w); F[0] = 2 * (x * z + y * w); F[1] = 2 * (y * z - x * w); F[2] = 1 - 2 * (x * x + y * y); };
 export { L as LEFT, U as UP, F as FWD };
