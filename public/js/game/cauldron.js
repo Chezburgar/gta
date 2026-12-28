@@ -108,7 +108,7 @@ function shapes() {
 export class Cauldron extends Heist {
   constructor(g) {
     const B = bowl(); super(g, { ...D, x: B.F.x, z: B.F.z, pin: [B.F.x, B.F.z] }); g.cauldron = this; this.B = B; this.foe = []; this.rise = this.ex = this.hum = this.cntT = 0; this.gy = [0, 0, 0, 0]; this.bars = [null, null, null, null]; this.cols = []; this.shots = []; this.guards = new Lineup(this);
-    this.mcA = { uid: 'mc-midnight', kind: 'ped', sort: 'civ', look: { body: 'm', voice: 0 }, p: new V3(), dist: 0, sayT: 0, head(v) { return v.copy(this.p); } };
+    this.mcA = { uid: 'mc-midnight', vc: 'mc', kind: 'ped', sort: 'civ', look: { body: 'm', voice: 0 }, p: new V3(), dist: 0, sayT: 0, head(v) { return v.copy(this.p); } };
     g.on('blips', (L) => { if (!this.on || !this.S.go || this.shutOut) return; for (const a of this.foe) if (!a.dead) L.push({ x: a.p.x, z: a.p.z, icon: 'dot', col: '#ff2e63', edge: this.foe.length < 5 }); });
     g.on('death', (a) => { if (!this.on || !this.S.go) return; if (a.team === 'ring') { this.ex = Math.min(1, this.ex + 0.22); if (R() < 0.2) this.cheer(0.7); } else if (a.kind === 'player' && this.spot(a.p)) { this.cheer(0.9, 0.72); this.mc('ring dead'); } });
   }

@@ -31,9 +31,12 @@ CAST = {
     'h1': ('hard', 0, {'am_onyx': 0.6, 'am_fenrir': 0.4}, 1.02, 0.93, 'en-us'),
     'h2': ('hard', 0, {'em_alex': 0.4, 'am_fenrir': 0.6}, 1.04, 0.98, 'en-us'),
     'h3': ('hard', 1, {'af_aoede': 0.6, 'ef_dora': 0.4}, 1.04, 0.96, 'en-us'),
+    'mc': ('mc', 0, {'am_fenrir': 0.5, 'bm_george': 0.5}, 1.00, 0.96, 'en-us'),  # the man at the microphone in the Cauldron
+    'tv': ('tv', 1, {'af_bella': 0.6, 'af_nova': 0.4}, 1.12, 1.04, 'en-us'),  # Vicky, Channel 6
 }
 COP = re.compile(r'^(cop|search$|siege$|raid$|post$|hello police$)')
-HARD = re.compile(r'^(cal |van|guard$|yield$|gang)')
+HARD = re.compile(r'^(cal |rig |jack |gold |ring spot$|van|guard$|yield$|gang)')
+SHOW = re.compile(r'^(ring|tv) (?!spot$)')
 ALSO = {'bump', 'dodge', 'hands', 'mugged', 'boom'}  # everybody says these, the hard ones too
 
 
@@ -47,10 +50,12 @@ def casting(say, talks):
     of = lambda role, f: [v for v, c in CAST.items() if c[0] == role and c[1] == f]
     jobs = {v: {} for v in CAST}
     for k, L in say.items():
-        roles = ['cop'] if COP.match(k) else ['hard'] if HARD.match(k) else ['civ', 'hard'] if k in ALSO else ['civ']
+        roles = [{'ring': 'mc', 'tv': 'tv'}[k.split()[0]]] if SHOW.match(k) else ['cop'] if COP.match(k) else ['hard'] if HARD.match(k) else ['civ', 'hard'] if k in ALSO else ['civ']
         for role in roles:
             for f in (0, 1):
                 V = of(role, f)
+                if not V:
+                    continue
                 if k.startswith('chat '):
                     for t in L:
                         jobs[V[int(k[5:]) % len(V)]][t] = k

@@ -5,7 +5,7 @@
 import { hashStr } from '../core/util.js';
 import { SAY } from '../data/lines.js';
 
-const R = Math.random, KEEP = 48, LAW = new Set(['police', 'swat']), HARD = new Set(['army', 'gang', 'cartel', 'sicario', 'capo', 'guard', 'merc']), HOARSE = /^(cal |rig |van|guard|gang)/, BADGE = /^(cop|search|siege|raid|post)/;
+const R = Math.random, KEEP = 48, LAW = new Set(['police', 'swat']), HARD = new Set(['army', 'gang', 'cartel', 'sicario', 'capo', 'guard', 'merc']), HOARSE = /^(cal |rig |jack |gold |ring spot|van|guard|gang)/, BADGE = /^(cop|search|siege|raid|post)/;
 
 export class Voices {
   constructor(A) { this.A = A; this.ix = null; this.packs = new Map(); this.bufs = new Map(); this.on = new Map(); this.late = []; this.warmT = 9; this.open(); }

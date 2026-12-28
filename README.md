@@ -1,6 +1,6 @@
 # Heat Island
 
-An original open-world online crime sandbox that runs in the browser. One volcanic island, 12 by 12 km, with a big city, beaches, farmland, desert, forest and snow. There are 333 vehicles, 300 weapons, 30 jobs, shops, banks, casinos, museums and houses you can walk into and rob, police that hunt you, an airport with planes coming and going, homes, a garage without a limit, nine radio stations, any song from YouTube in the car and in your earbuds, and room for up to 16 players in one session.
+An original open-world online crime sandbox that runs in the browser. One volcanic island, 12 by 12 km, with a big city, beaches, farmland, desert, forest and snow. There are 333 vehicles, over 300 weapons, 30 jobs, shops, banks, casinos, museums and houses you can walk into and rob, four big robberies and two challenges worth millions, police that hunt you, an airport with planes coming and going, 19 homes up to a castle in the clouds, a garage without a limit, nine radio stations, any song from YouTube in the car and in your earbuds, and room for up to 16 players in one session, with voice chat for whoever stands near you.
 
 It is its own game: the island, the characters, the vehicles, the weapons, the sounds and the music were all made for it.
 
@@ -45,6 +45,8 @@ Robberies and jobs are open from the start, and robberies aren't missions: you w
 | Pawn shops, chemists, diners, arcades, barbers, parcel depots and food trucks | Each has something to buy, eat, play or change about yourself, and each can be robbed. A pawn shop also swaps your bag of loot for clean money, for a cut. |
 | On the pavement | Bins, mailboxes, parking meters, drinks machines and cash machines can be searched or broken open. Benches are for sitting, and the bus takes you across the island. |
 | Armoured trucks | They drive around the island with guards on board. Stop one and get the back doors open. |
+| Four big robberies | A bank in a volcano, an oil platform, a casino vault and an army convoy, for up to $3.4 million a head. See [The big ones](#the-big-ones). |
+| Two challenges | Ten rounds in a stadium, or six minutes live on television with every police officer after you. See [Challenges](#challenges). |
 | Jewellers and car showrooms | Smash the glass cases, or drive the show car out through the window. |
 | Second Coat spray shops | Drive in for a new colour. If the police didn't see you go in, they lose you. The same screen registers a stolen car, and then it's yours. |
 | Time trials | A striped arch across the road is a start line. Drive through it and the clock runs. There are 13, with bronze, silver and gold times, and your own best run drives along as a ghost. One of them is a hot lap on the Cinder Ring. |
@@ -52,14 +54,32 @@ Robberies and jobs are open from the start, and robberies aren't missions: you w
 | Honk at somebody | Pull up next to a fast car, or next to another player, and honk. If they accept, the first one across town wins. |
 | Quarter mile | Two strips with start lights. Stop in the free lane and wait for green. |
 | Speed cameras and drift stretches | Twelve cameras keep your top speed, and eight twisty roads count points for going sideways. |
-| Homes | Sixteen are for sale, from a motel room to a penthouse with a hot tub on the roof. See below. |
+| Homes | Nineteen are for sale, from a motel room to a castle on a cloud. See [A home of your own](#a-home-of-your-own). |
+| Jetties | Fifteen around the coast, with boats and jet skis tied up at them. |
 | Airport | Take any plane from the stands or the hangars, from a small propeller plane to an airliner. The planes overhead follow a timetable, the same one for everybody. |
 
 Stolen money is yours once you're away and nobody is after you. Die or get arrested before that and it's gone.
 
 A place that has been robbed closes. Boards go up over the broken windows and a police officer stands outside, two at banks, casinos and museums. A small shop is repaired and restocked after three to five minutes, a bank after six to ten. Everybody on the island sees the same thing, so there is no point in dying and coming straight back.
 
-People also say that something is going on inside the volcano.
+## The big ones
+
+Four robberies that pay more than everything else on the island. You can try them alone, but they're made for a group. There is no level to reach and nothing to accept: go there and start.
+
+| | Where | For each of you |
+| --- | --- | --- |
+| Something inside the volcano | Mount Cinder | about $2.7 million |
+| **Deepwell Nine**, an oil platform with a gold problem | Far out at sea, only by boat or by air | about $3.3 million |
+| **The Jackpot**, the real vault of the Mirage Royale | Below the casino in Mirage Wells | about $3.4 million |
+| **The Gold Run**, an army convoy with a golden truck | On the road, every 15 minutes, on the map all the way | $2 million |
+
+Each one also has a gun that nobody sells. The same rules go for all of them:
+
+- **Everybody gets the full amount.** Nobody has to share.
+- **The crew is whoever is there when it starts.** Latecomers stay out until the next time.
+- **If you die, you're out for that attempt.** The others can carry on.
+- **No cab, bus or job takes you there or away.** Leaving like that counts as leaving the crew.
+- Afterwards the place stays closed for a while, usually 21 minutes.
 
 <details>
 <summary>What is going on inside the volcano (spoiler)</summary>
@@ -84,20 +104,72 @@ Nobody there calls the police. Afterwards the place stays full of lava for 21 mi
 
 </details>
 
+<details>
+<summary>How to rob Deepwell Nine (spoiler)</summary>
+
+1. **Getting there.** Radar watches the sky, and the platform's guns shoot at whatever flies higher than about 15 metres within 430 metres. Come low, or by boat to the landing under the legs.
+2. **The deck.** Guards on three levels. Once somebody sounds the alarm, more arrive from the crew house, down a helicopter's rope and in boats.
+3. **The winch.** It brings the gold up from the sea bed. That takes almost two minutes, and the fuses blow twice on the way.
+4. **The way down.** With the gold on deck the charges in the legs are lit. The tower falls after a minute and a half, and the platform sinks a minute later. Two boats and a helicopter are tied up there.
+
+</details>
+
+<details>
+<summary>How to rob the Mirage Royale (spoiler)</summary>
+
+1. **Two ways in.** The steel door behind the cashier's cage, or the roller door of the loading bay one street further.
+2. **The counting rooms.** Fourteen guards, and beams of light that set off the alarm when you touch them.
+3. **The camera room.** A button there switches the beams off, and three numbers are up on the big screen.
+4. **The door of the vault is a roulette wheel.** It wants those three numbers in the right order. Three wrong ones set off the alarm.
+5. **The alarm** brings the police, and men in suits from two lifts. Five minutes later, or a little over two after the vault opens, gas fills the whole floor.
+6. **The way out.** A van and a car stand in the loading bay.
+
+</details>
+
+<details>
+<summary>How to stop the Gold Run (spoiler)</summary>
+
+The truck leaves Ironside Terminal and reaches Camp Halberd twelve minutes later. Two scouts, an armoured car and a helicopter go with it, and more come when it's attacked. Shoot it, ram it, or block the road.
+
+Cut the doors open or use explosives, and take what you can carry. Two minutes after the doors open, planes bomb the truck. You can also climb behind the wheel and open it somewhere quieter.
+
+</details>
+
+## Challenges
+
+| | |
+| --- | --- |
+| **Last One Standing** | Ring the bell in the Cauldron, the stadium of Port Halcyon. Ten rounds: runners, shotguns, bikes, snipers, a cartel and worse. Between two rounds the gates open, and you walk out with the pot or stay for more. After the tenth it's $3.5 million for everybody who is still standing. |
+| **Most Wanted** | The Channel 6 van stands at the beach. Sign up and a helicopter films you for six minutes while the police send everybody they have. Only time on camera counts: stay outside, on land and moving. Cash out at the van after any full minute, or make all six for $2 million. |
+
+The amounts are for each of you, and lost if you die. Both have a gun as an extra for the first time you win.
+
 ## A home of your own
 
-Every home for sale stands open, so walk in and look around before you buy. The papers are on the small table by the front door, and the phone lists them all under **Homes**. They cost between $24,000 and $2,400,000, and there is no level to reach first.
+Homes stay locked until you buy them. A sign with the price stands in front of each one. It shows pictures of the rooms, and so does the phone under **Homes**, where you can also buy from anywhere. They cost between $24,000 and $60 million, and there is no level to reach first.
+
+No two are alike: every home has its own rooms, furniture and view, and the more it costs, the more there is to do in it.
 
 | In the house | What it does |
 | --- | --- |
 | Bed | You sleep until morning or evening, heal, save, and start here the next time you play. Online the clock belongs to everybody, so it's only a nap. |
 | Safe | Money in the safe stays yours when you die or get arrested. |
-| Garage | One or two cars, depending on the home. Park a car of yours inside and it lives there. |
+| Garage | One to twelve cars, depending on the home. Park a car of yours inside and it lives there. |
 | Wall of guns | Shows your best weapons and fills up your ammo. |
 | Shelf | One cup for every medal you win in races. |
-| The rest | Wardrobe, TV with four channels, music, kitchen, shower, sofa, and a computer to order cars. |
+| The rest | Wardrobe, TV, music, kitchen, shower, sofa, and a computer to order cars. Better homes add a pool, sauna, gym, piano, bar, cinema, wine cellar, dance floor and more. |
 
-The condo and the penthouse are on top of tower blocks. You take the lift, and there's a terrace with a hot tub. Friends can come in and watch TV with you. If you sell a home you get 70 percent back.
+Three of them are in a class of their own, and they earn money while you play:
+
+| | |
+| --- | --- |
+| **Zenith penthouse**, $9.5 million | Three floors on top of a skyscraper: a pool on the edge of the roof, a helicopter, a butler, an aquarium, slot machines and a cinema. |
+| **Nightfall bunker**, $16 million | Under a weather station in the desert: a blast door, room for twelve cars, a war room, a shooting range, a press that prints money and a rocket you can launch. |
+| **Seventh Heaven**, $60 million | A castle on a cloud, 590 metres up, with a throne, a treasury, a fountain of youth and two boards to jump from. A golden lift takes you there. |
+
+Nobody can see Seventh Heaven but its owner. When you come near, the lift rises out of the square in the garden and the castle appears above it, for you and for whoever came along with you. When you leave, it's gone again.
+
+Friends who come along with you get into any of your homes. If you'd rather be alone, you can switch that off in the papers of the home. When you leave, they have twelve seconds to follow. If you sell a home you get 70 percent back.
 
 ## The police only know what they're told
 
@@ -114,6 +186,14 @@ A crime alone brings nobody. Somebody has to report it first.
 | A police officer who sees it | Look around first. |
 
 The police then drive to the place that was reported and search around it. They only chase you once they've seen you.
+
+## Talk to people nearby
+
+Hold `Y` and players within 45 metres hear you. The closer they are, the louder you are, and walls muffle it. Press `Y` twice to keep the microphone open. On a phone there is a button for it.
+
+The game asks before it uses the microphone for the first time. Your voice goes straight to the players around you, and to nobody who is out of earshot. Under Settings you can switch it off or leave it open all the time, and the list of players lets you mute somebody.
+
+In the text chat you choose between **Everyone** and **Nearby**.
 
 ## The radio is yours
 
@@ -224,6 +304,7 @@ To use another Supabase project, run `supabase/migrations/20261227000000_heat_me
 | Helicopter or plane up and down | `Space`, `C` |
 | Parachute | `Space` while falling |
 | Phone, map, jobs, chat | `B`, `M`, `J`, `T` |
+| Talk to people nearby | hold `Y`, or press it twice |
 | Full screen | `F11`, or the button on the title screen and in the pause menu |
 
 The full list is under Controls on the title screen.
@@ -234,6 +315,7 @@ The full list is under Controls on the title screen.
 - Players are connected to each other directly and every computer runs its own surroundings. That keeps hosting cheap, but it also means a determined cheater can cheat. For fair fights, use a private room.
 - Automated tests have run with up to five players at once. Sixteen is the limit in the code, not something that has been tried.
 - Playing through the relay was tested with a local TURN server. With Metered, only logging in was tested.
+- Voice chat was tested with simulated microphones in Chromium, not yet with real people, on an iPhone or in Firefox.
 - Phones were only simulated. On an iPhone the volume of YouTube songs follows the phone's own volume buttons, because Safari doesn't let a page change it.
 - The game lowers its own resolution when it runs slowly. Graphics quality is under Settings.
 
@@ -251,12 +333,15 @@ There is no build step: edit a file, reload the page.
 | Homes for sale and their prices | `public/js/data/homes.js` |
 | Rooms you can walk into | `public/js/world/interiors.js`, `public/js/world/dwell.js` |
 | Robberies | `public/js/game/venues.js`, `public/js/game/cashvan.js` |
+| Big robberies and challenges | `heist.js` for the rules, then `caldera.js`, `platform.js`, `jackpot.js`, `bullion.js`, `cauldron.js` and `wanted.js`, all in `public/js/game/` |
+| Who sees the castle, and when | `public/js/game/veil.js` |
 | What people say | `public/js/data/lines.js` |
 | Shop screens | `public/js/ui/shops.js` |
 | Planes and helicopters overhead | `public/js/game/flights.js` |
 | Built-in radio stations | `public/js/audio/radio.js` |
 | Radio studio | `public/js/ui/desk.js`, `supabase/functions/heat-radio/` |
 | Music from YouTube | `public/js/audio/tube.js`, `public/js/ui/music.js` |
+| Voice chat | `public/js/audio/voice.js` |
 | Network | `public/js/net/`, `server/server.js` |
 | Meeting point for plain web hosting | `supabase/functions/heat-meet/` |
 | A copy without multiplayer | add `data-online="off"` to the `<html>` tag in `public/index.html` |
@@ -271,6 +356,12 @@ If you change the shape of the island, paint the two map images again. This need
 
 ```bash
 node tools/bake-map.mjs
+```
+
+If you change a home, take new pictures of it for the sales page. Add a part of its name to do only that one:
+
+```bash
+node tools/homes.mjs flamingo
 ```
 
 Three.js draws the graphics (MIT licence, in `public/vendor`). The fonts are Shrikhand and Barlow Condensed (Open Font License, in `public/fonts`). The voices were made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). They are computer voices and belong to no real person.

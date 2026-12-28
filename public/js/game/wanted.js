@@ -23,7 +23,7 @@ export class Wanted {
   constructor(g) {
     this.g = g; g.wanted = this; this.on = false; this.known = true; this.run = null; this.sided = false; this.prog = {}; this.parts = []; this.fly = null; this.talkT = 0; (g.big ||= []).push(this);
     this.D = { id: 'mw', name: 'Most Wanted', icon: 'tv', col: '#ff2e63', sort: 'dare', hard: 4, pin: [X, Z], pay: 'Up to $2 million each', about: 'Channel 6 has a van on the beach and a helicopter in the air, and they need a star. Go live, and every police car on the island comes for you while everybody watches. The longer you stay on camera, the more they pay: up to six minutes.', fine: 'Nothing to sign up for. The clock only runs while the helicopter can see you: outside, on dry land and on the move. Bring the money home by going back to the van after any full minute, or by lasting all six. Get killed or arrested, and you get nothing. Friends can go live too, each with their own clock.' };
-    this.vicky = { uid: 'tv-vicky', kind: 'ped', sort: 'civ', look: { body: 'f', voice: 3 }, p: new V3(), dist: 0, sayT: 0, head(v) { return v.copy(this.p); } };
+    this.vicky = { uid: 'tv-vicky', vc: 'tv', kind: 'ped', sort: 'civ', look: { body: 'f', voice: 3 }, p: new V3(), dist: 0, sayT: 0, head(v) { return v.copy(this.p); } };
     g.on('blips', (L) => { const w = this.wait(); L.push({ x: X, z: Z, icon: 'tv', col: this.D.col, label: w ? `${this.D.name}: off the air for another ${Math.ceil(w / 60)} min` : this.D.name, edge: !!this.run?.min }); });
     g.on('busted', () => this.lose('bust')); g.on('death', (a) => a === g.player && this.lose('dead'));
   }
