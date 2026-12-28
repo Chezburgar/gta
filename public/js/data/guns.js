@@ -223,6 +223,7 @@ Reef Shark|lava|.7|teal,black|mag30 s=holo muz=comp fg=vert
 Killer Queen|lava|.9|violet,gold|mag40 s=holo fg=ang muz=brake mag=drum
 Tiger Lily|lava|.68|papaya,ivory|sty=ak mag30 magc s=dot
 Barnacle Deck Rifle|barnacle|.3|nickel,black|L.4 hg=poly hc st=skel mag30
+Prime Time|tetsuba|1|white,red|sty=block mag50 rpm820 s=holo muz=supp fg=vert L.42 dmg40 uniq
 Backyard Special|shed|.02|rust,brown|mag20 hg=rib st=wire handle L.32`,
 dmr: `
 Woodpecker 7.62|grackle|.4|black,black|L.48 hl.28 mag20 s=scope fg=bipod

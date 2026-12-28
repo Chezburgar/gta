@@ -12,7 +12,7 @@ export class Spray {
   register(v, paint = v.paint, mods = v.mods, tune = v.tune || {}) { const g = this.g, L = g.life, c = L.own(v.id, paint.slice(), mods, { ...tune }); c.st = 1; v.car = c; c.uidv = v.uid; v.locked = false; v.owner = g.myId; v.spot = null; L.out.set(c, v); L.addXp(80); g.prof.save(); return c; }
   shut(r, on) { this.g.venues.set(r, 'sh', on ? 1 : 0); this.g.sfx?.('shutter', { x: r.shut.x, y: r.shut.y + 2, z: r.shut.z }); }
   /** Are the police looking, or do they know you are in here? */
-  watched() { const H = this.g.heat; return !!H?.level && (H.seen || H.known >= 0); }
+  watched() { const H = this.g.heat; return !!H?.level && (H.seen || H.known >= 0 || !!H.pin); }
   start(r, v, o) { if (this.work) return; this.work = { r, v, o, t: 0, puff: 0, hiss: 0, clean: !this.watched() }; this.shut(r, true); }
   update(dt) {
     const g = this.g, W = this.work; if (!W) return; const { v, r, o } = W, p = g.player; if (v.gone || v.dead || p.dead || !r.on) { this.work = null; if (r.on) this.shut(r, false); return; } W.t += dt; Object.assign(v.ctl, { thr: 0, steer: 0, hand: 1, boost: 0 }); v.v.x *= 0.9; v.v.z *= 0.9; p.wx = p.wz = 0;
