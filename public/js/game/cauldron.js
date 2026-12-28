@@ -146,7 +146,7 @@ export class Cauldron extends Heist {
   changed(k, old) {
     const g = this.g, S = this.S, p = g.player, t = g.time; if (k === 'go' && !old) this.enlist(); if (k === 'vd' && !old) { this.jot(); if (this.on && p && !p.dead && this.role(p) === 1 && this.k(p.p) < RIM + 0.05) this.won(); } if (!this.on || !p) return; const me = !p.dead && this.role(p) === 1 && this.k(p.p) < 1;
     if (k === 'go' && !old) { this.ex = 1; g.audio?.need?.(['crowd', 'cheer', 'ringside']); g.sfx?.('ringside', p.p); setTimeout(() => this.cheer(1), 900); this.mc('ring open'); }
-    else if (k === 'wt' && S.wt > old) { this.ex = 1; this.cheer(0.9); if (me) { g.hud?.banner(`Round ${S.wv}`, ROUNDS[S.wv - 1]?.[0] || '', 'count', 2300); g.sfx?.('ringside', p.p); this.mc(`ring w${S.wv}`); if (S.wv === LAST) g.hud?.note('Red circles on the grass: that’s where the big gun is about to hit. Don’t be there.', 'target', true); } }
+    else if (k === 'wt' && S.wt > old) { this.ex = 1; this.cheer(0.9); if (me) { g.hud?.banner(`Round ${S.wv}`, ROUNDS[S.wv - 1]?.[0] || '', 'act', 2300); g.sfx?.('ringside', p.p); this.mc(`ring w${S.wv}`); if (S.wv === LAST) g.hud?.note('Red circles on the grass: that’s where the big gun is about to hit. Don’t be there.', 'target', true); } }
     else if (k === 'br' && S.br > old) { this.ex = 1; this.cheer(1); if (!me) return; g.sfx?.('win', p.p); this.supplies(); g.hud?.note(`<b>Round ${S.wv} is over.</b> The gates are open: walk out with <b>${fmtMoney(POT[S.wv - 1])}</b>, or stay for more.`, 'trophy'); if (t - S.br < 3) this.mc('ring rest'); }
   }
   /** Something for everybody who stays, around the bell. */
