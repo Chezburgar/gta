@@ -46,7 +46,7 @@ export class Living {
   /** Who is in there without a key: the owner has left, the home has just been sold, or they came down through the roof. */
   bounce(r) {
     const g = this.g, p = g.player; if (!p || p.dead || this.riding || g.loading || !(this.within(r, p.p, 0.4) || (r.over && g.veil?.aloft(p)))) { r.hint = 0; return; }
-    if (!r.sold && g.time - (r.okT ?? -99) < STAY) { if (!r.hint) { r.hint = 1; g.hud?.note('Whoever lives here has left. Time to go for you too.', 'home'); } return; }
+    if (!r.sold && g.time - (r.okT ?? -99) < STAY) { if (!r.hint) { r.hint = 1; let home = false; for (const A of this.V.players()) if (A !== p && this.key(A, r.id) && (this.within(r, A.p) || (r.over && g.veil?.aloft(A)))) home = true; g.hud?.note(home ? 'Whoever lives here wants to be alone now. Time to go.' : 'Whoever lives here has left. Time to go for you too.', 'home'); } return; }
     this.out(r, r.sold ? 'Signed and sold. The door closes behind you.' : r.hint ? 'The door closes behind you.' : 'You don’t live here. The alarm says so, politely, and shows you out.'); r.hint = 0;
   }
   /** Out on the pavement in front of the house. */
@@ -100,15 +100,15 @@ export class Living {
   tick(r, dt) {
     const g = this.g, V = this.V, E = r.entry; if (!r.leafH) return; r.host = this.hosted(r); const ok = this.welcome(r); if (ok) { r.okT = g.time; r.sold = false; } else if (r.d < (r.over ? 90 : 60)) this.bounce(r); if (r.tough !== !ok) { r.tough = !ok; for (const c of r.panes || []) c.tough = !ok; }
     // a door opens for whoever may come in, and for everybody who wants to leave
-    const L = [...V.players()], by = (s, far) => L.some((P) => !P.dead && !P.veh && Math.abs(P.p.y - s.y) < 1.6 && Math.hypot(P.p.x - s.x, P.p.z - s.z) < far && (r.host || this.key(P, r.id) || this.within(r, P.p, 0.1))), near = by(E, 2.1);
-    for (const s of r.slides || []) { const on = by(s, 1.9), was = s.k; s.k = damp(s.k, on ? 1 : 0, on ? 8 : 3.4, dt); if (on && was < 0.03 && s.k >= 0.03 && r.d < 30) g.sfx?.('doorOpen', s); if (Math.abs(s.k - was) > 1e-4) this.glide(s); this.bar(r, s, !on && s.k < 0.3); }
-    const was = r.swH; r.swH = damp(r.swH, near ? 1 : 0, near ? 7 : 3, dt); if (near && was < 0.04 && r.swH >= 0.04 && r.d < 30) g.sfx?.('doorOpen', E); r.leafH.rotation.y = E.yaw + r.swH * 1.72; if (r.leafB) r.leafB.rotation.y = E.yaw + Math.PI - r.swH * 1.72; this.wall(r, 'colH', !near && r.swH < 0.25);
-    if (r.gate) this.garage(r, dt); else if (r.slots?.length && this.own(r.id) && (r.parkT = (r.parkT || 0) - dt) <= 0) { r.parkT = 0.5; this.parked(r); } if (r.d < 60) for (const F of r.flames || []) { const t = g.time; F.children.forEach((m, i) => { const k = 0.75 + 0.35 * Math.sin(t * (9 + i * 1.7) + i * 2); m.scale.set(0.9 + 0.2 * Math.sin(t * 7 + i), k, 1); m.rotation.z = Math.sin(t * 5 + i) * 0.12; }); }
+    const L = [...V.players()], by = (s, far) => L.some((P) => !P.dead && !P.veh && Math.abs(P.p.y - s.y) < 1.6 && Math.hypot(P.p.x - s.x, P.p.z - s.z) < far && (r.host || this.key(P, r.id) || this.within(r, P.p, 0.1))), near = by(E, 2.1), p = g.player, shut = !ok && !!p && !this.within(r, p.p);   // (nobody slips in behind the owner)
+    for (const s of r.slides || []) { const on = by(s, 1.9), was = s.k; s.k = damp(s.k, on ? 1 : 0, on ? 8 : 3.4, dt); if (on && was < 0.03 && s.k >= 0.03 && r.d < 30) g.sfx?.('doorOpen', s); if (Math.abs(s.k - was) > 1e-4) this.glide(s); this.bar(r, s, shut || (!on && s.k < 0.3)); }
+    const was = r.swH; r.swH = damp(r.swH, near ? 1 : 0, near ? 7 : 3, dt); if (near && was < 0.04 && r.swH >= 0.04 && r.d < 30) g.sfx?.('doorOpen', E); r.leafH.rotation.y = E.yaw + r.swH * 1.72; if (r.leafB) r.leafB.rotation.y = E.yaw + Math.PI - r.swH * 1.72; this.wall(r, 'colH', shut || (!near && r.swH < 0.25));
+    if (r.gate) this.garage(r, dt, shut); else if (r.slots?.length && this.own(r.id) && (r.parkT = (r.parkT || 0) - dt) <= 0) { r.parkT = 0.5; this.parked(r); } if (r.d < 60) for (const F of r.flames || []) { const t = g.time; F.children.forEach((m, i) => { const k = 0.75 + 0.35 * Math.sin(t * (9 + i * 1.7) + i * 2); m.scale.set(0.9 + 0.2 * Math.sin(t * 7 + i), k, 1); m.rotation.z = Math.sin(t * 5 + i) * 0.12; }); }
     if (r.screens) this.tv(r, dt); if (r.d < 40) for (const q of r.tubs || []) if (R() < dt * 5) g.fx?.steam?.(...q); this.comforts.tick(r, dt); this.lux.tick(r, dt);
   }
-  garage(r, dt) {
+  garage(r, dt, shut) {
     const g = this.g, s = r.gateAt, fx = Math.sin(s.yaw), fz = Math.cos(s.yaw), at = (q, m) => { const dx = q.x - s.x, dz = q.z - s.z, f = dx * fx + dz * fz, u = Math.abs(dx * fz - dz * fx); if (Math.abs(q.y - s.y) > (s.blast ? 6 : 2.5)) return false; if (f <= 0 && r.gar) { const x = lx(r, q.x, q.z), z = lz(r, q.x, q.z); return x > r.gar[0] && x < r.gar[2] && z > r.gar[1] && z < r.gar[3] + 0.5; } return u < s.w / 2 + 0.6 && f > 0 && f < m && ok; }; let want = false, ok = false; for (const P of this.V.players()) { ok = r.host || this.key(P, r.id); if (!P.dead && at(P.p, P.veh ? (s.blast ? 26 : 10) : 3)) want = true; } if (!want) for (const v of g.vehNear(s.x, s.z, 5)) if (Math.abs((v.p.x - s.x) * fx + (v.p.z - s.z) * fz) < v.body.L / 2 + 0.25) want = true;
-    const o = r.gk; r.gk = clamp(r.gk + (want ? -dt : dt) / 0.9, 0, 1); if (o !== r.gk && (o === 0 || o === 1) && r.d < 40) g.sfx?.('clunk', s); const m = r.gate; m.visible = r.gk > 0.03; m.scale.y = Math.max(0.02, s.h * r.gk); m.position.y = s.y + s.h * (1 - r.gk); this.wall(r, 'colG', r.gk > 0.45);
+    const o = r.gk; r.gk = clamp(r.gk + (want ? -dt : dt) / 0.9, 0, 1); if (o !== r.gk && (o === 0 || o === 1) && r.d < 40) g.sfx?.('clunk', s); const m = r.gate; m.visible = r.gk > 0.03; m.scale.y = Math.max(0.02, s.h * r.gk); m.position.y = s.y + s.h * (1 - r.gk); this.wall(r, 'colG', shut || r.gk > 0.45);
     r.parkT = (r.parkT || 0) - dt; if (r.parkT > 0 || !r.slots || !this.own(r.id)) return; r.parkT = 0.5; this.parked(r);
   }
   /** Cars that live here stand here while you are around. Whatever you leave inside moves in. */
