@@ -26,7 +26,7 @@ export function shape(label) {
 }
 /** The block in the distance. */
 export function homeFar(C, F, label) {
-  const { D, H, oz, up, ys, R, sky, tw } = shape(label), n = R.length; if (up < 0) return; const top = H + (D.roof === 'gable' ? 1.2 : 0); if (sky) C.far(F, 0, 0, ...tw, 0, up, D.base, lin(D.baseTint), 0.4); const one = R.every((q) => q.every((v, i) => near(v, R[0][i])));
+  const { D, H, oz, up, ys, R, sky, tw } = shape(label), n = R.length; if (up < 0 || D.site === 'cloud') return; const top = H + (D.roof === 'gable' ? 1.2 : 0); if (sky) C.far(F, 0, 0, ...tw, 0, up, D.base, lin(D.baseTint), 0.4); const one = R.every((q) => q.every((v, i) => near(v, R[0][i])));
   (one ? [R[0]] : R).forEach(([x0, z0, x1, z1], i) => C.far(F, (x0 + x1) / 2, oz + (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, up + (i ? FL + ys[i] : 0), up + (one || i === n - 1 ? top : FL + ys[i + 1]), D.wall, lin(D.tint), 0.3));
 }
 /** Splits one storey into rooms and the walls between them. */

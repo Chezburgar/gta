@@ -1,7 +1,8 @@
 // Three homes with a block to themselves: the tower in the middle of town, the weather station in the
 // desert with something underneath, and the garden below the castle on the cloud. ESTATE lays out the
 // plot at street level, SITE adds what belongs to the house. The castle's cloud, towers and terrace are
-// drawn by world/heaven.js, because they can be seen from half the island.
+// drawn by world/heaven.js. All of that castle, down to the gate at the street, is only there for its
+// owner and whoever comes along (game/veil.js): what stands on the ground for them is in rise().
 import { COL as C_, PAL, lin } from './buildings.js';
 import { DIR, mul, GLASS, CHROME, GOLD, INK } from './interiors.js';
 import { Frame } from './builders.js';
@@ -75,20 +76,23 @@ export const ESTATE = {
       for (const [X, Z, r] of [[-38, 26, 0.1], [-38, 29.2, 0], [30, 30, 1.4]]) { C.inst('container', f, X, Z, y, r, 1, rng.pick(PAL.metal)); C.box(f.child(X, Z, r), 0, 0, 6.05, 1.22, y, 2.6 + y); } C.inst('wreck', f, 36, 12, y, 0.6, 1, rust, 1.0); for (let k = 0; k < 7; k++) C.inst('barrel', f, -30 + (k % 4) * 0.75, 21 + (k >> 2) * 0.8, y, k, 1, null, 0.35); for (let k = 0; k < 5; k++) C.inst('crate', f, 26 + (k % 3) * 1.5, 25 + (k > 2 ? 1.5 : 0), y, k * 0.2, 1, null, 0.6); for (let k = 0; k < 12; k++) { const X = rng.range(-A + 4, A - 4), Z = rng.range(-E + 4, E - 4); if (Math.abs(X) > 11 && Math.hypot(X + 31, Z + 18) > 8 && Math.hypot(X - 24, Z + 20) > 11) (k % 3 ? C.inst('bush', f, X, Z, y, k, 0.7, [0.9, 0.8, 0.5], 0) : C.tree('cactus', f, X, Z, y, rng, 1)); }
     },
   },
-  // a formal garden, and in the middle of it four golden rails that go straight up
+  // a formal garden with a round square in it, where on some days four golden rails go straight up
   cloud: {
     cut: [], ground: 'grass', tint: LAWN, kerb: { trees: ['palm'], treeGap: 0.05, plain: true },
     lay(C, f, A, E, rng) {
       const y = CURB, { x: X, z: Z } = SHAFT, P = PORTS.cloud, x0 = P.xs[0] - P.w / 2, x1 = P.xs.at(-1) + P.w / 2, stone = [1.12, 1.08, 1];
-      C.gr.rect(f, X - 4, Z, X + 4, E + 0.4, y + 0.02, 'plaza', stone); C.gr.disc(f.X(X, Z), f.y + y + 0.025, f.Z(X, Z), 10.5, 44, 'plaza', stone); C.gr.rect(f, x1 + 0.4, 25, A - 4, 28, y + 0.018, 'plaza', stone); C.gr.rect(f, x0 - 0.4, P.z - 5, x1 + 0.4, E + 3.3, y + 0.03, 'concrete', [1.1, 1.06, 1]); carport(C, f, P.xs, P.w, P.z, MARBLE, AMBER);
+      C.gr.disc(f.X(X, Z), f.y + y + 0.035, f.Z(X, Z), 4.3, 36, 'marble', [1.1, 1.04, 0.92]); C.gr.disc(f.X(X, Z), f.y + y + 0.045, f.Z(X, Z), 3.6, 36, 'plaza', stone); C.gr.rect(f, X - 4, Z, X + 4, E + 0.4, y + 0.02, 'plaza', stone); C.gr.disc(f.X(X, Z), f.y + y + 0.025, f.Z(X, Z), 10.5, 44, 'plaza', stone); C.gr.rect(f, x1 + 0.4, 25, A - 4, 28, y + 0.018, 'plaza', stone); C.gr.rect(f, x0 - 0.4, P.z - 5, x1 + 0.4, E + 3.3, y + 0.03, 'concrete', [1.1, 1.06, 1]);
       for (const s of [-1, 1]) { for (let k = 0; k < 4; k++) C.tree('palm', f, X + s * 6.3, 27 + k * 5.4, y, rng, 0.95); basin(C, f, X + s * 19, 26.5, 4.2, y, MARBLE, true); parterre(C, f, X + s * 19 - 9, 13, X + s * 19 + 9, 40, 'nsew'); parterre(C, f, X + s * 19 - 6, 33.5, X + s * 19 + 6, 37.5, ''); parterre(C, f, X + s * 19 - 6, 15.5, X + s * 19 + 6, 19.5, ''); }
-      // the pavilion round the shaft
+      for (let k = 0; k < 16; k++) { const u = rng.range(-A + 4, A - 4), v = rng.range(-E + 3, -6); C.tree(rng.pick(['palm', 'oak', 'elm', 'maple']), f, u, v, y, rng, 1); } for (let k = 0; k < 8; k++) C.tree('palm', f, rng.range(34, A - 3), rng.range(-2, 22), y, rng, 0.9); parterre(C, f, -12, -20, 12, -4, 'ns'); basin(C, f, 0, -12, 3.2); for (const [u, v, r] of [[-8.4, 7.5, 0.6], [8.4, 7.5, -0.6], [-8.4, 21, 2.5], [8.4, 21, -2.5]]) C.inst('bench', f, u, v, y, r, 1, null, 0.5);
+    },
+    /** What only some people get to see down here: the roof over their cars, the pavilion round the shaft and the gate at the street. */
+    rise(C, f, A, E) {
+      const y = CURB, { x: X, z: Z } = SHAFT, P = PORTS.cloud, x0 = P.xs[0] - P.w / 2, x1 = P.xs.at(-1) + P.w / 2; carport(C, f, P.xs, P.w, P.z, MARBLE, AMBER); void A;
       C.pb.cyl(f, X, Z, 4.3, 4.3, y, y + 0.14, 32, MARBLE); C.circ(f, X, Z, 4.25, y - 0.4, y + 0.14); for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * 6.2832, u = X + Math.cos(a) * 3.5, v = Z + Math.sin(a) * 3.5; C.pb.cyl(f, u, v, 0.34, 0.3, y, y + 0.5, 12, GOLD); C.pb.cyl(f, u, v, 0.2, 0.17, y + 0.5, 5.6, 12, MARBLE); C.pb.cyl(f, u, v, 0.2, 0.34, 5.6, 6.0, 12, GOLD); C.circ(f, u, v, 0.34, y, 6); }
       for (let k = 0; k < 24; k++) { const a = k / 24 * 6.2832, b = (k + 1) / 24 * 6.2832, p = (r, h, t) => [X + Math.cos(t) * r, h, Z + Math.sin(t) * r]; for (const [r0, h0, r1, h1, c] of [[4.0, 6.0, 4.0, 6.5, MARBLE], [4.0, 6.5, 3.2, 7.7, GOLD], [3.2, 7.7, 2.15, 8.3, GOLD], [2.15, 8.3, 2.15, 6.0, MARBLE], [2.15, 6.0, 4.0, 6.0, MARBLE]]) C.pb.quad(f, [...p(r0, h0, b), ...p(r0, h0, a), ...p(r1, h1, a), ...p(r1, h1, b)], c); } for (let k = 0; k < 16; k++) { const a = k / 16 * 6.2832; C.gb.box(f, X + Math.cos(a) * 2.9, Z + Math.sin(a) * 2.9, 0.08, 0.08, 5.92, 5.99, SHINE); }
       { const up = shape('Seventh Heaven').up; for (const s of [-1, 1]) for (const q of [-1, 1]) C.circ(f, X + s * 1.27, Z + q * 1.27, 0.12, y, up); }
       // the gate at the street
       for (const s of [-1, 1]) { C.pb.box(f, X + s * 5.4, E - 2, 0.7, 0.7, y, 5.4, MARBLE); C.pb.box(f, X + s * 5.4, E - 2, 0.85, 0.85, y, y + 0.7, MARBLE); C.box(f, X + s * 5.4, E - 2, 0.8, 0.8, y, 5.4); for (let k = 0; k < 6; k++) { const u = X + s * (8 + k * 3.6); if (u > x0 - 2 && u < x1 + 2) continue; C.pb.box(f, u, E - 2, 1.8, 0.16, y, 1.0, MARBLE); C.pb.box(f, u, E - 2, 1.8, 0.22, 1.0, 1.12, GOLD, true); C.box(f, u, E - 2, 1.8, 0.2, y, 1.12); } } C.pb.box(f, X, E - 2, 6.3, 0.62, 5.4, 6.0, MARBLE, true); C.pb.box(f, X, E - 2, 6.4, 0.7, 6.0, 6.12, GOLD, true); C.slab(f, X, E - 2, 6.3, 0.7, 5.4, 6.12, 'roof'); letters(C.gb, f, 'SEVENTH HEAVEN', X, 6.26, E - 1.9, 0.8, SHINE, 0.045); for (const s of [-1, 1]) ball(C.pb, f, X + s * 5.7, 6.56, E - 2, 0.46, GOLD, 6);
-      for (let k = 0; k < 16; k++) { const u = rng.range(-A + 4, A - 4), v = rng.range(-E + 3, -6); C.tree(rng.pick(['palm', 'oak', 'elm', 'maple']), f, u, v, y, rng, 1); } for (let k = 0; k < 8; k++) C.tree('palm', f, rng.range(34, A - 3), rng.range(-2, 22), y, rng, 0.9); parterre(C, f, -12, -20, 12, -4, 'ns'); basin(C, f, 0, -12, 3.2); for (const [u, v, r] of [[-8.4, 7.5, 0.6], [8.4, 7.5, -0.6], [-8.4, 21, 2.5], [8.4, 21, -2.5]]) C.inst('bench', f, u, v, y, r, 1, null, 0.5);
     },
   },
 };

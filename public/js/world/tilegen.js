@@ -7,7 +7,7 @@ import { terrainHeight, biome, waterLevel, districtAt, desertness, forestness, f
 import { nodes, edges, features, circuit, roadGap, pointAt, alongTo } from './roads.js';
 import { FacadeBuf, SolidBuf, SignBuf, GroundBuf, RoomBuf, Frame, WHITE } from './builders.js';
 import { GID, GROUNDS } from '../render/textures.js';
-import { blockJobs, runBlock, TREE } from './city.js';
+import { blockJobs, runBlock, skyLot, raiseSky, TREE } from './city.js';
 import { makeBox, makeWedge, makeCirc, makeSurf, crossed, cellHeight, TN, TS } from './collide.js';
 import { buildCaldera, HOLES, LOT } from './caldera.js';
 import { buildFeature, buildPier, buildCircuitExtras, beachThings, PIER, JETTIES } from './roadside.js';
@@ -38,6 +38,7 @@ export function indexTiles() {
   }
   lot(PIER.x - 40, PIER.z0, PIER.x + 40, PIER.z1, { name: 'pier', pier: true });
   lot(LOT.x0, LOT.z0, LOT.x1, LOT.z1, { name: 'caldera', caldera: true });
+  { const s = skyLot(); if (s) lot(s.x0, s.z0, s.x1, s.z1, s); }
 }
 
 // ---------------------------------------------------------------- build context handed to every generator
@@ -335,6 +336,7 @@ export function* buildTile(def) {
   for (const f of def.feats) { buildFeature(C, f); yield; }
   if (def.pier) { buildPier(C); yield; }
   if (def.caldera) yield* buildCaldera(C, terrainHeight);
+  if (def.veil) { raiseSky(C, def.poi); yield; }
   if (def.ring.length) buildCircuitExtras(C, def);
   if (!def.lot) { yield* plants(C, t); if (def.z1 > 5050 && def.z0 < 5400 && Math.abs(def.x0 + 728) < 1900) beachThings(C, t); }
   out.facade = C.fb.geometry(); yield; out.prop = C.pb.geometry(); yield; out.ground = C.gr.geometry(); out.glow = C.gb.geometry(); out.sign = C.sb.geometry(); out.room = C.rm.geometry(); out.glass = C.gl.geometry(); yield; if (t.cave) { out.cave = t.cave.geometry(); out.lava = t.lava; t.cave = t.lava = null; yield; }

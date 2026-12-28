@@ -71,7 +71,7 @@ export class Venues {
 
   // ---------------------------------------------------------------- rooms coming and going
   scan() {
-    const g = this.g, c = g.player ? g.player.p : g.camPos, L = []; for (const t of g.world.live.values()) if (t.rooms) for (const r of t.rooms) { r.d = Math.hypot(r.x - c.x, r.z - c.z); if (r.d < 130) L.push(r); r.near = inside(r, c, 1) ? -1 : Math.max(0, r.d - Math.min(r.a, (r.b - r.zb) / 2)); } for (const r of this.hot) if (!L.includes(r)) this.close(r); L.sort((a, b) => a.near - b.near); this.hot = L; this.halls = L.filter((r) => !r.out); let left = [10, 16, 26, 34][g.q];
+    const g = this.g, c = g.player ? g.player.p : g.camPos, L = []; for (const t of g.world.live.values()) if (t.rooms && !g.world.sleeps(t)) for (const r of t.rooms) { r.d = Math.hypot(r.x - c.x, r.z - c.z); if (r.d < 130) L.push(r); r.near = inside(r, c, 1) ? -1 : Math.max(0, r.d - Math.min(r.a, (r.b - r.zb) / 2)); } for (const r of this.hot) if (!L.includes(r)) this.close(r); this.living.stub(); L.sort((a, b) => a.near - b.near); this.hot = L; this.halls = L.filter((r) => !r.out); let left = [10, 16, 26, 34][g.q];
     for (const r of L) { if (!r.on) this.open(r); const S = this.st(r.id); if (S.u && g.time > S.u) { if (!S.cl && this.crowdIn(r)) S.u = g.time + 45; else this.reset(r); } this.closed.scan(r); for (const q of r.men) left -= this.keep(r, q, left > 0); }
   }
   open(r) { r.on = true; r.onT = this.g.time; r.fresh = true; r.men = this.cast(r); if (r.poi) r.poi.room = r; this.furnish(r); this.show(r); r.fresh = false; r.rang = !!this.st(r.id).al; }

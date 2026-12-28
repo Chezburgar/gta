@@ -38,14 +38,14 @@ export class Living {
   /** Has this person got the key? */
   key(A, id) { return A === this.g.player ? this.own(id) : !!this.g.net?.peers.get(A.uid)?.hm?.has(id); }
   /** An owner who is at home or on the way there lets in whoever comes along. */
-  hosted(r) { const g = this.g, far = r.over ? 110 : r.hatch ? 75 : Math.hypot(r.a, r.b) + 24; for (const A of this.V.players()) if (!A.dead && this.key(A, r.id) && (A === g.player ? g.prof.set.guests !== false : g.net.peers.get(A.uid).hg) && Math.hypot(A.p.x - r.x, A.p.z - r.z) < far) return true; return false; }
+  hosted(r) { const g = this.g, far = r.over ? 200 : r.hatch ? 75 : Math.hypot(r.a, r.b) + 24; for (const A of this.V.players()) if (!A.dead && this.key(A, r.id) && (A === g.player ? g.prof.set.guests !== false : g.net.peers.get(A.uid).hg) && Math.hypot(A.p.x - r.x, A.p.z - r.z) < far) return true; return false; }
   /** May you be in here? */
   welcome(r) { return this.own(r.id) || !!r.host; }
   /** Really inside, between the walls. A terrace doesn't count, and neither does the roof. */
   within(r, p, m = 0) { const y = p.y - r.y; if (y < -0.6 || y > r.h + 0.3) return false; const u = lx(r, p.x, p.z), v = lz(r, p.x, p.z); return r.lv.some(([x0, z0, x1, z1, y0, y1]) => y > y0 - 0.6 && y < y1 && u > x0 + m && u < x1 - m && v > z0 + m && v < z1 - m); }
   /** Who is in there without a key: the owner has left, the home has just been sold, or they came down through the roof. */
   bounce(r) {
-    const g = this.g, p = g.player; if (!p || p.dead || this.riding || g.loading || !this.within(r, p.p, 0.4)) { r.hint = 0; return; }
+    const g = this.g, p = g.player; if (!p || p.dead || this.riding || g.loading || !(this.within(r, p.p, 0.4) || (r.over && g.veil?.aloft(p)))) { r.hint = 0; return; }
     if (!r.sold && g.time - (r.okT ?? -99) < STAY) { if (!r.hint) { r.hint = 1; g.hud?.note('Whoever lives here has left. Time to go for you too.', 'home'); } return; }
     this.out(r, r.sold ? 'Signed and sold. The door closes behind you.' : r.hint ? 'The door closes behind you.' : 'You don’t live here. The alarm says so, politely, and shows you out.'); r.hint = 0;
   }
@@ -54,13 +54,18 @@ export class Living {
 
   // ---------------------------------------------------------------- what is only there for some
   furnish(r) {
-    const g = this.g, V = this.V, E = r.entry, own = this.own(r.id);
+    const g = this.g, V = this.V, E = r.entry, own = this.own(r.id); if (own && this.fresh === r.id) { this.fresh = null; this.movein(r); }
     { const two = E.w > 1.7, half = (s) => { const u = s * E.w / 4; return { ...E, w: E.w / 2, x: E.x + Math.cos(E.yaw) * u, z: E.z - Math.sin(E.yaw) * u, yaw: E.yaw + (s > 0 ? Math.PI : 0) }; }, P = (r.leafH = V.homes.leaf(r, two ? half(-1) : E)); r.parts.push(P); r.leafB = two ? V.homes.leaf(r, half(1)) : null; if (two) r.parts.push(r.leafB); r.swH = 0; r.shutH = true; this.wall(r, 'colH', true); }
     for (const s of r.slides || []) this.slide(r, s);
     if (r.gateAt) { const s = r.gateAt, m = (r.gate = new THREE.Mesh(PROPS.shutter.hi, V.metal())); m.castShadow = true; m.position.set(s.x, s.y + s.h, s.z); m.rotation.y = s.yaw; m.scale.set(s.w, 1, 1); g.scene.add(m); r.parts.push(m); r.gk = 1; this.wall(r, 'colG', true); }
     r.shows = -1; r.screens = (r.tvs || []).map((s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), (this.off ||= new THREE.MeshBasicMaterial({ color: '#07090b' }))); m.position.set(s.x, s.y, s.z); m.rotation.y = s.yaw; g.scene.add(m); r.parts.push(m); return m; });
     r.flames = (r.fires || []).map((s) => this.flame(r, s)); this.comforts.furnish(r); this.lux.furnish(r);
-    if (own) { if (r.cups) this.cups(r); if (r.rack) this.guns(r); } else if (r.sign) this.board(r);
+    if (own) { if (r.cups) this.cups(r); if (r.rack) this.guns(r); } else if (r.sign && !r.golden) this.board(r);
+  }
+  /** The castle nobody can see yet is for sale all the same: its board stands there without it. */
+  stub() {
+    const g = this.g, V = g.veil, p = g.player; if (!V?.poi) return; const S = (this.golden ||= { id: V.id, poi: V.poi, golden: true, sign: V.sign, parts: [] }); S.d = p ? Math.hypot(p.p.x - S.sign.x, p.p.z - S.sign.z) : 1e9; const on = S.d < 120 && !this.own(S.id); if (on === S.parts.length > 0) return;
+    if (on) return this.board(S); for (const P of S.parts) { g.scene.remove(P); P.traverse((m) => { if (!m.isMesh) return; m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); }); } S.parts = [];
   }
   strip(r) { if (!this.redo) this.putAway(r); for (const k of ['colH', 'colG']) if (r[k]) { removeBox(r[k]); r[k] = null; } for (const s of r.slides || []) this.bar(r, s, false); r.gate = r.leafH = r.leafB = r.screens = r.flames = null; r.shows = -1; this.comforts.strip(r); this.lux.strip(r); }
   /** The door and the garage door, as something to bump into. */
@@ -93,7 +98,7 @@ export class Living {
 
   // ---------------------------------------------------------------- doors, cars, television
   tick(r, dt) {
-    const g = this.g, V = this.V, E = r.entry; if (!r.leafH) return; r.host = this.hosted(r); const ok = this.welcome(r); if (ok) { r.okT = g.time; r.sold = false; } else if (r.d < 60) this.bounce(r); if (r.tough !== !ok) { r.tough = !ok; for (const c of r.panes || []) c.tough = !ok; }
+    const g = this.g, V = this.V, E = r.entry; if (!r.leafH) return; r.host = this.hosted(r); const ok = this.welcome(r); if (ok) { r.okT = g.time; r.sold = false; } else if (r.d < (r.over ? 90 : 60)) this.bounce(r); if (r.tough !== !ok) { r.tough = !ok; for (const c of r.panes || []) c.tough = !ok; }
     // a door opens for whoever may come in, and for everybody who wants to leave
     const L = [...V.players()], by = (s, far) => L.some((P) => !P.dead && !P.veh && Math.abs(P.p.y - s.y) < 1.6 && Math.hypot(P.p.x - s.x, P.p.z - s.z) < far && (r.host || this.key(P, r.id) || this.within(r, P.p, 0.1))), near = by(E, 2.1);
     for (const s of r.slides || []) { const on = by(s, 1.9), was = s.k; s.k = damp(s.k, on ? 1 : 0, on ? 8 : 3.4, dt); if (on && was < 0.03 && s.k >= 0.03 && r.d < 30) g.sfx?.('doorOpen', s); if (Math.abs(s.k - was) > 1e-4) this.glide(s); this.bar(r, s, !on && s.k < 0.3); }
@@ -140,10 +145,11 @@ export class Living {
   /** What there is to do outside: [text, action] */
   outside(p) {
     const V = this.V, g = this.g; let b = null, bd = 9; const to = (x, y, z, far, text, f) => { const d = Math.hypot(x - p.p.x, z - p.p.z); if (Math.abs(y - p.p.y) > 2 || d > far || d >= bd) return; bd = d; b = { text: '[use] ' + text, T: 0, f, at: [x, y, z] }; };
+    { const S = this.golden; if (S?.parts.length && S.d < 9) to(S.sign.x, S.sign.y, S.sign.z, 1.9, `${S.poi.label}: for sale, ${fmtMoney(priceOf(S.poi))}`, () => g.ui.open('home', { poi: S.poi })); }
     for (const r of V.hot) {
       if (!r.home || r.d > (r.over || r.hatch ? 95 : 40)) continue; const own = this.own(r.id), ok = own || r.host, S = r.street, q = r.sign, sale = () => { g.ui.open('home', { poi: r.poi }); g.hud?.tip('locked', 'A home stays locked until you buy it. After that, whoever comes along with you gets in too.'); }, tag = `${r.poi.label}: for sale, ${g.rules.sandbox ? 'free' : fmtMoney(priceOf(r.poi))}`;
       if (ok) for (const o of r.play) if (o.out && Math.abs(o.s[1] - p.p.y) < 1.5) { const d = Math.hypot(o.s[0] - p.p.x, o.s[2] - p.p.z), k = d < Math.min(bd, 1.3) && PLAY[o.k](V, r, o); if (k) { bd = d; b = { text: `[use] ${k.text}`, T: 0, f: k.f, at: o.s }; } }
-      if (S) to(S.x, S.y, S.z, 1.9, own ? 'Take the lift home' : ok ? `Take the lift up to ${r.poi.label}` : tag, ok ? () => this.ride(r, true) : sale); if (q && !own) to(q.x, q.y, q.z, 1.9, tag, sale); if (ok) continue;
+      if (S) to(S.x, S.y, S.z, 1.9, own ? 'Take the lift home' : ok ? `Take the lift up to ${r.poi.label}` : tag, ok ? () => this.ride(r, true) : sale); if (q && !own && !r.golden) to(q.x, q.y, q.z, 1.9, tag, sale); if (ok) continue;
       // in front of a locked door
       const E = r.entry, G = r.gateAt, face = (s, far, text, f) => to(s.x + Math.sin(s.yaw) * 0.5, s.y, s.z + Math.cos(s.yaw) * 0.5, far, text, f); for (const s of [E, ...(r.slides || [])]) { const far = Math.max(1.4, s.w / 2 + 0.6); S && s.y > S.y + 3 ? face(s, far, 'Locked. Take the fire escape down', () => this.ride(r, false)) : face(s, far, tag, sale); } if (G) face(G, G.w / 2 + 0.7, tag, sale);
     } return b;
@@ -157,9 +163,9 @@ export class Living {
   lie(r) { const p = this.g.player, b = r.bed, u = b.up; if (p.gun) p.wield(null); p.endOut?.(); p.seatAt = { x: b.x, y: b.y, z: b.z, yaw: b.yaw, ox: u.x, oy: u.y, oz: u.z, emote: 'sleep', bed: true }; p.p.set(b.x, b.y, b.z); p.yaw = b.yaw; p.emote = 'sleep'; }
   rise(r) { const p = this.g.player, u = r.bed.up; p.seatAt = null; p.emote = null; p.p.set(u.x, u.y + 0.03, u.z); p.v.set(0, 0, 0); p.yaw = u.yaw; this.g.rig.yaw = u.yaw; this.g.rig.pitch = 0; this.g.rig.snap = true; }
   /** The start of a session: you wake up in your own bed. */
-  wake() { const g = this.g, id = g.prof.spawn; if (id == null || !g.prof.homes.includes(id) || pois[id]?.kind !== 'home') return false; this.V.scan(); const r = this.room(id); if (!r) return false; this.lie(r); g.rig.yaw = r.bed.yaw; g.rig.pitch = -0.1; g.rig.snap = true; return true; }
+  wake() { const g = this.g, id = g.prof.spawn; if (id == null || !g.prof.homes.includes(id) || pois[id]?.kind !== 'home') return false; if (id === g.veil?.id) g.veil.begin(true); this.V.scan(); const r = this.room(id); if (!r) return false; this.lie(r); g.rig.yaw = r.bed.yaw; g.rig.pitch = -0.1; g.rig.snap = true; return true; }
 
-  buy(poi) { const g = this.g, P = g.prof, r = this.room(poi.id); if (P.homes.includes(poi.id)) return null; if (!g.pay(priceOf(poi))) return 'You can’t afford that yet.'; const first = !P.homes.length; P.homes.push(poi.id); (P.tills ||= {})[poi.id] = Date.now(); if (first || P.spawn == null) P.spawn = poi.id; if (r) { this.movein(r); this.refresh(r); } g.life.addXp(300); P.save(true); this.tell(); g.sfx?.('buy'); g.hud?.banner('Home', esc(poi.label) + ' is yours', 'win'); if (!r) g.maps?.setWay(poi.x, poi.z); return null; }
+  buy(poi) { const g = this.g, P = g.prof, r = this.room(poi.id); if (P.homes.includes(poi.id)) return null; if (!g.pay(priceOf(poi))) return 'You can’t afford that yet.'; const first = !P.homes.length; P.homes.push(poi.id); (P.tills ||= {})[poi.id] = Date.now(); if (first || P.spawn == null) P.spawn = poi.id; if (r) { this.movein(r); this.refresh(r); } else this.fresh = poi.id; g.life.addXp(300); P.save(true); this.tell(); g.sfx?.('buy'); g.hud?.banner('Home', esc(poi.label) + ' is yours', 'win'); if (!r && Math.hypot(poi.x - g.player.p.x, poi.z - g.player.p.z) > 150) g.maps?.setWay(poi.x, poi.z); return null; }
   /** An estate agent takes their share. */
   worth(poi) { return Math.round(priceOf(poi) * 0.7); }
   sell(poi) { const g = this.g, P = g.prof, i = P.homes.indexOf(poi.id); if (i < 0) return; P.homes.splice(i, 1); if (P.spawn === poi.id) P.spawn = P.homes[0] ?? null; for (const c of P.cars) if (c.home === poi.id) delete c.home; for (const v of g.life.out.values()) v.athome = false; g.earn(this.worth(poi)); const r = this.room(poi.id); if (r) { r.sold = true; this.refresh(r); } P.save(true); this.tell(); }

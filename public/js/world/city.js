@@ -6,12 +6,12 @@ import { DISTRICT, toWorld } from './terrain.js';
 import { Frame, WHITE } from './builders.js';
 import * as B from './buildings.js';
 import { PAL, COL, lin } from './buildings.js';
-import { blockRect, poiByBlock, bayAt, sizeOf, estateOf, SIDEWALK as SW } from './pois.js';
+import { pois, blockRect, poiByBlock, bayAt, sizeOf, estateOf, SIDEWALK as SW } from './pois.js';
 import { homeOf } from '../data/homes.js';
 import { signsOf } from '../render/textures.js';
 import { airport, lot } from './airport.js';
 import { shop } from './interiors.js';
-import { ESTATE } from './estates.js';
+import { ESTATE, plot } from './estates.js';
 import { holesIn } from './jackpot.js';
 import { pieces } from './rooms.js';
 
@@ -218,5 +218,8 @@ export function runBlock(C, job) {
 /** A block that belongs to one house. */
 function estateBlock(C, F, d, i, j, [u0, v0, u1, v1], rng, p) {
   const f = F.child((u0 + u1) / 2, (v0 + v1) / 2, p.side === 's' ? 0 : Math.PI), A = (u1 - u0) / 2, E = (v1 - v0) / 2, K = ESTATE[homeOf(p.label).site]; pavement(C, F, u0, v0, u1, v1, null); for (const [a, b, c, e] of pieces(-A + SW, A - SW, -E + SW, E - SW, K.cut)) C.gr.rect(f, a, c, b, e, CURB, K.ground, K.tint);
-  K.lay(C, f, A - SW, E - SW, rng, p); shop(C, f, 'home', p); furnish(C, F, d, i, j, u0, v0, u1, v1, rng, K.kerb);
+  K.lay(C, f, A - SW, E - SW, rng, p); if (!K.rise) shop(C, f, 'home', p); furnish(C, F, d, i, j, u0, v0, u1, v1, rng, K.kerb);
 }
+/** The home most people never get to see is a tile of its own: where it is, and what is built there. */
+export function skyLot() { const p = pois.find((q) => q.kind === 'home' && ESTATE[homeOf(q.label).site]?.rise); if (!p) return null; const f = plot(p), R = 72; return { name: 'heaven', veil: true, poi: p, x0: f.x - R, z0: f.z - R, x1: f.x + R, z1: f.z + R }; }
+export function raiseSky(C, p) { const [u0, v0, u1, v1] = blockRect(p.d, p.i, p.j), f = plot(p); ESTATE[homeOf(p.label).site].rise(C, f, (u1 - u0) / 2 - SW, (v1 - v0) / 2 - SW); shop(C, f, 'home', p); }

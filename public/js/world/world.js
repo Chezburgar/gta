@@ -76,9 +76,10 @@ export class World {
   plan(x, z) {
     const R = this.radius, want = []; const i0 = clamp(Math.floor((x - R + HALF) / CHUNK), 0, NC - 1), i1 = clamp(Math.floor((x + R + HALF) / CHUNK), 0, NC - 1), j0 = clamp(Math.floor((z - R + HALF) / CHUNK), 0, NC - 1), j1 = clamp(Math.floor((z + R + HALF) / CHUNK), 0, NC - 1);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = tileDefs[j * NC + i], q = rectDist(d, x, z); if (q < R) want.push([q, d]); }
-    for (let k = NC * NC; k < tileDefs.length; k++) { const d = tileDefs[k], q = rectDist(d, x, z); if (q < R) want.push([q + 20, d]); }
-    want.sort((a, b) => a[0] - b[0]); const set = new Set(want.map((w) => w[1])); this.queue = want.map((w) => w[1]).filter((d) => !this.live.has(d) && d !== this.jobDef && !this.ready.some((t) => t.def === d));
-    for (const [d, t] of this.live) if (!set.has(d) && rectDist(d, x, z) > R + 90) this.drop(d, t);
+    for (let k = NC * NC; k < tileDefs.length; k++) { const d = tileDefs[k], q = rectDist(d, x, z); if (d.veil ? this.veil?.near(x, z) : q < R) want.push([q + 20, d]); }
+    want.sort((a, b) => a[0] - b[0]); const set = new Set(want.map((w) => w[1])); this.queue = want.map((w) => w[1]).filter((d) => !this.live.has(d) && d !== this.jobDef && d !== this.veiled?.def && !this.ready.some((t) => t.def === d));
+    for (const [d, t] of this.live) if (!set.has(d) && !d.veil && rectDist(d, x, z) > R + 90) this.drop(d, t);
+    if (this.veiled && !set.has(this.veiled.def)) { const t = this.veiled; this.veiled = null; if (t.live) this.drop(t.def, t); else t.dispose(); }
     if (this.jobDef && !set.has(this.jobDef)) { this.job = this.jobDef = null; }
   }
   drop(d, t) { this.live.delete(d); this.offTile?.(t); t.dispose(); for (const o of t.objs || []) { this.fx.remove(o); } removeTile(t); this.setMask(d, 0); this.seams(d); this.dirty = true; }
@@ -92,8 +93,14 @@ export class World {
     const add = (geo, mat, o = {}) => { if (!geo) return; const m = new THREE.Mesh(geo, mat); m.matrixAutoUpdate = false; m.castShadow = !!o.cast; m.receiveShadow = o.recv !== false; if (o.order) m.renderOrder = o.order; this.scene.add(m); t.meshes.push(m); return m; };
     const g = t.geo; add(g.terrain, M.terrain, { cast: t.maxH - t.minH > 25 }); if (g.seam) { t.seam = add(g.seam, M.terrain); t.seam.visible = false; } add(g.ground, M.ground, { order: 1 }); add(g.facade, M.facade, { cast: true }); add(g.prop, M.solid, { cast: true }); add(g.sign, M.sign); add(g.glow, M.glow, { recv: false }); add(g.water, this.seaNear, { recv: false, order: 5 }); add(g.room, M.room, { cast: true }); add(g.glass, M.glass, { recv: false, order: 7 }); add(g.cave, M.cave); add(g.lava, M.lava, { recv: false }); t.geo = null;
     t.objs = []; for (const f of t.fx) { let o = null; if (f.k === 'rotor') { o = new THREE.Mesh(this.blade, M.prop); o.position.set(f.x, f.y, f.z); o.rotation.y = f.yaw; o.castShadow = true; o.userData.spin = [2, 0.9 + (f.x % 1) * 0.3]; } else if (f.k === 'wheel') { o = new THREE.Group(); const w = new THREE.Mesh(this.wheel[0], M.prop), n = new THREE.Mesh(this.wheel[1], M.glow); w.castShadow = true; o.add(w, n); const cab = []; for (let k = 0; k < 16; k++) { const c = new THREE.Mesh(this.wheel[2][k % 4], M.prop); c.userData.a = k / 16 * 6.2832; o.add(c); cab.push(c); } o.userData.wheel = { w, n, cab, r: f.r }; o.position.set(f.x + (f.ox || 0), f.y, f.z); } else if (f.k === 'beam') { o = new THREE.Mesh(BEAM, this.beam); o.position.set(f.x, f.y, f.z); o.userData.spin = [1, 0.5]; o.renderOrder = 6; } if (o) { this.fx.add(o); t.objs.push(o); } }
-    this.live.set(t.def, t); t.live = true; addTile(t); this.setMask(t.def, 255); this.seams(t.def); this.dirty = true; this.onTile?.(t);
+    if (t.def.veil) { this.veiled = t; for (const m of t.meshes) m.visible = false; } else this.join(t);
   }
+  /** From now on it is part of the world. */
+  join(t) { this.live.set(t.def, t); t.live = true; addTile(t); this.setMask(t.def, 255); this.seams(t.def); this.dirty = true; if (t.def.veil) for (const m of t.meshes) m.visible = true; this.onTile?.(t); }
+  /** Out of sight and out of reach again, but still built. */
+  rest(t) { if (!t.live) return; this.live.delete(t.def); t.live = false; this.offTile?.(t); removeTile(t); this.setMask(t.def, 0); for (const m of t.meshes) m.visible = false; this.dirty = true; }
+  /** Is this one still on its way? Then so is everything that stands around in it. */
+  sleeps(t) { return !!t.def.veil && !this.veil?.ripe; }
   /** Works on tile generation for up to `budget` ms. Returns tiles still missing. */
   stream(x, z, budget) {
     if (!this.planAt || Math.hypot(x - this.planAt[0], z - this.planAt[1]) > 24) { this.planAt = [x, z]; this.plan(x, z); }
@@ -110,7 +117,7 @@ export class World {
   gather(x, z, yaw, half) {
     for (const p of this.pools.values()) p.begin(); this.signal.begin(); const sc = this.scene, fx = Math.sin(yaw), fz = Math.cos(yaw), cs = Math.cos(Math.min(3.1, half)), night = G.uNight.value > 0.02; const sig = [];
     for (const t of this.live.values()) {
-      const d = t.def, q = rectDist(d, x, z); if (!t.props.size) continue; const cx = (d.x0 + d.x1) / 2 - x, cz = (d.z0 + d.z1) / 2 - z, L = Math.hypot(cx, cz), rad = Math.hypot(d.x1 - d.x0, d.z1 - d.z0) / 2;
+      const d = t.def, q = rectDist(d, x, z); if (!t.props.size || this.sleeps(t)) continue; const cx = (d.x0 + d.x1) / 2 - x, cz = (d.z0 + d.z1) / 2 - z, L = Math.hypot(cx, cz), rad = Math.hypot(d.x1 - d.x0, d.z1 - d.z0) / 2;
       if (q > 60) { const back = L > rad ? Math.asin(rad / L) : 3.2, ang = Math.acos(clamp((cx * fx + cz * fz) / (L || 1), -1, 1)); if (ang - back > half) continue; } void cs;
       for (const [type, p] of t.props) {
         const def = PROPS[type]; if (!def || (def.near && q > this.clutter) || (def.mat === 'pool' && (!night || q > 420))) continue;
