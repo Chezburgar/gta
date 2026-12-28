@@ -284,6 +284,7 @@ Tetsuba Taiko|tetsuba|.9|white,carbon|mag150 s=holo hg=rail
 Halberd Long Speech|halberd|.7|olive,olive|mag100 dmg40
 Mai Tai Fighter|lava|.86|papaya,teal|mag150 s=holo rpm900
 Deckhand's Lament|barnacle|.38|rust,black|mag100
+Extra Time|eisen|1|gold,black|mag200 rpm950 s=holo muz=brake dmg39 uniq
 Water-Cooled Wilma|rowe|.46|olive,brown|sty=drum mag100 L.56 rpm560`,
 mini: `
 Halberd Lawnmower|halberd|.5|black,black|sty=mini mag600
