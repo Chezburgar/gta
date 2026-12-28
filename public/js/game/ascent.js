@@ -83,7 +83,7 @@ export class Ascent {
   keep() { if (this.st !== 'ride') return; const p = this.g.player, F = this.F; if (p.veh || p.human.rag) return; const [u, v] = this.local(p.p), a = clamp(u, -0.76, 0.76), b = clamp(v, -0.76, 0.76); if (a !== u || b !== v) { p.p.x = F.X(a, b); p.p.z = F.Z(a, b); } if (p.p.y < this.y) { p.p.y = this.y; p.v.y = Math.max(0, p.v.y); p.ground = true; } }
   rest(i) { this.st = 'rest'; this.at = this.to = i; this.v = 0; this.lead = null; this.raise(this.Y[i] - this.y, false); this.g.player.lift = 0; }
   update(dt) {
-    const g = this.g, p = g.player, V = g.veil; if (!this.F || !p) return; const d = Math.hypot(p.p.x - this.F.x, p.p.z - this.F.z), here = V.here && d < 600; if (!this.car && V.was && d < 600) { this.build(); this.show('0 m'); for (const m of [...this.stops, this.car]) m.visible = false; }
+    const g = this.g, p = g.player, V = g.veil; if (!this.F || !p) return; const d = Math.hypot(p.p.x - this.F.x, p.p.z - this.F.z), here = V.here && d < 600; if (!this.car && (V.was || V.here) && d < 600) { this.build(); this.show('0 m'); for (const m of [...this.stops, this.car]) m.visible = false; }
     if (here !== this.here) { this.here = here; for (const b of this.hard) b.dead = !here; for (const m of [...this.stops, this.car]) m.visible = here; if (!here) { for (const m of this.ghosts) m.visible = false; if (this.st !== 'rest') this.rest(this.at); } } if (!here) return;
     const lvl = Math.abs(p.p.y - this.Y[0]) < 14 ? 0 : Math.abs(p.p.y - this.Y[1]) < 14 ? 1 : -1, K = this.k; let open = 0;
     if (this.st === 'rest') {
