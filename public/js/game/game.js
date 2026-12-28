@@ -54,7 +54,7 @@ export class Game extends Bus {
   now() { return Date.now() / 1000 + this.clockOff; }
   // -------------------------------------------------------------- entities
   addVehicle(id, x, z, yaw, o = {}) { const y = o.y ?? Math.max(groundAt(x, z, 1e9).h, VEH[id]?.kind === 'boat' ? waterLevel(x, z) ?? -99 : -99); const v = new Vehicle(this, id, { ...o, x, y, z, yaw }); this.vehicles.set(v.uid, v); return v; }
-  dropVehicle(v) { if (v.gone) return; for (const a of [...v.seats]) if (a) a.leave(true); this.vehicles.delete(v.uid); this.emit('dropVehicle', v); v.dispose(); }
+  dropVehicle(v) { if (v.gone) return; const L = v.seats.filter(Boolean); for (const a of L) a.leave(true); this.vehicles.delete(v.uid); this.emit('dropVehicle', v); v.dispose(); /* whoever was only there to drive it goes with it */ for (const a of L) if (a.kind !== 'player' && a.ai?.mode === 'drive' && a.mode !== 'remote' && !a.mission) this.dropActor(a); }
   addActor(a) { this.actors.set(a.uid, a); return a; }
   addPed(kind, x, z, o = {}) { const a = new Actor(this, o.look || lookOf(kind, o.seed ?? (Math.random() * 1e6) | 0), { ...o, x, z, y: o.y ?? groundAt(x, z, 1e9).h }); a.sort = kind; this.actors.set(a.uid, a); return a; }
   dropActor(a) { if (a.gone) return; this.actors.delete(a.uid); this.emit('dropActor', a); a.dispose(); }

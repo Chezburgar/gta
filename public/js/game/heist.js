@@ -76,7 +76,7 @@ export class Heist {
   }
   /** Back on their feet after dying in there: what now? */
   wake() {
-    this.last = null; const g = this.g, S = this.S, T = this.D.say, n = this.fell; this.fell = 0; if (!n || n !== S.n + 1) return; const k = this.still(); g.hud?.note(k ? `You’re out. ${k} of your crew ${k > 1 ? 'are' : 'is'} still in there.` : S.vd ? T.gone : 'You’re out. Next time you start from the beginning.', 'dead', true); if (k) g.hud?.note(T.out, 'cars'); this.over = k || S.vd ? S.n + 1 : 0;
+    this.last = null; const g = this.g, S = this.S, T = this.D.say, n = this.fell; this.fell = 0; if (!n || n !== S.n + 1) return; const k = this.still(); g.hud?.note(k ? `You’re out. ${k} of your crew ${k > 1 ? 'are' : 'is'} still ${T.still || 'in there'}.` : S.vd ? T.gone : 'You’re out. Next time you start from the beginning.', 'dead', true); if (k) g.hud?.note(T.out, 'cars'); this.over = k || S.vd ? S.n + 1 : 0;
   }
   /** New people at every post, and a clean slate for everybody. */
   renew(n) { const g = this.g, T = this.D.say, vd = this.S.vd, over = this.over; this.S = this.fresh(n); this.newT = g.time; this.guards.clear(); this.prog = {}; this.over = 0; this.renewed?.(); if (over && n >= over) g.hud?.note(vd ? T.back : T.again, 'bank'); return this.S; }

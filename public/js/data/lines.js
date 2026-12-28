@@ -127,6 +127,13 @@ export const SAY = {
   'jack wave': ['Nobody walks out of here with chips!', 'Watch the walls! Watch the walls!', 'The House always wins! Move!', 'Mind the carpet, and shoot them!'],
   'jack flee': ['The vault! They’ve opened the vault!', 'I deal cards! I’m only here to deal cards!', 'The doors! Get out before the doors come down!'],
   'jack chase': ['There’s our money! Get after them!', 'You didn’t win that!', 'Block the road! Block the road!'],
+  // ---------------------------------------------------------------- the men around the golden truck
+  'gold spot': ['Contact! Get off the road!', 'Out! Everybody out!', 'Shooters! Protect the truck!', 'Stay between them and the gold!'],
+  'gold block': ['Clear the road! Military convoy!', 'Move that vehicle or we’ll move it for you!', 'You! Off the road! Last warning!'],
+  'gold alarm': ['Convoy to base, we’re under attack!', 'Ambush! Ambush! Keep it moving!', 'Don’t stop! Whatever you do, don’t stop!'],
+  'gold wave': ['There’s the convoy! Drive, drive!', 'Get those people away from my gold!', 'Backup’s here! Push them off the road!'],
+  'gold flee': ['Planes are coming in! Get away from the truck!', 'Clear the road! Clear the road!', 'They’re going to bomb it! Run!'],
+  'gold chase': ['They’ve got the gold! After them!', 'Eyes on the thieves! Don’t lose them!', 'That’s government metal! Stop!'],
   'cal front': ['This is private property. Turn around.', 'There’s nothing here for you. Go home.', 'No tours. Turn around.', 'You’re lost. Trust me on that.', 'It’s a power station. Very boring. Goodbye.'],
   'cal warn': ['I’m not going to say it again. Leave.', 'You’ve got five seconds.', 'Walk away. While you still can.'],
   'cal spot': ['Hey! Who let you in here?', 'Intruder! Intruder!', 'Over there! Shoot!', 'You just made the last mistake of your life.'],
