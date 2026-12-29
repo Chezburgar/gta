@@ -411,7 +411,7 @@ If you change what people say, new lines show up as text with a mumble until you
 python3 tools/voices.py --model kokoro-v1.0.onnx --voices voices-v1.0.bin
 ```
 
-Better recordings, made by people or with another tool, go in one voice at a time. The top of the file says how the folder should look. Do this last, because `tools/voices.py` writes all voices anew:
+Better recordings, made by people or with another tool, go in one voice at a time. The top of the file says how the folder should look. The voices in the game now were all added this way. Don't run `tools/voices.py` for a line or two, because it writes all voices anew with computer voices from Kokoro:
 
 ```bash
 python3 tools/swap-voice.py tv folder/
@@ -429,4 +429,4 @@ If you change a home, take new pictures of it for the sales page. Add a part of 
 node tools/homes.mjs flamingo
 ```
 
-Three.js draws the graphics (MIT licence, in `public/vendor`). The fonts are Shrikhand and Barlow Condensed (Open Font License, in `public/fonts`). The TV reporter, two police officers and the shouts of a third were made with [ElevenLabs](https://elevenlabs.io). The other voices were made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). They are computer voices and belong to no real person.
+Three.js draws the graphics (MIT licence, in `public/vendor`). The fonts are Shrikhand and Barlow Condensed (Open Font License, in `public/fonts`). All fourteen voices were made with [ElevenLabs](https://elevenlabs.io). They are computer voices: nobody recorded these lines.
