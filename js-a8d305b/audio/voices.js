@@ -5,7 +5,8 @@
 import { hashStr } from '../core/util.js';
 import { SAY } from '../data/lines.js';
 
-const R = Math.random, KEEP = 48, LAW = new Set(['police', 'swat']), HARD = new Set(['army', 'gang', 'cartel', 'sicario', 'capo', 'guard', 'merc']), HOARSE = /^(cal |rig |jack |gold |ring spot|van|guard|gang)/, BADGE = /^(cop|search|siege|raid|post)/;
+const R = Math.random, KEEP = 48, LAW = new Set(['police', 'swat']), HARD = new Set(['army', 'gang', 'cartel', 'sicario', 'capo', 'guard', 'merc']), HOARSE = /^(cal |rig |jack |gold |ring spot|van|guard|gang)/, BADGE = /^(cop|you$|search|siege|raid|post)/,
+  BAGGY = /^(cop|you$|search|call|cal chase|guard)/; // nobody shouts about a bag that isn’t there
 
 export class Voices {
   constructor(A) { this.A = A; this.ix = null; this.packs = new Map(); this.bufs = new Map(); this.on = new Map(); this.late = []; this.warmT = 9; this.open(); }
@@ -19,7 +20,7 @@ export class Voices {
   }
   /** One of the lines for this moment, best one that this voice has on tape and that nobody has said just now. */
   pick(a, k) {
-    const L = SAY[k]; if (!L) return null; const v = this.of(a, k); let T = v ? L.filter((t) => this.has(v, t)) : L, w = v; if (v && !T.length) { w = [...(this.pool[v.role + (v.f ? 'f' : 'm')] || []), ...(this.pool['civ' + (v.f ? 'f' : 'm')] || [])].find((q) => L.some((t) => this.has(q, t))) || null; T = w ? L.filter((t) => this.has(w, t)) : L; }
+    let L = SAY[k]; if (!L) return null; if (BAGGY.test(k) && !((this.A.g.fence?.g.venues.bag || 0) >= 1500)) L = L.filter((t) => !/\bbag\b/.test(t)); const v = this.of(a, k); let T = v ? L.filter((t) => this.has(v, t)) : L, w = v; if (v && !T.length) { w = [...(this.pool[v.role + (v.f ? 'f' : 'm')] || []), ...(this.pool['civ' + (v.f ? 'f' : 'm')] || [])].find((q) => L.some((t) => this.has(q, t))) || null; T = w ? L.filter((t) => this.has(w, t)) : L; }
     const F = T.filter((t) => !this.late.includes(t)), t = (F.length ? F : T)[Math.floor(R() * (F.length || T.length))]; this.late.push(t); if (this.late.length > 14) this.late.shift(); return this.line(w, t);
   }
   line(v, t) { const c = v && this.has(v, t) ? v.c[this.no.get(t)] : null; return { t, v: c ? v.id : null, sec: c ? c[2] / 1000 : 0 }; }
