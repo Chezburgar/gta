@@ -42,10 +42,11 @@ Robberies and jobs are open from the start, and robberies aren't missions: you w
 | Casinos | Four of them. Play the slots, roulette and twenty-one, and spin the lucky wheel once a day. Or go for the cashier's cage and the vault behind it. |
 | Museums | Look at the paintings, or cut them out of their frames. If you cut the alarm box first, no bell rings. The guards still have radios. |
 | Houses | 25 of them can be burgled. Ring the bell to find out whether anybody is home, then pick the lock or climb in through a window. Stay low while people are asleep. Some of them reach for the phone, some for a gun. |
-| Pawn shops, chemists, diners, arcades, barbers, parcel depots and food trucks | Each has something to buy, eat, play or change about yourself, and each can be robbed. A pawn shop also swaps your bag of loot for clean money, for a cut. |
+| Pawn shops, chemists, diners, arcades, barbers, parcel depots and food trucks | Each has something to buy, eat, play or change about yourself, and each can be robbed. A pawn shop also buys small hauls, up to $25,000, but only pays 60%. |
 | On the pavement | Bins, mailboxes, parking meters, drinks machines and cash machines can be searched or broken open. Benches are for sitting, and the bus takes you across the island. |
 | Armoured trucks | They drive around the island with guards on board. Stop one and get the back doors open. |
 | Four big robberies | An oil platform, a casino vault, an army convoy, and whatever is going on inside the volcano. Up to $3.4 million a head. See [The big ones](#the-big-ones). |
+| Fences | Eight people who buy what you steal, out of the side of a van. See [Getting paid](#getting-paid). |
 | Two challenges | Ten rounds in a stadium, or six minutes live on television with every police officer after you. See [Challenges](#challenges). |
 | Jewellers and car showrooms | Smash the glass cases, or drive the show car out through the window. |
 | Second Coat spray shops | Drive in for a new colour. If the police didn't see you go in, they lose you, and nobody is looking for the old paint any more. The same screen registers a stolen car, and then it's yours. |
@@ -61,6 +62,17 @@ Robberies and jobs are open from the start, and robberies aren't missions: you w
 Stolen money is yours once you're away and nobody is after you. Die or get arrested before that and it's gone.
 
 A place that has been robbed closes. Boards go up over the broken windows and a police officer stands outside, two at banks, casinos and museums. A small shop is repaired and restocked after three to five minutes, a bank after six to ten. Everybody on the island sees the same thing, so there is no point in dying and coming straight back.
+
+## Getting paid
+
+Nothing you steal is yours yet. Cash, jewelry, gold and goods go in a duffel bag on your back that everybody can see, and that slows you down when it's full.
+
+1. **Lose whoever is after you.** No fence deals with you while the police or the people you robbed are looking for you.
+2. **Carry it to a fence.** There are eight, marked with green bags on the map, and your first grab puts the nearest one on your route. No cab, bus or job will take you with a full bag, so you have to drive it there.
+3. **Hand it over.** They keep 10% of cash, 12% of gold, 15% of jewelry and 25% of goods.
+4. **Get paid.** The money arrives in Splash on your phone within a minute. Once they have the bag it's safe, even if you die.
+
+Die or get arrested on the way and everything in the bag is gone. If you leave the game while nobody is after you, you come back near the same spot with the bag. If you leave in the middle of a chase, you lose it.
 
 ## The big ones
 
@@ -400,6 +412,7 @@ There is no build step: edit a file, reload the page.
 | Voice chat, calls and Splash | `public/js/audio/voice.js`, `public/js/game/line.js` |
 | What the police know about you | `public/js/game/likeness.js`, `public/js/game/closet.js` for masks and spare clothes |
 | How the police drive in, spike strips and roadblocks | `public/js/game/dispatch.js`, `public/js/game/heat.js` |
+| Fences, the bag on your back and getting paid | `public/js/game/fence.js` |
 | Fixazol and Thunderpen | `public/js/game/meds.js` |
 | Network | `public/js/net/`, `server/server.js` |
 | Meeting point for plain web hosting | `supabase/functions/heat-meet/` |
@@ -429,4 +442,4 @@ If you change a home, take new pictures of it for the sales page. Add a part of 
 node tools/homes.mjs flamingo
 ```
 
-Three.js draws the graphics (MIT licence, in `public/vendor`). The fonts are Shrikhand and Barlow Condensed (Open Font License, in `public/fonts`). All fourteen voices were made with [ElevenLabs](https://elevenlabs.io). They are computer voices: nobody recorded these lines.
+Three.js draws the graphics (MIT licence, in `public/vendor`). The fonts are Shrikhand and Barlow Condensed (Open Font License, in `public/fonts`). All sixteen voices were made with [ElevenLabs](https://elevenlabs.io). They are computer voices: nobody recorded these lines.

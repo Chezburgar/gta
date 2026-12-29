@@ -49,7 +49,7 @@ const SHAPE = { m: { sh: 1, wa: 1, hi: 1, bu: 0, ar: 1, le: 1 }, f: { sh: 0.88, 
 /** look: { body, top, bot, shoe, hair, hat, glasses, beard, vest, pack } -> shared geometry */
 const cacheG = new Map();
 export function bodyGeometry(look, lo = false) {
-  const L = under(look), key = [L.mask, L.body, L.top, L.bot, L.shoe, L.hair, L.hat, L.glasses, L.beard, L.vest, L.pack, !!L.gloves, !!L.belt, !!L.buds, lo].join('|'); let g = cacheG.get(key); if (g) return g;
+  const L = under(look), key = [L.mask, L.body, L.top, L.bot, L.shoe, L.hair, L.hat, L.glasses, L.beard, L.vest, L.pack, L.duf, !!L.gloves, !!L.belt, !!L.buds, lo].join('|'); let g = cacheG.get(key); if (g) return g;
   const B = new Body(), S = SHAPE[L.body] || SHAPE.m, sg = lo ? 7 : 12, ls = lo ? 5 : 8, { skin, top, bot, shoe, hair, acc, dark, white } = SL;
   const TOP = { bare: 0, tank: 0.004, tee: 0.012, shirt: 0.022, polo: 0.013, hoodie: 0.028, jacket: 0.03, uniform: 0.016, dress: 0.008, bikini: 0.004, suit: 0.026 }[L.top || 'tee'], long = ['hoodie', 'jacket', 'suit', 'longsleeve'].includes(L.top), hem = L.top === 'bare' || L.top === 'bikini' ? 1.0 : L.top === 'uniform' || L.top === 'tank' ? 0.97 : L.top === 'shirt' || L.top === 'hoodie' ? 0.88 : L.top === 'jacket' || L.top === 'suit' ? 0.84 : 0.91, t = TOP ?? 0.012;
   // torso: one shell for trousers and hips, one for the top
@@ -81,6 +81,14 @@ export function bodyGeometry(look, lo = false) {
   if (L.top === 'hoodie' && !lo) B.loft([[1.56, 0, -0.03, 0.082, 0.075], [1.53, 0, -0.045, 0.115, 0.09], [1.47, 0, -0.07, 0.12, 0.075], [1.42, 0, -0.095, 0.07, 0.035]], 10, top, one(CHEST));
   if ((L.top === 'shirt' || L.top === 'polo' || L.top === 'suit' || L.top === 'uniform' || L.top === 'jacket') && !lo) B.loft([[1.548, 0, -0.012, 0.073, 0.07], [1.512, 0, -0.012, 0.094 * S.sh, 0.09]], 12, L.top === 'suit' ? SL.inner : top, one(CHEST));
   if (L.vest) { B.loft([[1.47, 0, -0.005, 0.12 * S.sh, 0.118], [1.42, 0, 0, 0.165 * S.sh, 0.142], [1.3, 0, 0.004, 0.196 * S.sh, 0.158], [1.14, 0, 0.004, 0.184 * S.sh, 0.146], [1.07, 0, 0.004, 0.176 * S.sh, 0.136]].map((r) => [...r, 0.75]), sg, acc, torsoW, { cap0: true }); if (!lo) for (const x of [-0.09, 0, 0.09]) B.box(x, 1.14, 0.158, 0.034, 0.05, 0.022, acc, SPINE); }
+  // a duffel bag across the back: the more there is in it, the rounder it gets
+  if (L.duf) {
+    const k = L.duf, r = [0, 0.1, 0.135, 0.165][k], w = [0, 0.2, 0.26, 0.31][k], n = lo ? 6 : 10, z = -0.13 - r - (L.pack ? 0.13 : 0), y = 1.2, C = [[-1, 0.55], [-0.9, 0.9], [-0.5, 1], [0.5, 1], [0.9, 0.9], [1, 0.55]], st = B.n;
+    for (const [u, f] of C) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; B.p.push(u * w, y + Math.sin(a) * r * f * 0.92 + u * 0.05, z + Math.cos(a) * r * f); B.b.push(CHEST, SPINE, 200, dark); B.n++; }
+    for (let j = 0; j < C.length - 1; j++) for (let i = 0; i < n; i++) { const a = st + j * n + i, b = st + j * n + (i + 1) % n, c = a + n, d = b + n; B.ix.push(a, b, d, a, d, c); }
+    for (const [j, flip] of [[0, 1], [C.length - 1, 0]]) { const c = B.n++; B.p.push(C[j][0] * w * 1.01, y + C[j][0] * 0.05, z); B.b.push(CHEST, SPINE, 200, dark); for (let i = 0; i < n; i++) { const a = st + j * n + i, b = st + j * n + (i + 1) % n; if (flip) B.ix.push(c, b, a); else B.ix.push(c, a, b); } }
+    if (!lo) { for (const u of [-0.5, 0.5]) { const s0 = B.n; for (const e of [-0.018, 0.018]) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; B.p.push(u * w + e, y + Math.sin(a) * (r * 0.92 + 0.006) + u * 0.05, z + Math.cos(a) * (r + 0.006)); B.b.push(CHEST, SPINE, 200, acc); B.n++; } for (let i = 0; i < n; i++) { const a = s0 + i, b = s0 + (i + 1) % n; B.ix.push(a, b, b + n, a, b + n, a + n); } } for (let i = 0; i < 9; i++) { const t = i / 8, a = -0.75 + t * 1.5; B.box(Math.sin(a) * -0.17, 1.27 + Math.sin(a) * 0.17, 0.122 + Math.cos(a) * 0.012 + S.bu * 0.6 + (S.belly || 0) * 0.35, 0.03, 0.026, 0.01, dark, CHEST); } }
+  }
   if (L.pack) B.box(0, 1.27, -0.2, 0.13, 0.19, 0.075, acc, CHEST, { tx: 0.85, tz: 0.8 });
   if (['cargo', 'uniform'].includes(L.bot) || L.top === 'uniform' || L.belt) B.loft([[1.015, 0, (S.belly || 0) * 0.3, 0.17 * S.hi, 0.12 * S.hi], [0.965, 0, 0, 0.18 * S.hi, 0.127 * S.hi]], sg, dark, one(HIPS));
   // hair, hats and faces
