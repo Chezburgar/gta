@@ -31,6 +31,7 @@ export class Net {
   constructor(g) {
     this.g = g; g.net = this; this.on = false; this.peers = new Map(); this.mesh = null; this.mine = new Map(); this.nn = 1; this.acc = 0; this.n = 0; this.truces = new Set(); this.mutes = new Set(); this.hits = new Map(); this.limbo = new Set(); this.me = { k: 0, d: 0 }; this.buf = new DataView(new ArrayBuffer(1400)); this.crew = crewWork(this);
     g.on('pre', (dt) => this.on && this.recv(dt)); g.on('post', (dt) => this.on && this.send(dt)); g.on('dropVehicle', (v) => this.forget(v)); g.on('dropActor', (a) => this.forget(a)); g.on('blips', (L) => this.blips(L));
+    g.on('say', (a, t, q, o) => { if (this.own(a) && !this.echo) this.around(a.p.x, a.p.z, o?.horn ? 90 : 55, { t: 'sy', u: a.uid, s: t, v: q?.v || 0, h: o?.horn ? 1 : 0 }); });
     g.on('shot', (a, W, mz, ends) => this.own(a) && this.shot(a, W, mz, ends)); g.on('thrown', (a, s) => this.own(a) && this.around(s.x, s.z, 260, { t: 'th', b: a.uid, k: s.type, g: s.gun, p: [s.x, s.y, s.z], v: [s.vx, s.vy, s.vz], gr: s.grav })); g.on('blast', (x, y, z, d, R0, by) => (!by || this.own(by)) && this.around(x, z, 650, { t: 'b', p: [x, y, z], d, r: R0, b: by?.uid })); g.on('fire', (x, y, z, r, t, by) => (!by || this.own(by)) && this.around(x, z, 300, { t: 'f', p: [x, y, z], r, s: t, b: by?.uid })); g.on('detonate', () => this.tell({ t: 'det' }));
     g.on('death', (a, by, kind) => this.died(a, by, kind)); g.on('explode', (v, by) => { if (this.on && v.mode !== 'remote') this.to(v, { t: 'bm', n: v.nn, b: by?.uid }); }); g.on('revive', () => { const p = g.player; this.tell({ t: 'rev', p: [p.p.x, p.p.y, p.p.z], y: p.yaw }); }); g.on('unpark', (v) => this.tell({ t: 'up', i: v.spot.id })); g.on('broke', (c, v, V) => { if (this.on && (!V || V.mode !== 'remote') && !this.echo) this.around(c.x, c.z, 200, { t: 'pb', x: c.x, z: c.z, v: v ? [v.x || 0, v.z || 0] : 0 }); });
     g.canEnter = (v, seat) => this.canEnter(v, seat); g.sameSide = (a, v) => { const d = v.driver; return !!d && a === g.player && d.kind === 'player' && d !== a && this.friends(d); };
@@ -78,6 +79,8 @@ export class Net {
   // ---------------------------------------------------------------- sending
   tell(m) { if (!this.on) return; const s = JSON.stringify(m); for (const P of this.peers.values()) if (P.hi) this.mesh.safe(P.L, s); }
   tellTo(id, m) { const P = this.peers.get(id); if (P && this.mesh) this.mesh.safe(P.L, m); }
+  /** Is another player close to this spot? */
+  close(x, z, r) { if (this.on) for (const P of this.peers.values()) if (P.hi && Math.hypot(P.x - x, P.z - z) < r) return true; return false; }
   around(x, z, r, m) { if (!this.on) return; let s = null; for (const P of this.peers.values()) if (P.hi && Math.hypot(P.x - x, P.z - z) < r) this.mesh.safe(P.L, (s ||= JSON.stringify(m))); }
   /** To everyone who can see this thing. */
   /** To one player alone. */
@@ -170,6 +173,8 @@ export class Net {
       case 'dt': { const v = this.ent(P, m.n); if (v?.body && Array.isArray(m.d)) v.u.uDent.value[v.dents++ % 6].set(num(m.d[0], -9, 9), num(m.d[1], 0, 9), num(m.d[2], -20, 20), num(m.d[3], 0, 0.42)); return; }
       case 'die': { const a = g.actors.get(m.u); if (!a || a.mode !== 'remote' || a.owner !== P.id || a.dead) return; a.sv = 0; a.die(this.who(m.b), txt(m.k, 12)); return; }
       case 'rev': { if (!P.a) return; const p = v3(m.p), a = P.a; this.stand(a); a.p.set(...p); a.v.set(0, 0, 0); a.yaw = num(m.y, -9, 9); a.net = { ...(a.net || {}), n: 1, at: performance.now(), p: new V3(...p), v: new V3(), yaw: a.yaw, f: 8, hp: 1 }; P.x = p[0]; P.z = p[2]; return; }
+      // somebody on the street said something: only lines the game knows, only from people that player runs
+      case 'sy': { const a = g.actors.get(m.u), V = g.audio?.voices, s = txt(m.s, 200), T = performance.now(); if (!a || a.mode !== 'remote' || a.owner !== P.id || a.dead || (a.syT || 0) > T || !V?.no?.has(s)) return; a.syT = T + 500; const v = V.ix.voices[txt(m.v, 4)]; g.emit('say', a, s, v ? V.line(v, s) : { t: s, sec: 0 }, m.h ? { horn: true } : undefined); return; }
       case 'bm': { const v = this.ent(P, m.n); if (v?.body) this.blown(v, this.who(m.b)); return; }
       case 'b': { const p = v3(m.p), by = this.who(m.b), r = num(m.r, 1, 14, 6); if (by?.kind === 'player' && this.friends(by) && g.player && g.player.p.distanceTo(A.set(...p)) < r + 1) { this.echo = true; const pl = g.player, was = pl.god; pl.god = true; explode(g, ...p, num(m.d, 0, 900), r, by, { quiet: true }); pl.god = was; this.echo = false; return; } this.echo = true; explode(g, ...p, num(m.d, 0, 900), r, by, { quiet: true }); this.echo = false; return; }
       case 'f': addFire(g, ...v3(m.p), num(m.r, 0.5, 6, 3), num(m.s, 1, 14, 8), this.who(m.b)); return;
