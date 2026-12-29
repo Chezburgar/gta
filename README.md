@@ -48,7 +48,7 @@ Robberies and jobs are open from the start, and robberies aren't missions: you w
 | Four big robberies | An oil platform, a casino vault, an army convoy, and whatever is going on inside the volcano. Up to $3.4 million a head. See [The big ones](#the-big-ones). |
 | Two challenges | Ten rounds in a stadium, or six minutes live on television with every police officer after you. See [Challenges](#challenges). |
 | Jewellers and car showrooms | Smash the glass cases, or drive the show car out through the window. |
-| Second Coat spray shops | Drive in for a new colour. If the police didn't see you go in, they lose you. The same screen registers a stolen car, and then it's yours. |
+| Second Coat spray shops | Drive in for a new colour. If the police didn't see you go in, they lose you, and nobody is looking for the old paint any more. The same screen registers a stolen car, and then it's yours. |
 | Time trials | A striped arch across the road is a start line. Drive through it and the clock runs. There are 13, with bronze, silver and gold times, and your own best run drives along as a ghost. One of them is a hot lap on the Cinder Ring. |
 | Street races | Cars wait at eight start lines. Stop behind them and you're in, with whatever you drive. |
 | Honk at somebody | Pull up next to a fast car, or next to another player, and honk. If they accept, the first one across town wins. |
@@ -187,6 +187,30 @@ A crime alone brings nobody. Somebody has to report it first.
 
 The police then drive to the place that was reported and search around it. They only chase you once they've seen you.
 
+### They look for a description
+
+Whoever reports you says what they saw, and that is all the police know. Three signs next to the heat meter show it: your **clothes**, your **face** and your **vehicle**. A sign is pink while that part would still give you away, and crossed out once you've changed it. An alarm bell knows nothing about you at all.
+
+Officers who come close compare you with the description. The eye above the signs fills up while they make up their mind: clothes and cars are recognised from further away than a face, and a gun in your hand makes it faster. If nothing fits any more, they drive past you and the search ends sooner.
+
+| What they know | How to change it |
+| --- | --- |
+| Clothes | Put on something else, in a clothes shop or from the trunk of your own car. |
+| Face | Wear a mask. Put it on before a robbery and nobody can describe your face. A new haircut helps too. |
+| Vehicle | Leave it behind, or have it resprayed. |
+
+- **Your trunk.** Stand behind a car you own and press `E`. Your spare clothes and your masks are in there, and what you take off stays there.
+- **Masks.** You start with a bandana. Clothes shops sell five more, from a paper bag to a flamingo. `;` puts yours on or takes it off. A masked person walking past a police officer looks odd, though, so take it off when you're done.
+- **They remember.** After a bigger chase, officers on patrol still know the description for a while. Change something, or keep out of their sight.
+
+### They have to get there
+
+Police don't appear around the corner. Cars drive in along the roads from the nearest station or from a patrol that's already out, helicopters take off from a station, and you can see them coming on the map. The more you've done, the more of them come:
+
+- At first they follow you and want you to stop. Later they push you off the road, box you in and shoot at your tyres.
+- **Spike strips** lie across the road ahead with red flares at both ends. They tear up your tyres, and there is a gap at one side for good drivers.
+- **Roadblocks** are cars parked across the road, later with spikes in front of them.
+
 **They stay out of the big ones.** During Banco Caldera, Deepwell Nine, The Jackpot, The Gold Run and Last One Standing, and on the way home from them, only the people you're robbing or fighting come after you. A chase you bring along ends when the robbery begins. If you hold up another shop or bank on the way, the police come for that.
 
 ## Talk to people nearby
@@ -196,6 +220,22 @@ Hold `Y` and players within 45 metres hear you. The closer they are, the louder 
 The game asks before it uses the microphone for the first time. Your voice goes straight to the players around you, and to nobody who is out of earshot. Under Settings you can switch it off or leave it open all the time, and the list of players lets you mute somebody.
 
 In the text chat you choose between **Everyone** and **Nearby**.
+
+## Calls and money
+
+- **Call anybody on the island** from the **Calls** app on your phone, however far away they are. Theirs rings, and they answer or decline. The call also goes on while you drive, shoot or rob a bank.
+- **Splash** is the money app on your phone. Send money to another player, or ask for some, with a note if you like. The app keeps a list of what came and went.
+
+## Patch yourself up
+
+Two things help at any time: in a fight, at the wheel or in the air.
+
+| | What it does | Carry | Price |
+| --- | --- | --- | --- |
+| **Fixazol** (`U`) | Gives back 60 health. Each further one within a minute or so does less. | 5 | $240 |
+| **Thunderpen** (`I`) | 50 extra health on top for a while, quicker feet, and hits hurt less. | 3 | $900 |
+
+Buy them in shops and at the chemist, or have them brought to you with the **Meds** app on your phone for half as much again. They're in the weapon wheel too.
 
 ## The god menu
 
@@ -318,6 +358,8 @@ To use another Supabase project, run `supabase/migrations/20261227000000_heat_me
 | Parachute | `Space` while falling |
 | Phone, map, jobs, chat | `B`, `M`, `J`, `T` |
 | Talk to people nearby | hold `Y`, or press it twice |
+| Fixazol, Thunderpen | `U`, `I` |
+| Mask on or off | `;` |
 | Full screen | `F11`, or the button on the title screen and in the pause menu |
 
 The full list is under Controls on the title screen.
@@ -328,7 +370,7 @@ The full list is under Controls on the title screen.
 - Players are connected to each other directly and every computer runs its own surroundings. That keeps hosting cheap, but it also means a determined cheater can cheat. For fair fights, use a private room.
 - Automated tests have run with up to five players at once. Sixteen is the limit in the code, not something that has been tried.
 - Playing through the relay was tested with a local TURN server. With Metered, only logging in was tested.
-- Voice chat was tested with simulated microphones in Chromium, not yet with real people, on an iPhone or in Firefox.
+- Voice chat and calls were tested with simulated microphones in Chromium, not yet with real people, on an iPhone or in Firefox.
 - Phones were only simulated. On an iPhone the volume of YouTube songs follows the phone's own volume buttons, because Safari doesn't let a page change it.
 - The game lowers its own resolution when it runs slowly. Graphics quality is under Settings.
 
@@ -355,7 +397,10 @@ There is no build step: edit a file, reload the page.
 | Radio studio | `public/js/ui/desk.js`, `supabase/functions/heat-radio/` |
 | God menu | `public/js/ui/god.js` |
 | Music from YouTube | `public/js/audio/tube.js`, `public/js/ui/music.js` |
-| Voice chat | `public/js/audio/voice.js` |
+| Voice chat, calls and Splash | `public/js/audio/voice.js`, `public/js/game/line.js` |
+| What the police know about you | `public/js/game/likeness.js`, `public/js/game/closet.js` for masks and spare clothes |
+| How the police drive in, spike strips and roadblocks | `public/js/game/dispatch.js`, `public/js/game/heat.js` |
+| Fixazol and Thunderpen | `public/js/game/meds.js` |
 | Network | `public/js/net/`, `server/server.js` |
 | Meeting point for plain web hosting | `supabase/functions/heat-meet/` |
 | A copy without multiplayer | add `data-online="off"` to the `<html>` tag in `public/index.html` |
