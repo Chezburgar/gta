@@ -59,7 +59,7 @@ Robberies and jobs are open from the start, and robberies aren't missions: you w
 | Jetties | Fifteen around the coast, with boats and jet skis tied up at them. |
 | Airport | Take any plane from the stands or the hangars, from a small propeller plane to an airliner. The planes overhead follow a timetable, the same one for everybody. |
 
-Stolen money is yours once you're away and nobody is after you. Die or get arrested before that and it's gone.
+What you take goes in your bag, and it only becomes money at a [fence](#getting-paid). Die or get arrested before that and it's gone.
 
 A place that has been robbed closes. Boards go up over the broken windows and a police officer stands outside, two at banks, casinos and museums. A small shop is repaired and restocked after three to five minutes, a bank after six to ten. Everybody on the island sees the same thing, so there is no point in dying and coming straight back.
 
