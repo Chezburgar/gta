@@ -429,4 +429,4 @@ If you change a home, take new pictures of it for the sales page. Add a part of 
 node tools/homes.mjs flamingo
 ```
 
-Three.js draws the graphics (MIT licence, in `public/vendor`). The fonts are Shrikhand and Barlow Condensed (Open Font License, in `public/fonts`). The TV reporter and the shouts of one police officer were made with [ElevenLabs](https://elevenlabs.io). The other voices were made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). They are computer voices and belong to no real person.
+Three.js draws the graphics (MIT licence, in `public/vendor`). The fonts are Shrikhand and Barlow Condensed (Open Font License, in `public/fonts`). The TV reporter, one police officer and the shouts of two more were made with [ElevenLabs](https://elevenlabs.io). The other voices were made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). They are computer voices and belong to no real person.

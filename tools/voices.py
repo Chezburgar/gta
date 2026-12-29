@@ -34,7 +34,7 @@ CAST = {
     'mc': ('mc', 0, {'am_fenrir': 0.5, 'bm_george': 0.5}, 1.00, 0.96, 'en-us'),  # the man at the microphone in the Cauldron
     'tv': ('tv', 1, {'af_bella': 0.6, 'af_nova': 0.4}, 1.12, 1.04, 'en-us'),  # Vicky, Channel 6
 }
-COP = re.compile(r'^(cop|search$|siege$|raid$|post$|hello police$)')
+COP = re.compile(r'^(cop|you$|search$|siege$|raid$|post$|hello police$)')
 HARD = re.compile(r'^(cal |rig |jack |gold |ring spot$|van|guard$|yield$|gang)')
 SHOW = re.compile(r'^(ring|tv) (?!spot$)')
 ALSO = {'bump', 'dodge', 'hands', 'mugged', 'boom'}  # everybody says these, the hard ones too
