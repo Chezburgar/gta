@@ -17,7 +17,7 @@ const REAL = 300, SOON = 215, GONE = 420, BEATS = 16;
 const ETA = [30, 27, 26, 24, 21, 18];
 const good = (e) => !e.airport && e.type !== 'dirt';
 export class Dispatch {
-  constructor(H) { this.H = H; this.g = H.g; this.far = []; this.beats = []; this.strips = []; this.driftT = 0; this.told = -99; this.boatT = 0; this.busy = new Map(); }
+  constructor(H) { this.H = H; this.g = H.g; this.far = []; this.beats = []; this.strips = []; this.driftT = 0; this.told = -99; this.boatT = 0; this.busy = new Map(); this.g.on('fx', (dt) => this.flares(dt)); }
   clear() { this.far.length = 0; this.boatT = 0; for (const s of this.strips) s.t = Math.min(s.t, this.g.time + 6); }
   count(k) { let n = 0; for (const u of this.far) if ((u.k === 'heli') === (k === 'heli')) n++; return n; }
   get crew() { let n = 0; for (const u of this.far) n += u.n; return n; }
@@ -72,11 +72,13 @@ export class Dispatch {
   }
   /** Another player's police laid one. */
   net(m) { const n = (v, lo, hi) => (Number.isFinite(v) && v >= lo && v <= hi ? v : null), x = n(m.x, -1e4, 1e4), y = n(m.y, -100, 3000), z = n(m.z, -1e4, 1e4), a = n(m.a, -7, 7), w = n(m.w, 3, 30); if ([x, y, z, a, w].includes(null)) return; this.strip({ x, y, z, dx: Math.sin(a), dz: Math.cos(a), w }, false); }
+  /** Burning road flares at both ends, so that you can see it coming. */
+  flares(dt) { const g = this.g, c = g.camPos; for (const s of this.strips) { const d = Math.hypot(s.x - c.x, s.z - c.z); if (d < 260) for (const k of [-1, 1]) { const o = k * (s.w / 2 + 0.35), f = 0.75 + 0.25 * Math.sin(g.time * 23 + k * 2) * Math.sin(g.time * 7.1); g.fx.glow(s.x - s.dz * o, s.y + 0.16, s.z + s.dx * o, 1.1 + d * 0.012, 2.6 * f, 0.5 * f, 0.22 * f, 0.95); if (d < 90 && R() < dt * 5) g.fx.p(0, s.x - s.dz * o, s.y + 0.25, s.z + s.dx * o, 0.15, 0.7, 0.1, 1.6, 0.18, 0.9, 0.75, 0.6, 0.58, 0.22, { drag: 0.6 }); } } }
   lift(s) { const i = this.strips.indexOf(s); if (i >= 0) this.strips.splice(i, 1); this.g.scene.remove(s.m); }
   /** Whose wheels go over one? Only the player's own vehicle is looked at here, every player looks after their own. */
   spikes(p, dt) {
     if (!this.strips.length) return; const g = this.g, v = p.veh && p.seat === 0 ? p.veh : null; for (const s of [...this.strips]) {
-      const d = Math.hypot(s.x - p.p.x, s.z - p.p.z); if (d > 480 || (g.time > s.t && (d > 60 || g.time > s.t + 40))) { this.lift(s); continue; } if (d < 240) for (const k of [-1, 1]) { const o = k * (s.w / 2 + 0.35), f = 0.75 + 0.25 * Math.sin(g.time * 23 + k * 2) * Math.sin(g.time * 7.1); g.fx.glow(s.x - s.dz * o, s.y + 0.16, s.z + s.dx * o, 1.1 + d * 0.012, 2.6 * f, 0.5 * f, 0.22 * f, 0.95); if (d < 90 && R() < dt * 5) g.fx.p(0, s.x - s.dz * o, s.y + 0.25, s.z + s.dx * o, 0.15, 0.7, 0.1, 1.6, 0.18, 0.9, 0.75, 0.6, 0.58, 0.22, { drag: 0.6 }); } if (d < 130 && d > 25 && v) g.hud?.tip('spikes', 'Spikes on the road! They tear your tyres apart. There is a gap at one end.'); if (!v || d > 30 || !(v.type === 'car' || v.type === 'bike') || !v.tyres || v.cop || v.D.phys.hp >= 2000) { s.k.clear(); continue; }
+      const d = Math.hypot(s.x - p.p.x, s.z - p.p.z); if (d > 480 || (g.time > s.t && (d > 60 || g.time > s.t + 40))) { this.lift(s); continue; } if (d < 130 && d > 25 && v) g.hud?.tip('spikes', 'Spikes on the road! They tear your tyres apart. There is a gap at one end.'); if (!v || d > 30 || !(v.type === 'car' || v.type === 'bike') || !v.tyres || v.cop || v.D.phys.hp >= 2000) { s.k.clear(); continue; }
       const L = v.M.wheels?.length ? v.M.wheels : [{ x: 0, y: 0.3, z: v.body.L * 0.35 }, { x: 0, y: 0.3, z: -v.body.L * 0.35 }]; L.forEach((w, i) => { v.at(w.x || 0, 0, w.z, A); const f = (A.x - s.x) * s.dx + (A.z - s.z) * s.dz, l = (A.x - s.x) * s.dz - (A.z - s.z) * s.dx, o = s.k.get(i); s.k.set(i, f); if (o === undefined || Math.sign(o) === Math.sign(f) || Math.abs(o - f) > 12 || Math.abs(l) > s.w / 2 + 0.15 || Math.abs(A.y - s.y) > 1.1 || !v.tyres) return; v.tyres = 0; g.sfx?.('pop', v.p); g.fx?.sparks(A.x, s.y + 0.1, A.z, 14); g.net?.sendVeh?.(v, 'tyre'); if (g.fx) g.fx.shake = Math.max(g.fx.shake || 0, 0.5); g.hud?.note('<b>Spike strip.</b> Your tyres are in shreds. Any garage or petrol station can fix that.', 'spikes'); g.emit('spiked', v); });
     }
   }

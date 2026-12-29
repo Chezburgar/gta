@@ -29,7 +29,7 @@ export class Closet {
   }
   sync() { const p = this.g.player, M = this.g.prof.mask; if (!p?.look) return; const k = this.on && M ? M.k : undefined; if (p.look.mask === k && (!k || p.look.cols.mask === M.c)) return; const l = { ...p.look, cols: { ...p.look.cols } }; if (k) { l.mask = k; l.cols.mask = M.c; } else { delete l.mask; delete l.cols.mask; } p.setLook(l); this.g.net?.look?.(); }
   update(dt) {
-    const g = this.g, p = g.player; if (!p) return; if (this.t > 0 && (this.t -= dt) <= 0) { this.on = this.to; const H = g.heat; if (this.on) { if (H?.level && H.seen) g.hud?.note('They <b>watched you put that on</b>.', 'mask'); g.hud?.tip('masked', 'With the mask on, nobody can describe your face. But a masked face near a patrol makes them curious. [mask] takes it off again.'); } } this.sync();
+    const g = this.g, p = g.player; if (!p) return; if (this.t > 0 && (this.t -= dt) <= 0) { this.on = this.to; const H = g.heat; if (this.on) { if (H?.level && H.seen) g.hud?.note('They <b>watched you put that on</b>.', 'mask'); g.hud?.tip('masked', 'With the mask on, nobody can describe your face. But a masked face near a patrol makes them curious. Press [mask] to take it off again.'); } } this.sync();
     if (g.input.hit('mask') && !(g.life?.wait > 0)) this.toggle(); const W = this.work; if (W) { W.t += dt; p.wx = p.wz = 0; if (p.dead || p.veh || p.human.rag) { this.work = null; return; } p.face(W.yaw, 9, dt); if (W.t > W.n * 0.75 && W.n < 3) { W.n++; p.human.play(W.n === 2 ? 'buds' : 'grab', 0.7); g.sfx?.('equip', p.p, 0.5); } if (W.t > 1.3 && !W.done) { W.done = true; W.f(); } if (W.t > 2) { this.work = null; g.sfx?.('door', W.v.p); } }
   }
   /** Standing behind your own car. */
