@@ -57,12 +57,12 @@ export class Fence {
   // ---------------------------------------------------------------- the deal
   say(k, now) { const a = this.who; if (!a) return; if (now) a.sayT = 0; this.g.peds?.say(a, k); }
   offer(p) {
-    const g = this.g, o = this.on; if (!o || p.veh || Math.hypot(p.p.x - o.sx, p.p.z - o.sz) > 2.3 || Math.abs(p.p.y - o.y) > 1.6) return null; const n = o.s[0], B = g.venues.bag, T = [o.px, o.y + 1.35, o.pz], act = (key, text, t, f, begin) => ({ key, text, T: t, at: T, prog: this.prog, begin: begin || (() => {}), f });
+    const g = this.g, o = this.on; if (!o || p.veh || Math.hypot(p.p.x - o.sx, p.p.z - o.sz) > 2.3 || Math.abs(p.p.y - o.y) > 1.6) return null; const n = o.s[0], B = g.venues.bag, T = [o.px, o.y + 1.35, o.pz], act = (key, text, t, f, begin) => ({ key, text, T: t, at: T, prog: this.prog, begin: begin || (() => {}), f, job: { to: [o.px, o.y + 1.02, o.pz], w: 'unbag', k: Object.keys(KINDS).reduce((a, k) => (this.load[k] > this.load[a] ? k : a), 'cash') } });
     if (g.heat?.level || g.heat?.pending()) return act('hot', `[use] ${n} won’t deal while the police are after you`, 0, () => this.say('deal hot')); if (pursued(g)) return act('hot', `[use] ${n} won’t deal while somebody is after you`, 0, () => this.say('deal hot'));
     if (!(B > 0)) return act('none', `[use] Talk to ${n}`, 0, () => this.say('deal none')); const w = worth(this.load); return act('sell', `Hold [use] to hand over ${words(this.load)}: ${fmtMoney(w)} for you, ${n} keeps ${fmtMoney(B - w)}`, 2 + bulk(B) * 1.3, () => this.sell(o), () => { this.say('deal look', true); g.sfx?.('drawer', p.p); });
   }
   sell(o) {
-    const g = this.g, P = g.prof, p = g.player, B = g.venues.bag, w = worth(this.load), k = bulk(B); if (!(B > 0)) return; g.venues.bag = 0; P.haul = null; p.human.play('grab', 0.6); g.sfx?.('grab', p.p); this.say(k > 2 ? 'deal big' : k < 1 ? 'deal small' : 'deal done', true); this.thanks = k > 2 || k < 1 ? g.time + 5 : 0; this.gone = g.time;
+    const g = this.g, P = g.prof, p = g.player, B = g.venues.bag, w = worth(this.load), k = bulk(B); if (!(B > 0)) return; g.venues.bag = 0; P.haul = null; g.sfx?.('grab', p.p); this.say(k > 2 ? 'deal big' : k < 1 ? 'deal small' : 'deal done', true); this.thanks = k > 2 || k < 1 ? g.time + 5 : 0; this.gone = g.time;
     if (g.rules.sandbox) { g.hud?.note(`${o.s[0]} has it. Money means nothing in the sandbox, but it felt good.`, 'cash'); return; }
     P.due.push({ n: o.s[0], a: w, b: B, at: Date.now() + (12 + Math.min(33, w / 30000) + rr(0, 5)) * 1000 }); P.save(true); g.hud?.note(`${o.s[0]} has it. <b>${fmtMoney(w)}</b> is on its way to your phone.`, 'phone', true); if (g.maps?.way && Math.hypot(g.maps.way.x - o.s[1], g.maps.way.z - o.s[2]) < 60) g.maps.setWay(null);
   }
@@ -74,9 +74,9 @@ export class Fence {
 
   // ---------------------------------------------------------------- every frame
   update(dt) {
-    const g = this.g, p = g.player; if (!p || !g.venues) return; const B = g.venues.bag, k = bulk(B), t = g.time; this.settle();
+    const g = this.g, p = g.player; if (!p || !g.venues) return; const B = g.venues.bag, k = bulk(B), t = g.time, on = B > 0 ? Math.max(1, k) : 0; this.settle();
     // the bag on your back, for everybody to see
-    if (!p.dead && (p.look.duf || 0) !== k) { const l = { ...p.look, cols: p.look.cols }; if (k) l.duf = k; else delete l.duf; p.setLook(l); g.net?.look?.(); }
+    if (!p.dead && (p.look.duf || 0) !== on) { const l = { ...p.look, cols: p.look.cols }; if (on) l.duf = on; else delete l.duf; p.setLook(l); g.net?.look?.(); }
     if ((this.keepT -= dt) <= 0) { this.keepT = 2; this.keep(p); }
     if (k && !p.veh && !p.dead && t > this.sackT) { this.sackT = t + 1.5; for (const a of g.peds?.list || []) if (a.sort === 'civ' && !a.dead && !a.veh && a.dist < 6 && a.ai && !['flee', 'cower', 'fight', 'call', 'hands'].includes(a.ai.mode) && !(a.sayT > t)) { this.sackT = t + rr(14, 32); if (R() < 0.6) g.peds.say(a, 'sack'); break; } }
     const s = this.closest(), o = this.on; if (o && (o.s !== s || this.far > 210)) this.strike(); if (!this.on && s && this.far < 150) this.build(s); if (this.on) this.live(dt, p);

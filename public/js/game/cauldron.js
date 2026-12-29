@@ -10,7 +10,7 @@ import { groundAt, makeBox, addBox, removeBox } from '../world/collide.js';
 import { SolidBuf, Frame } from '../world/builders.js';
 import { lin } from '../world/buildings.js';
 import { M } from '../render/materials.js';
-import { SAY } from '../data/lines.js';
+import { SAY, heard, one } from '../data/lines.js';
 import { GUN } from '../data/guns.js';
 import { VARMS, useArms, aimTurret } from '../combat/vehguns.js';
 import { Heist } from './heist.js';
@@ -138,7 +138,7 @@ export class Cauldron extends Heist {
 
   // ---------------------------------------------------------------- what everybody sees and hears of it
   /** The voice from the loudspeakers. */
-  mc(k) { const g = this.g, L = SAY[k], p = g.player, a = this.mcA; if (!L || !this.on || !p || p.dead || this.k(p.p) > 1.1 || a.sayT > g.time) return; const V = g.audio?.voices, q = V?.pick(a, k) || { t: L[Math.floor(R() * L.length)], sec: 0 }; a.p.copy(p.p).y += 10; a.sayT = g.time + (q.sec || 2) + 0.5; g.hud?.note(`“${esc(q.t)}”`, 'mic'); V?.speak?.(a, q, { horn: true }); }
+  mc(k) { const g = this.g, L = SAY[k], p = g.player, a = this.mcA; if (!L || !this.on || !p || p.dead || this.k(p.p) > 1.1 || a.sayT > g.time) return; const V = g.audio?.voices, q = V?.pick(a, k) || { t: one(heard(L, g.prof.set.adult)), sec: 0 }; a.p.copy(p.p).y += 10; a.sayT = g.time + (q.sec || 2) + 0.5; g.hud?.note(`“${esc(q.t)}”`, 'mic'); V?.speak?.(a, q, { horn: true }); }
   cheer(v = 1, rate = 1) { const g = this.g, p = g.player; if (!p) return; const k = clamp(1.5 - this.k(p.p), 0, 1); if (k > 0.02) g.audio?.play?.('cheer', { vol: 0.42 * v * k, rate: rate * rr(0.94, 1.06), world: true }); }
   crew(L) { const old = { ...this.S.c }; super.crew(L); for (const id in this.S.c) if (this.S.c[id] === 2 && old[id] === 1) { const P = this.g.net?.peers.get(id); if (P?.a && !P.a.dead) this.mc('ring out'); } }
   net(m) { super.net(m); const q = m.z; if (Array.isArray(q) && (m.n | 0) === this.S.n && this.on && q.length === 4 && q.every(Number.isFinite) && Math.hypot(q[0] - this.D.x, q[2] - this.D.z) < 160) this.aimed(...q, true); }

@@ -1,7 +1,7 @@
 // What people say to each other, into their phones and about you: they notice the gun in
 // your hand, the rain, the car you came in and how long you have been standing there.
 import { districtAt } from '../world/terrain.js';
-import { SAY, TALKS } from '../data/lines.js';
+import { SAY, TALKS, rough } from '../data/lines.js';
 
 const R = Math.random, rr = (a, b) => a + (b - a) * R(), pick = (L) => L[Math.floor(R() * L.length)], PLACE = { beach: 'sand', pine: 'cold', cane: 'farm', mirage: 'strip' }, CHATS = Object.keys(SAY).filter((k) => k.startsWith('chat '));
 /** How long before anybody says something of this kind again. */
@@ -47,9 +47,9 @@ export class Talk {
   // ---------------------------------------------------------------- with each other
   /** Two people standing together, or one with a phone, close enough to be heard. */
   open(now) {
-    const g = this.g; if (this.runs.size > 1 || (this.openT || 0) > now) return; for (const a of g.peds.list) {
-      if (a.ai?.mode !== 'idle' || a.dead || a.dist > 17 || (a.chatT || 0) > now || a.run || (a.sayT || 0) > now) continue; const o = a.mate, V = g.audio?.voices; if (o && !o.dead && !o.gone && o.ai?.mode === 'idle' && !o.run) { const f = (q) => (g.audio?.fem(q) ? 'f' : 'm'), k = f(a) + f(o), who = k === 'fm' ? 'mf' : k, P = k === 'fm' ? [o, a] : [a, o], L = TALKS.map((t, i) => [t, i]).filter(([t, i]) => t.who === who && !this.used.includes(i)); if (!L.length) { this.used.length = 0; continue; } const [t, i] = pick(L); this.used.push(i); const c = V?.talks?.[i]; if (c) P.forEach((q, n) => { q.vc = c[n]; }); this.run({ P, L: t.say, gap: [0.15, 0.5] }, now); return; }
-      if (a.emote === 'phone' && a.sort !== 'police') { const v = V?.of(a), L = CHATS.filter((k) => !this.used.includes(k) && (!v || V.has(v, SAY[k][0]))); if (!L.length) { if (R() < 0.2) this.used = this.used.filter((u) => typeof u === 'number'); continue; } const k = pick(L); this.used.push(k); this.run({ P: [a], L: SAY[k].map((t) => [0, t]), gap: [1.3, 2.8] }, now); return; }
+    const g = this.g, adult = g.prof.set.adult; if (this.runs.size > 1 || (this.openT || 0) > now) return; for (const a of g.peds.list) {
+      if (a.ai?.mode !== 'idle' || a.dead || a.dist > 17 || (a.chatT || 0) > now || a.run || (a.sayT || 0) > now) continue; const o = a.mate, V = g.audio?.voices; if (o && !o.dead && !o.gone && o.ai?.mode === 'idle' && !o.run) { const f = (q) => (g.audio?.fem(q) ? 'f' : 'm'), k = f(a) + f(o), who = k === 'fm' ? 'mf' : k, P = k === 'fm' ? [o, a] : [a, o], L = TALKS.map((t, i) => [t, i]).filter(([t, i]) => t.who === who && (adult || !t.say.some((l) => rough(l[1]))) && !this.used.includes(i)); if (!L.length) { this.used.length = 0; continue; } const [t, i] = pick(L); this.used.push(i); const c = V?.talks?.[i]; if (c) P.forEach((q, n) => { q.vc = c[n]; }); this.run({ P, L: t.say, gap: [0.15, 0.5] }, now); return; }
+      if (a.emote === 'phone' && a.sort !== 'police') { const v = V?.of(a), L = CHATS.filter((k) => !this.used.includes(k) && (adult || !SAY[k].some(rough)) && (!v || V.has(v, SAY[k][0]))); if (!L.length) { if (R() < 0.2) this.used = this.used.filter((u) => typeof u === 'number'); continue; } const k = pick(L); this.used.push(k); this.run({ P: [a], L: SAY[k].map((t) => [0, t]), gap: [1.3, 2.8] }, now); return; }
     }
   }
   run(c, now) { c.i = 0; c.at = now + 0.3; for (const a of c.P) { a.run = c; a.ai.t = Math.max(a.ai.t || 0, 25); } this.runs.add(c); this.openT = now + 6; }

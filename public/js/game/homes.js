@@ -69,7 +69,7 @@ export class Homes {
   // ---------------------------------------------------------------- the door
   offers(r, p, add) {
     const g = this.g, V = this.V, S = V.st(r.id), L = r.lock, soft = (o, f) => { if (o) o.begin = f || (() => {}); return o; }, out = lz(r, p.p.x, p.p.z) > r.b - 0.05;
-    if (!S.dn) { if (out) { const o = soft(add('lock', L.s, 1.25, '[use] Ring the bell · hold to pick the lock', 5.2, () => { V.set(r, 'dn', 1); g.sfx?.('unlock', p.p); this.enter(r, { x: p.p.x, y: p.p.y, z: p.p.z }); })); if (o) o.tap = () => this.ring(r); } else add('in', L.i, 1.0, '[use] Open the front door', 0, () => { V.set(r, 'dn', 1); }); }
+    if (!S.dn) { if (out) { const o = soft(add('lock', L.s, 1.25, '[use] Ring the bell · hold to pick the lock', 5.2, () => { V.set(r, 'dn', 1); g.sfx?.('unlock', p.p); this.enter(r, { x: p.p.x, y: p.p.y, z: p.p.z }); })); if (o) { o.tap = () => this.ring(r); o.job = { to: [L.x, L.y + 1, L.z], w: 'work', k: 2 }; } } else add('in', L.i, 1.0, '[use] Open the front door', 0, () => { V.set(r, 'dn', 1); }); }
     if (r.beep > 0 && !S.sh && !S.al) soft(add('panel', r.panel.s, 1.05, 'Hold [use] to cut the alarm', 2.6, () => { V.set(r, 'sh', 1); g.sfx?.('zap', p.p); g.fx.sparks(...r.panel.p, 10); }, 0.5));
   }
   ring(r) { const g = this.g; if ((r.bellT || 0) > g.time) return; r.bellT = g.time + 2.2; g.sfx?.('chime', r.lock); const L = r.men.filter((q) => q.a && !q.a.dead), up = L.find((q) => q.job === 'resident' || this.awake(r)); if (up) setTimeout(() => g.hud?.note(`Through the door: “${pick(SAY['home bell'])}”`, 'home'), 900); else { this.bang(r, 0.3); setTimeout(() => g.hud?.note(this.late() ? 'Nobody comes to the door. Did you hear snoring?' : 'Nobody comes to the door.', 'home'), 1200); } }

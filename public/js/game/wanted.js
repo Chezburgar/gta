@@ -8,7 +8,7 @@ import { groundAt, raycast, makeBox, addBox, removeBox } from '../world/collide.
 import { SolidBuf, Frame } from '../world/builders.js';
 import { lin } from '../world/buildings.js';
 import { M } from '../render/materials.js';
-import { SAY } from '../data/lines.js';
+import { SAY, heard, one } from '../data/lines.js';
 import { Vehicle } from './vehicle.js';
 
 const V3 = THREE.Vector3, A = new V3(), UP = new V3(0, 1, 0), E = new THREE.Euler(), Q = new THREE.Quaternion(), R = Math.random, rr = (a, b) => a + (b - a) * R(), RARE = 'prime-time';
@@ -37,7 +37,7 @@ export class Wanted {
   get state() { const r = this.run, w = this.wait(), n = this.g.prof.stats.best.air || 0; return (r ? `You’re live: ${clock(r.air)} on camera` : w ? `Off the air for another ${Math.ceil(w / 60)} min` : 'Open to anybody, right now') + (n ? `. Your best: ${n >= FULL ? 'all six minutes' : `${n} ${n > 1 ? 'minutes' : 'minute'}`}` : ''); }
   /** Somebody else on the island has just gone live. */
   net(m) { const g = this.g, s = String(m?.who || '').slice(0, 18); if (m?.live && s) g.hud?.note(`<b>${esc(s)}</b> is live on Channel 6, with every police car on the island behind them.`, 'tv'); }
-  mc(k) { const g = this.g, L = SAY[k], p = g.player, a = this.vicky; if (!L || !p || a.sayT > g.time) return; const V = g.audio?.voices, q = V?.pick(a, k) || { t: L[Math.floor(R() * L.length)], sec: 0 }; a.p.copy(p.p).y += 14; a.sayT = g.time + (q.sec || 2.4) + 0.6; this.talkT = g.time + rr(15, 26); g.hud?.note(`“${esc(q.t)}”`, 'mic'); V?.speak?.(a, q, { horn: true }); }
+  mc(k) { const g = this.g, L = SAY[k], p = g.player, a = this.vicky; if (!L || !p || a.sayT > g.time) return; const V = g.audio?.voices, q = V?.pick(a, k) || { t: one(heard(L, g.prof.set.adult)), sec: 0 }; a.p.copy(p.p).y += 14; a.sayT = g.time + (q.sec || 2.4) + 0.6; this.talkT = g.time + rr(15, 26); g.hud?.note(`“${esc(q.t)}”`, 'mic'); V?.speak?.(a, q, { horn: true }); }
   side(h) { if (h || this.sided) this.g.hud?.side(h); this.sided = !!h; }
   offer(p) {
     const g = this.g, r = this.run, T = [this.sx, this.y + 1.5, this.sz]; if (p.veh || g.jobs?.cur || Math.hypot(p.p.x - this.sx, p.p.z - this.sz) > 3) return null; const act = (key, text, t, f) => ({ key, text, T: t, at: T, prog: this.prog, begin: () => {}, f });

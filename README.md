@@ -67,6 +67,8 @@ A place that has been robbed closes. Boards go up over the broken windows and a 
 
 Nothing you steal is yours yet. Cash, jewelry, gold and goods go in a duffel bag on your back that everybody can see, and that slows you down when it's full.
 
+You can see the bag work. It comes round to your hip with the zip open, or down onto the floor for low and heavy things, and what you take goes in piece by piece: bundles, bars, necklaces, the TV. Cash machines and deposit boxes take a crowbar first. Everybody near you sees it too.
+
 1. **Lose whoever is after you.** No fence deals with you while the police or the people you robbed are looking for you.
 2. **Carry it to a fence.** There are eight, marked with green bags on the map, and your first grab puts the nearest one on your route. No cab, bus or job will take you with a full bag, so you have to drive it there.
 3. **Hand it over.** They keep 10% of cash, 12% of gold, 15% of jewelry and 25% of goods.
@@ -384,6 +386,7 @@ The full list is under Controls on the title screen.
 - Playing through the relay was tested with a local TURN server. With Metered, only logging in was tested.
 - Voice chat and calls were tested with simulated microphones in Chromium, not yet with real people, on an iPhone or in Firefox.
 - Phones were only simulated. On an iPhone the volume of YouTube songs follows the phone's own volume buttons, because Safari doesn't let a page change it.
+- People keep it family friendly. Under Settings, **Voice lines** can be switched to **Grown up**, and then they swear. It’s your own choice: whoever plays with you hears what they picked themselves.
 - The game lowers its own resolution when it runs slowly. Graphics quality is under Settings.
 
 ## Changing the game
@@ -413,6 +416,7 @@ There is no build step: edit a file, reload the page.
 | What the police know about you | `public/js/game/likeness.js`, `public/js/game/closet.js` for masks and spare clothes |
 | How the police drive in, spike strips and roadblocks | `public/js/game/dispatch.js`, `public/js/game/heat.js` |
 | Fences, the bag on your back and getting paid | `public/js/game/fence.js` |
+| Filling the bag: hands, tools and what goes in | `public/js/entities/sack.js` |
 | Fixazol and Thunderpen | `public/js/game/meds.js` |
 | Network | `public/js/net/`, `server/server.js` |
 | Meeting point for plain web hosting | `supabase/functions/heat-meet/` |

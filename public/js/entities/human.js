@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { clamp, lerp, damp, smooth, wrapAngle, RNG } from '../core/util.js';
 import { G, INDOOR, patch } from '../render/materials.js';
 import { lin } from '../world/buildings.js';
+import { Sack, HAUL } from './sack.js';
 
 export const HIPS = 0, SPINE = 1, CHEST = 2, HEAD = 3, LUA = 4, LFA = 5, LH = 6, RUA = 7, RFA = 8, RH = 9, LT = 10, LS = 11, LF = 12, RT = 13, RS = 14, RF = 15;
 const BIND = [[0, 0.95, 0], [0, 1.06, 0], [0, 1.22, 0], [0, 1.5, -0.005], [0.185, 1.42, -0.01], [0.21, 1.14, -0.01], [0.225, 0.885, 0], [-0.185, 1.42, -0.01], [-0.21, 1.14, -0.01], [-0.225, 0.885, 0], [0.095, 0.93, 0], [0.1, 0.5, 0.005], [0.1, 0.09, -0.01], [-0.095, 0.93, 0], [-0.1, 0.5, 0.005], [-0.1, 0.09, -0.01]];
@@ -82,12 +83,12 @@ export function bodyGeometry(look, lo = false) {
   if ((L.top === 'shirt' || L.top === 'polo' || L.top === 'suit' || L.top === 'uniform' || L.top === 'jacket') && !lo) B.loft([[1.548, 0, -0.012, 0.073, 0.07], [1.512, 0, -0.012, 0.094 * S.sh, 0.09]], 12, L.top === 'suit' ? SL.inner : top, one(CHEST));
   if (L.vest) { B.loft([[1.47, 0, -0.005, 0.12 * S.sh, 0.118], [1.42, 0, 0, 0.165 * S.sh, 0.142], [1.3, 0, 0.004, 0.196 * S.sh, 0.158], [1.14, 0, 0.004, 0.184 * S.sh, 0.146], [1.07, 0, 0.004, 0.176 * S.sh, 0.136]].map((r) => [...r, 0.75]), sg, acc, torsoW, { cap0: true }); if (!lo) for (const x of [-0.09, 0, 0.09]) B.box(x, 1.14, 0.158, 0.034, 0.05, 0.022, acc, SPINE); }
   // a duffel bag across the back: the more there is in it, the rounder it gets
-  if (L.duf) {
+  const strap = () => { for (let i = 0; i < 9; i++) { const t = i / 8, a = -0.75 + t * 1.5; B.box(Math.sin(a) * -0.17, 1.27 + Math.sin(a) * 0.17, 0.122 + Math.cos(a) * 0.012 + S.bu * 0.6 + (S.belly || 0) * 0.35, 0.03, 0.026, 0.01, dark, CHEST); } }; if (L.duf === 'strap') strap(); else if (L.duf) {
     const k = L.duf, r = [0, 0.1, 0.135, 0.165][k], w = [0, 0.2, 0.26, 0.31][k], n = lo ? 6 : 10, z = -0.13 - r - (L.pack ? 0.13 : 0), y = 1.2, C = [[-1, 0.55], [-0.9, 0.9], [-0.5, 1], [0.5, 1], [0.9, 0.9], [1, 0.55]], st = B.n;
     for (const [u, f] of C) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; B.p.push(u * w, y + Math.sin(a) * r * f * 0.92 + u * 0.05, z + Math.cos(a) * r * f); B.b.push(CHEST, SPINE, 200, dark); B.n++; }
     for (let j = 0; j < C.length - 1; j++) for (let i = 0; i < n; i++) { const a = st + j * n + i, b = st + j * n + (i + 1) % n, c = a + n, d = b + n; B.ix.push(a, b, d, a, d, c); }
     for (const [j, flip] of [[0, 1], [C.length - 1, 0]]) { const c = B.n++; B.p.push(C[j][0] * w * 1.01, y + C[j][0] * 0.05, z); B.b.push(CHEST, SPINE, 200, dark); for (let i = 0; i < n; i++) { const a = st + j * n + i, b = st + j * n + (i + 1) % n; if (flip) B.ix.push(c, b, a); else B.ix.push(c, a, b); } }
-    if (!lo) { for (const u of [-0.5, 0.5]) { const s0 = B.n; for (const e of [-0.018, 0.018]) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; B.p.push(u * w + e, y + Math.sin(a) * (r * 0.92 + 0.006) + u * 0.05, z + Math.cos(a) * (r + 0.006)); B.b.push(CHEST, SPINE, 200, acc); B.n++; } for (let i = 0; i < n; i++) { const a = s0 + i, b = s0 + (i + 1) % n; B.ix.push(a, b, b + n, a, b + n, a + n); } } for (let i = 0; i < 9; i++) { const t = i / 8, a = -0.75 + t * 1.5; B.box(Math.sin(a) * -0.17, 1.27 + Math.sin(a) * 0.17, 0.122 + Math.cos(a) * 0.012 + S.bu * 0.6 + (S.belly || 0) * 0.35, 0.03, 0.026, 0.01, dark, CHEST); } }
+    if (!lo) { for (const u of [-0.5, 0.5]) { const s0 = B.n; for (const e of [-0.018, 0.018]) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; B.p.push(u * w + e, y + Math.sin(a) * (r * 0.92 + 0.006) + u * 0.05, z + Math.cos(a) * (r + 0.006)); B.b.push(CHEST, SPINE, 200, acc); B.n++; } for (let i = 0; i < n; i++) { const a = s0 + i, b = s0 + (i + 1) % n; B.ix.push(a, b, b + n, a, b + n, a + n); } } strap(); }
   }
   if (L.pack) B.box(0, 1.27, -0.2, 0.13, 0.19, 0.075, acc, CHEST, { tx: 0.85, tz: 0.8 });
   if (['cargo', 'uniform'].includes(L.bot) || L.top === 'uniform' || L.belt) B.loft([[1.015, 0, (S.belly || 0) * 0.3, 0.17 * S.hi, 0.12 * S.hi], [0.965, 0, 0, 0.18 * S.hi, 0.127 * S.hi]], sg, dark, one(HIPS));
@@ -218,12 +219,14 @@ export class Human {
     this.scene = scene; this.mat = humanMaterial(); this.u = this.mat.userData.u; this.mesh = new THREE.Mesh(undefined, this.mat); this.mesh.customDepthMaterial = this.mat.userData.depth; this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false; this.mesh.frustumCulled = true; scene.add(this.mesh);
     this.Q = BIND.map(() => [0, 0, 0, 1]); this.P = BIND.map((b) => b.slice()); this.pose = mkp(); this.seed = Math.random() * 10; this.t = Math.random() * 100; this.f = Math.random() * 6; this.w = { move: 0, run: 0, crouch: 0, air: 0, swim: 0, seat: 0, aim: 0, hold: 0, emote: 0, chute: 0 }; this.legYaw = 0; this.kick = 0; this.act = null; this.rag = null; this.gun = null; this.gunMesh = null; this.gm = new THREE.Matrix4(); this.blink = 3; this.lo = false; this.scale = 1; this.pos = new THREE.Vector3(); this.yaw = 0; this.stance = 0; this.setLook(look);
   }
-  setLook(look) { this.look = look; this.mesh.geometry = bodyGeometry(look, this.lo); const P = this.u.uPal.value, c = look.cols || {}; const D = { skin: '#c98d66', top: '#e8e6df', bot: '#33415c', shoe: '#d9d6cf', hair: '#2a1a12', acc: '#c4161c', dark: '#141417', white: '#e6e4de', inner: '#e9e7e2', mask: '#17181c' }; for (const k in SL) { const q = lin(c[k] || D[k]); P[SL[k]].setRGB(q[0], q[1], q[2]); } this.u.uPat.value.set(look.pat || 0, Math.max(0, MASKS.indexOf(look.mask || '')), (look.seed || 0.37) % 1, look.ink ? 1 : 0); this.u.uFace.value.set(0, look.blue ? 1 : 0, look.vneck ?? (look.top === 'shirt' ? 0.17 : look.top === 'tank' ? 0.09 : look.top === 'polo' ? 0.08 : 0), look.botPat || (look.bot === 'jeans' ? 1 : 0)); this.scale = look.h || 1; }
-  setLod(lo) { if (lo !== this.lo) { this.lo = lo; this.mesh.geometry = bodyGeometry(this.look, lo); } }
+  setLook(look) { this.look = look; this.fit(); const P = this.u.uPal.value, c = look.cols || {}; const D = { skin: '#c98d66', top: '#e8e6df', bot: '#33415c', shoe: '#d9d6cf', hair: '#2a1a12', acc: '#c4161c', dark: '#141417', white: '#e6e4de', inner: '#e9e7e2', mask: '#17181c' }; for (const k in SL) { const q = lin(c[k] || D[k]); P[SL[k]].setRGB(q[0], q[1], q[2]); } this.u.uPat.value.set(look.pat || 0, Math.max(0, MASKS.indexOf(look.mask || '')), (look.seed || 0.37) % 1, look.ink ? 1 : 0); this.u.uFace.value.set(0, look.blue ? 1 : 0, look.vneck ?? (look.top === 'shirt' ? 0.17 : look.top === 'tank' ? 0.09 : look.top === 'polo' ? 0.08 : 0), look.botPat || (look.bot === 'jeans' ? 1 : 0)); this.scale = look.h || 1; }
+  setLod(lo) { if (lo !== this.lo) { this.lo = lo; this.fit(); } }
+  /** While the bag is open in front of them there is only a strap left on the back. */
+  fit() { this.mesh.geometry = bodyGeometry(this.sack?.open ? { ...this.look, duf: 'strap' } : this.look, this.lo); }
   /** g: { geo, mat, info } or null; info comes from buildGun. */
   setGun(g) { if (this.gunMesh) { this.scene.remove(this.gunMesh); this.gunMesh = null; } this.gun = g; if (g) { const m = new THREE.Mesh(g.geo, g.mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; this.scene.add(m); this.gunMesh = m; } }
-  dispose() { this.scene.remove(this.mesh); if (this.gunMesh) this.scene.remove(this.gunMesh); this.mat.dispose(); this.mat.userData.depth.dispose(); this.dead = true; }
-  set visible(v) { this.mesh.visible = v; if (this.gunMesh) this.gunMesh.visible = v; }
+  dispose() { this.scene.remove(this.mesh); if (this.gunMesh) this.scene.remove(this.gunMesh); this.sack?.dispose(); this.mat.dispose(); this.mat.userData.depth.dispose(); this.dead = true; }
+  set visible(v) { this.mesh.visible = v; if (this.gunMesh) this.gunMesh.visible = v; if (!v) this.sack?.hide(); }
 
   /** Bone chain from local angles in this.pose. */
   fk() {
@@ -245,7 +248,7 @@ export class Human {
   update(dt, s) {
     this.t += dt; const w = this.w, sp = Math.hypot(s.vf || 0, s.vs || 0), mv = clamp(sp / 0.8, 0, 1), rn = sp < 2.4 ? 0 : sp < 5.4 ? (sp - 2.4) / 3 : 1 + clamp((sp - 5.4) / 2.2, 0, 1), D = (k, v, r = 10) => (w[k] = damp(w[k], v, r, dt)); this.yaw = s.yaw;
     if (this.rag) { this.ragStep(dt); return; } this.pos.set(s.x, s.y, s.z); // a body at rest keeps its place: following the actor here, who follows the body, made both sink
-    D('move', s.seat ? 0 : mv, 12); D('run', rn, 9); D('crouch', s.crouch ? 1 : 0); D('air', s.ground || s.swim || s.seat ? 0 : 1, s.ground ? 16 : 7); D('swim', s.swim ? 1 : 0, 7); D('aim', s.aim ? 1 : 0, 15); D('chute', s.chute ? 1 : 0, 6); w.seat = s.seat ? 1 : 0; const two = this.gun?.info?.two, armed = !!this.gun && !s.swim && !s.chute && !((s.emote || this.act?.k === 'buds') && !s.aim) && !(s.out && s.out.sit > 0.3); if (this.gunMesh) this.gunMesh.visible = this.mesh.visible && armed; D('hold', armed && two !== 'melee' && two !== 'throw' ? 1 : 0, 14); D('emote', s.emote ? 1 : 0, 9);
+    D('move', s.seat ? 0 : mv, 12); D('run', rn, 9); D('crouch', s.crouch ? 1 : 0); D('air', s.ground || s.swim || s.seat ? 0 : 1, s.ground ? 16 : 7); D('swim', s.swim ? 1 : 0, 7); D('aim', s.aim ? 1 : 0, 15); D('chute', s.chute ? 1 : 0, 6); w.seat = s.seat ? 1 : 0; const two = this.gun?.info?.two, armed = !!this.gun && !s.swim && !s.chute && !((s.emote || this.act?.k === 'buds' || HAUL.has(this.act?.k) || this.sack?.open) && !s.aim) && !(s.out && s.out.sit > 0.3); if (this.gunMesh) this.gunMesh.visible = this.mesh.visible && armed; D('hold', armed && two !== 'melee' && two !== 'throw' ? 1 : 0, 14); D('emote', s.emote ? 1 : 0, 9);
     const back = (s.vf || 0) < -0.2 ? -1 : 1, stride = lerp(lerp(1.5, 2.7, Math.min(1, w.run)), 3.7, Math.max(0, w.run - 1)); this.f = (this.f + back * sp * dt / stride * 6.2832 + (s.swim ? dt * (2.2 + sp * 1.6) : 0)) % 6.28318; const f = this.f, p = this.pose; let lt = 0; if (sp > 0.5 && !s.seat) lt = clamp(wrapAngle(Math.atan2(-(s.vs || 0) * back, (s.vf || 0) * back)), -1.1, 1.1); this.legYaw = damp(this.legYaw, lt, 10, dt);
     if (w.seat) seat(p, s.seat === true ? '' : s.seat, s.lean || 0);
     else {
@@ -259,7 +262,7 @@ export class Human {
     const pit = s.pitch || 0, aw = Math.max(w.aim, w.hold * 0.25); if (!w.seat || s.aim) { p[SPINE * 3] -= pit * 0.3 * aw; p[CHEST * 3] -= pit * 0.3 * aw; p[HEAD * 3] -= pit * lerp(0.45, 0.3, w.aim); } if (s.look !== undefined) p[HEAD * 3 + 1] += clamp(s.look, -1.1, 1.1) * (1 - w.aim) * 0.8; if (w.aim > 0.01 && two && two !== 'pistol' && two !== 'melee' && two !== 'throw') { p[CHEST * 3 + 1] -= 0.38 * w.aim; p[HEAD * 3 + 1] += 0.38 * w.aim; p[HEAD * 3 + 2] -= 0.08 * w.aim; }
     if (this.chat > 0.02) { const t = (this.chatT = (this.chatT || 0) + dt); p[HEAD * 3] += (Math.sin(t * 7.3) * 0.05 + Math.sin(t * 11.9) * 0.03) * this.chat; p[HEAD * 3 + 1] += Math.sin(t * 2.3) * 0.09 * this.chat; p[HEAD * 3 + 2] += Math.sin(t * 3.1) * 0.05 * this.chat; }
     if (s.twist) { const q = clamp(s.twist, -2.2, 2.2); p[SPINE * 3 + 1] += q * 0.3; p[CHEST * 3 + 1] += q * 0.4; p[HEAD * 3 + 1] += q * 0.25; } const act = this.act; if (act) { act.t += dt / act.d; if (act.t >= 1) this.act = null; else this.actPose(p, act); }
-    this.kick = damp(this.kick, 0, 14, dt); this.fk(); if (act?.k === 'buds' && act.e > 0.01 && !s.seat && !armed) this.ears(act.e); if (s.seat) this.ride(s); else if (s.out) this.reach(s.out, armed); if (armed) this.hold(s, dt); else this.muz = null;
+    const K = this.sacking(p, s, dt, sp); this.kick = damp(this.kick, 0, 14, dt); this.fk(); if (act?.k === 'buds' && act.e > 0.01 && !s.seat && !armed) this.ears(act.e); if (s.seat) this.ride(s); else if (s.out) this.reach(s.out, armed); if (armed) this.hold(s, dt); else this.muz = null; if (K && !armed) this.sack.hands(this.act, K); else if (!s.seat && !armed && this.look.duf > 1 && !s.emote && !act && w.run < 0.6 && w.swim < 0.1 && w.air < 0.3) this.ik(RUA, qrot(v5, this.Q[CHEST], [-0.075, 0.075, 0.2]).map((q, i) => q + this.P[CHEST][i]), [-0.8, -0.6, 0], -1, 0.96 - w.run);
     this.blink -= dt; if (this.blink < 0) this.blink = 1.5 + Math.random() * 5; this.u.uFace.value.x = this.blink < 0.12 ? 1 : 0;
     this.push(); this.place(s);
   }
@@ -274,7 +277,9 @@ export class Human {
     for (const [i, up] of [[0, LT], [1, RT]]) { const T = o.feet[i]; if (T[3] < 0.01) continue; q3[0] = this.Q[up + 2][0]; q3[1] = this.Q[up + 2][1]; q3[2] = this.Q[up + 2][2]; q3[3] = this.Q[up + 2][3]; this.ik(up, loc(T), [i ? -0.3 : 0.3, 0.35, 1], 1, T[3]); qeul(q2, T[4] || 0, i ? -0.12 : 0.12, 0); qlerp(this.Q[up + 2], q3, q2, T[3]); }
     if (!armed) for (const [i, up] of [[0, LUA], [1, RUA]]) { const T = o.hands[i]; if (T[3] > 0.01) this.ik(up, loc(T), [i ? -0.75 : 0.75, -0.7, -0.35], -1, T[3]); }
   }
-  place(s) { const m = this.mesh.matrix, sc = this.scale; if (s.out) m.copy(s.out.m); else if (s.mat) { m.copy(s.mat); if (s.seat) m.multiply(M1.makeTranslation(s.at[0], s.at[1] - (BIND[0][1] - 0.1) * sc, s.at[2])); } else { E1.set(s.tilt || 0, s.yaw, 0, 'YXZ'); m.compose(this.pos, Q1.setFromEuler(E1), V1.setScalar(1)); } if (sc !== 1) m.scale(V1.setScalar(sc)); this.mesh.matrixWorld.copy(m); this.mesh.matrixWorldNeedsUpdate = false; if (this.gunMesh) { this.gunMesh.matrix.multiplyMatrices(m, this.gm); this.gunMesh.matrixWorld.copy(this.gunMesh.matrix); } }
+  place(s) { const m = this.frame(s); this.mesh.matrixWorld.copy(m); this.mesh.matrixWorldNeedsUpdate = false; if (this.gunMesh) { this.gunMesh.matrix.multiplyMatrices(m, this.gm); this.gunMesh.matrixWorld.copy(this.gunMesh.matrix); } }
+  /** Where the body stands in the world. */
+  frame(s) { const m = this.mesh.matrix, sc = this.scale; if (s.out) m.copy(s.out.m); else if (s.mat) { m.copy(s.mat); if (s.seat) m.multiply(M1.makeTranslation(s.at[0], s.at[1] - (BIND[0][1] - 0.1) * sc, s.at[2])); } else { E1.set(s.tilt || 0, s.yaw, 0, 'YXZ'); m.compose(this.pos, Q1.setFromEuler(E1), V1.setScalar(1)); } if (sc !== 1) m.scale(V1.setScalar(sc)); return m; }
   /** Hands and feet for vehicles. Targets are given relative to the seat. */
   ride(s) {
     const sc = this.scale, b = BIND[0][1] - 0.1, H = s.hands; if (H && !s.aim) for (const [i, up] of [[0, LUA], [1, RUA]]) { const h = H[i]; if (!h) continue; v3[0] = h[0] / sc; v3[1] = h[1] / sc + b + 0.02; v3[2] = h[2] / sc - 0.05; this.ik(up, v3, [i ? -0.75 : 0.75, -0.7, -0.35], -1); } else if (H && H[0]) { v3[0] = H[0][0] / sc; v3[1] = H[0][1] / sc + b + 0.02; v3[2] = H[0][2] / sc - 0.05; this.ik(LUA, v3, [0.75, -0.7, -0.35], -1); }
@@ -292,7 +297,14 @@ export class Human {
   }
   /** Both hands to the ears, for putting something in or taking it out. */
   ears(w) { const h = this.P[HEAD]; for (const [s, up] of [[1, LUA], [-1, RUA]]) { qrot(v4, this.Q[HEAD], [s * 0.16, 1.59 - BIND[HEAD][1], 0.07]); v5[0] = h[0] + v4[0]; v5[1] = h[1] + v4[1]; v5[2] = h[2] + v4[2]; this.ik(up, v5, [s * 0.5, -0.5, 0.9], -1, w); } }
-  play(k, d, side = 1, y = 0) { this.act = { k, d, t: 0, side, y }; }
+  /** o: more about the act, for the ones with a bag: n, q and x (see sack.js). */
+  play(k, d, side = 1, y = 0, o = null) { this.act = { k, d, t: 0, side, y, ...o }; }
+  /** Loading a bag, or working on a lock. Gives back what the hands have to know, and nothing when there is no bag out. */
+  sacking(p, s, dt, sp) {
+    let a = this.act; const on = a && HAUL.has(a.k); if (on && (s.seat || s.swim || s.out || s.chute || (sp > 0.9 && a.k !== 'stow'))) { this.act = a = null; if (s.seat || s.swim || s.out) return this.unsack(); } let k = this.sack; if (!k && !on) return null; k ||= this.sack = new Sack(this); const c = this.look.cols || {}, o = { t: this.t, m: null, show: this.mesh.visible, move: this.w.move, crouch: (w) => { crouch(tq, this.f, 0); blend(p, tq, w); } }; k.dark = c.dark || '#141417'; k.acc = c.acc || '#c4161c'; k.pack = +this.look.duf || 0; k.jolt = damp(k.jolt || 0, 0, 7, dt);
+    const was = k.open; k.pose(p, a, dt, o); if (k.open !== was) this.fit(); if (!a && k.w <= 0 && k.r < 0.02 && k.low < 0.02) return this.unsack(); this.frame(s); o.m = this.mesh.matrix; return o;
+  }
+  unsack() { if (!this.sack) return null; this.sack.dispose(); this.sack = null; this.fit(); return null; }
   /** Places the weapon and pulls both arms onto it. */
   hold(s, dt) {
     const I = this.gun.info, two = I.two, w = this.w, P = this.P, Q = this.Q, a = w.aim, g = this.gm, pit = s.pitch || 0;
@@ -318,7 +330,7 @@ export class Human {
     const pt = [W(LT), W(RT), W(LUA), W(RUA), W(HEAD, 0, 0.17, 0.01), W(LFA), W(LH, 0, -0.07, 0), W(RFA), W(RH, 0, -0.07, 0), W(LS), W(LF, 0, -0.05, 0.03), W(RS), W(RF, 0, -0.05, 0.03)], r = this.rag = { p: pt, o: null, t: 0, acc: 0, still: 0, ground, wall, roof, at: null, C: [], sleep: false }; const h = 1 / 60;
     r.o = pt.map((p, i) => { const k = 0.7 + ((i * 7919) % 13) / 13 * 0.6; let vx = vel[0] * k, vy = vel[1] * k, vz = vel[2] * k; if (hit) { const d = Math.hypot(p[0] - hit.x, p[1] - hit.y, p[2] - hit.z), q = Math.exp(-d * 3.2); vx += hit.ix * q; vy += hit.iy * q; vz += hit.iz * q; } return [p[0] - vx * h, p[1] - vy * h, p[2] - vz * h]; });
     const D = (a, b) => Math.hypot(pt[a][0] - pt[b][0], pt[a][1] - pt[b][1], pt[a][2] - pt[b][2]), sc = this.scale; for (const [a, b] of [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2], [2, 4], [3, 4]]) r.C.push([a, b, [0, 1].includes(a) && [2, 3].includes(b) ? Math.max(0.42 * sc, Math.min(D(a, b), 0.68 * sc)) : Math.max(0.12, D(a, b)), 0]); for (const [a, b, l] of [[2, 5, ARM_A], [5, 6, ARM_B + 0.05], [3, 7, ARM_A], [7, 8, ARM_B + 0.05], [0, 9, LEG_A], [9, 10, LEG_B + 0.04], [1, 11, LEG_A], [11, 12, LEG_B + 0.04]]) r.C.push([a, b, l * sc, 0]); for (const [a, b, l] of [[0, 10, 0.42], [1, 12, 0.42], [2, 6, 0.24], [3, 8, 0.24], [9, 11, 0.13], [10, 12, 0.12], [4, 0, 0.6], [4, 1, 0.6], [6, 0, 0.2], [8, 1, 0.2], [9, 2, 0.35], [11, 3, 0.35], [5, 4, 0.2], [7, 4, 0.2]]) r.C.push([a, b, l * sc, 1]);
-    if (this.gunMesh) { this.dropGun = this.gun; this.setGun(null); }
+    this.unsack(); if (this.gunMesh) { this.dropGun = this.gun; this.setGun(null); }
   }
   ragPush(x, y, z, ix, iy, iz) { const r = this.rag; if (!r) return; r.sleep = false; r.still = 0; r.p.forEach((p, i) => { const q = Math.exp(-Math.hypot(p[0] - x, p[1] - y, p[2] - z) * 1.6) / 60; r.o[i][0] -= ix * q; r.o[i][1] -= iy * q; r.o[i][2] -= iz * q; }); }
   ragStep(dt) {

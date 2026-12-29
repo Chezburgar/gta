@@ -10,7 +10,7 @@ import { RNG } from './pick.js';
 import { crowdKind, at, s0 } from './traffic.js';
 import { fight, flee, walkTo, sees } from './npc.js';
 import { castShot } from '../combat/combat.js';
-import { SAY } from '../data/lines.js';
+import { SAY, heard, one } from '../data/lines.js';
 
 const P = [0, 0, 0, 0, 0], R = Math.random, s1 = (e, d) => e.len - ((d > 0 ? e.trimB : e.trimA) || 0), endNode = (e, d) => nodes[d > 0 ? e.b : e.a], V3 = THREE.Vector3, A = new V3();
 const BEAT = new Set(['main', 'beach', 'mirage', 'maple', 'orchard', 'docks', 'foundry']), DENS = { main: 1, beach: 0.95, mirage: 0.75, orchard: 0.6, maple: 0.5, gannet: 0.45, docks: 0.4, foundry: 0.45, cane: 0.4, ember: 0.35, pine: 0.4, key: 0.25, air: 0.15, camp: 0.5 };
@@ -24,7 +24,7 @@ export class Peds {
   }
   owns(a) { return a.ai && a.mode !== 'remote' && a.kind !== 'player'; }
   /** Says something that fits: k is a row in data/lines.js. No more than three people at once, or nobody understands a word. */
-  say(a, k, o) { const t = this.g.time; if ((a.dist > (o?.horn ? 70 : 34) && !this.g.net?.close(a.p.x, a.p.z, 30)) || (a.sayT || 0) > t || !SAY[k]) return; this.mouths = this.mouths.filter((u) => u > t); if (this.mouths.length > 2) return; const q = this.g.audio?.voices?.pick(a, k) || { t: SAY[k][Math.floor(R() * SAY[k].length)], sec: 0 }, L = q.sec || 1 + q.t.length * 0.05; a.sayT = t + L + 3; this.mouths.push(t + L); this.g.emit('say', a, q.t, q, o); }
+  say(a, k, o) { const t = this.g.time; if ((a.dist > (o?.horn ? 70 : 34) && !this.g.net?.close(a.p.x, a.p.z, 30)) || (a.sayT || 0) > t || !SAY[k]) return; this.mouths = this.mouths.filter((u) => u > t); if (this.mouths.length > 2) return; const g = this.g, q = g.audio?.voices?.pick(a, k) || { t: one(heard(SAY[k], g.prof.set.adult)), sec: 0 }, L = q.sec || 1 + (q.t || '').length * 0.05; if (!q.t) return; a.sayT = t + L + 3; this.mouths.push(t + L); this.g.emit('say', a, q.t, q, o); }
   adopt(a, mode, x, z, by) { a.ai = { mode, x, z, t: 14, foe: by, brave: 0.5 }; a.team = a.team || null; this.list.add(a); }
   provoke(a, by) { if (!a.ai || a.ai.fixed) return; const m = a.ai, tough = a.sort === 'gang' || a.sort === 'army' || a.sort === 'guard' || a.sort === 'police' || m.brave > 0.86; if (m.mode === 'call') this.hang(a, 25); if (by && tough) { if (m.mode !== 'fight') this.say(a, { gang: 'gang hot', police: 'cop', guard: 'guard', army: 'guard' }[a.sort] || 'fight'); m.mode = 'fight'; m.foe = by; m.t = 30; a.hostile = by.isMe; } else { m.mode = 'flee'; m.x = by ? by.p.x : a.p.x + R() - 0.5; m.z = by ? by.p.z : a.p.z; m.t = 12 + R() * 6; m.fT = 0; } }
   alarm(x, z, r, by) { for (const a of this.list) { if (a.dead || a.veh || !a.ai || a.ai.mode === 'fight' || a.ai.fixed || a === by || a.sort === 'police') continue; const d = Math.hypot(a.p.x - x, a.p.z - z); if (d > r) continue; if (a.ai.mode === 'call') { if (d < 13 && a.ai.ring) { a.ai.ring = 0; a.ai.run = 1.5; } continue; } if (a.sort === 'gang' && by?.isMe && d < 24 && R() < 0.35) { this.provoke(a, by); continue; } const m = a.ai; if (m.mode !== 'flee' && m.mode !== 'cower') { if (R() < 0.35) this.say(a, 'gun'); m.mode = R() < 0.18 ? 'cower' : 'flee'; } m.x = x; m.z = z; m.t = 9 + R() * 8; m.fT = 0; } for (const v of this.g.traffic?.cars || []) if (v.ai && v.mode === 'lane' && Math.hypot(v.p.x - x, v.p.z - z) < r * 0.8) v.ai.rush = 9; }
