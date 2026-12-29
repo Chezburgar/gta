@@ -18,7 +18,7 @@ export class Spray {
     const g = this.g, W = this.work; if (!W) return; const { v, r, o } = W, p = g.player; if (v.gone || v.dead || p.dead || !r.on) { this.work = null; if (r.on) this.shut(r, false); return; } W.t += dt; Object.assign(v.ctl, { thr: 0, steer: 0, hand: 1, boost: 0 }); v.v.x *= 0.9; v.v.z *= 0.9; p.wx = p.wz = 0;
     if (W.t > 1.5 && W.t < 4.6) { C.set(o.paint[0]); W.puff += dt * (W.t < 3.4 ? 110 : 60); const L = v.body.L / 2, w = v.body.W / 2 + 0.6, c = Math.cos(v.yaw), s = Math.sin(v.yaw); while (W.puff > 1) { W.puff--; const f = rr(-L, L), q = (R() < 0.5 ? -1 : 1) * w, y = rr(0.3, v.body.H + 0.3); g.fx.p(0, v.p.x + s * f + c * q, v.p.y + y, v.p.z + c * f - s * q, -c * q * 0.5, 0.25, s * q * 0.5, 1.5, 0.5, 2.3, C.r, C.g, C.b, 0.5, { drag: 1.4 }); } W.hiss -= dt; if (W.hiss <= 0) { W.hiss = 0.42; g.sfx?.('spray', v.p); } }
     if (W.t > 3.2 && !W.done) { W.done = true; v.setPaint(o.paint.slice()); v.repair(); if (v.car) { v.car.paint = o.paint.slice(); g.prof.save(); } }
-    if (W.t > 4.9 && !W.up) { W.up = true; this.shut(r, false); const hot = g.heat?.level; if (hot && W.clean) { g.heat.clear(); g.heat.safe = g.time + 4; } else g.hud?.note(hot ? 'Lovely colour. The police saw you drive in, though.' : 'Lovely colour. Nobody saw a thing.', 'spray'); }
+    if (W.t > 4.9 && !W.up) { W.up = true; this.shut(r, false); const hot = g.heat?.level; if (hot && W.clean) { g.heat.clear(false, true); g.heat.book.length = g.heat.due.length = 0; g.heat.safe = g.time + 4; } else g.hud?.note(hot ? 'Lovely colour. The police saw you drive in, though.' : 'Lovely colour. Nobody saw a thing.', 'spray'); }
     if (W.t > 6.1) this.work = null;
   }
 }

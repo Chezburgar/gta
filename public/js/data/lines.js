@@ -52,6 +52,7 @@ export const SAY = {
   'cop car': ['Get out of the car!', 'Turn off the engine! Turn it off!', 'Step out of the vehicle! Slowly!', 'Pull over! Pull over right now!', 'Don’t even think about it!', 'Hands on the wheel!'],
   'cop run': ['Stop running!', 'Suspect is on foot!', 'Cut them off!', 'You’re only making this worse!', 'There! Over there!'],
   'cop down': ['Officer down! Officer down!', 'We’ve lost one! I need an ambulance!', 'Man down! Stay in cover!'],
+  you: ['Hey. You there.', 'Hold on a second.', 'Turn around for me, would you?', 'Don’t I know you from somewhere?', 'You. Stay where you are.', 'Let me see your face.'],
   search: ['Where did they go?', 'Spread out. They can’t be far.', 'Check behind those cars.', 'I’ve lost visual.', 'Anybody see them?', 'Keep your eyes open.', 'Look for the clothes. They can’t have changed yet.'],
   'cop bust': ['You’re under arrest. Don’t make this harder than it is.', 'It’s over. Hands behind your back.', 'You have the right to remain silent. Please use it.', 'Got them. Suspect in custody.'],
   'cop idle': ['Move along, please.', 'Everything alright here?', 'Quiet day. Don’t jinx it.', 'Keep it moving.', 'Drive safely.', 'I’m watching you.'],
