@@ -1,6 +1,6 @@
 // A bag only holds so much. A full one goes in the trunk of whatever is standing there, and
 // you carry on with an empty one. What is in the trunk belongs to whoever can open it, burns
-// with the car, and has to be carried to the fence bag by bag.
+// with the car, is gone when the one who put it there dies, and has to be carried to the fence bag by bag.
 import { fmtMoney, clamp, esc } from '../core/util.js';
 import * as THREE from 'three';
 import { bagMesh } from '../entities/sack.js';
@@ -27,6 +27,7 @@ export class Cargo {
   constructor(g) {
     this.g = g; g.cargo = this; this.work = null; this.mine = new Set(); this.nk = 0; this.took = null; this.lying = [];
     g.on('explode', (v) => this.burn(v)); g.on('dropVehicle', (v) => this.mine.delete(v.uid)); g.on('enter', (v) => { if (g.player?.seat === 0 && v.cargo?.length) this.mine.add(v.uid); });
+    g.on('death', (a) => { if (a === g.player) this.lose(); });
     g.on('busted', () => { const p = g.player; for (const v of this.cars()) if (Math.hypot(v.p.x - p.p.x, v.p.z - p.p.z) < 45) { const n = this.worth(v); this.put(v, []); g.hud?.note(`They searched the ${esc(v.D.name)} too. The <b>${fmtMoney(n)}</b> in it is gone.`, 'police'); } });
     g.on('blips', (L) => { for (const v of this.cars()) if (v !== g.player?.veh) L.push({ x: v.p.x, z: v.p.z, icon: 'bag', col: '#e8b13a', edge: true, label: `${v.cargo.length > 1 ? v.cargo.length + ' bags' : 'A bag'} in the ${v.D.name}: ${fmtMoney(this.worth(v))}` }); });
   }
@@ -37,6 +38,11 @@ export class Cargo {
   hold(v) { if (!v.cargo?.length || v.dead || v.mode === 'remote') return false; if (v.isParked) this.g.unpark(v); return true; }
   clear() { for (const v of this.g.vehicles.values()) v.cargo = null; this.mine.clear(); this.work = null; this.took = null; }
   put(v, L, x) { v.cargo = L.length ? L : null; if (L.length && v.isParked) this.g.unpark(v); if (!L.length) this.mine.delete(v.uid); this.g.net?.tell({ t: 'tk', u: v.uid, b: L, x: x || 0 }); }
+  /** You died: every bag you put in a trunk goes with you, wherever it is. Other people's bags stay. */
+  lose() {
+    const g = this.g, own = String(g.myId).replace(/[^\w.-]/g, '') + '.'; let n = 0; for (const v of g.vehicles.values()) { const L = v.cargo; if (!L?.length) continue; const rest = L.filter((b) => !b.id.startsWith(own)); if (rest.length === L.length) continue; n += this.worth(v); this.put(v, rest, 'dead'); n -= this.worth(v); }
+    this.mine.clear(); this.work = null; this.took = null; g.fence?.keepSoon(); if (n > 0) g.hud?.note(`The <b>${fmtMoney(n)}</b> in the trunk is gone too.`, 'bag', true);
+  }
   burn(v) { if (!v.cargo?.length) return; const n = this.worth(v), me = this.mine.has(v.uid); v.cargo = null; this.mine.delete(v.uid); if (me) this.g.hud?.note(`<b>${fmtMoney(n)}</b> burned with the ${esc(v.D.name)}.`, 'bag', true); }
 
   // ---------------------------------------------------------------- putting it in and taking it out
@@ -72,7 +78,7 @@ export class Cargo {
   /** The moment the bag changes hands. */
   move({ k, v, id }) {
     const g = this.g, V = g.venues, L = V.load, C = v.cargo || [];
-    if (k === 'load') { if (!(V.bag > 0) || C.length >= holds(v)) return false; const b = { id: `${g.myId}.${(this.nk++).toString(36)}${Math.floor(R() * 1e4).toString(36)}`.replace(/[^\w.-]/g, '').slice(0, 24), ...Object.fromEntries(KS.map((q) => [q, Math.round(L[q] || 0)])), room: Math.round(L.room || 0) }; V.bag = 0; this.mine.add(v.uid); this.put(v, [...C, b]); g.hud?.tip('trunk', 'The bag stays in there until somebody takes it out, even if you die. Look after the car. At a fence, take the bags out one at a time.'); g.fence?.keepSoon(); return true; }
+    if (k === 'load') { if (!(V.bag > 0) || C.length >= holds(v)) return false; const b = { id: `${g.myId}.${(this.nk++).toString(36)}${Math.floor(R() * 1e4).toString(36)}`.replace(/[^\w.-]/g, '').slice(0, 24), ...Object.fromEntries(KS.map((q) => [q, Math.round(L[q] || 0)])), room: Math.round(L.room || 0) }; V.bag = 0; this.mine.add(v.uid); this.put(v, [...C, b]); g.hud?.tip('trunk', 'The bag stays in there until somebody takes it out. If you die, it’s gone. At a fence, take the bags out one at a time.'); g.fence?.keepSoon(); return true; }
     const b = C.find((e) => e.id === id); if (!b || V.bag > 0) return false; for (const q of KS) L[q] = b[q] || 0; L.room = b.room; this.took = { id, t: g.time }; this.put(v, C.filter((e) => e !== b), id); g.fence?.keepSoon(); g.sfx?.('cash'); return true;
   }
 
@@ -81,7 +87,7 @@ export class Cargo {
     const g = this.g, v = g.vehicles.get(String(m.u || '').slice(0, 48)); if (!v) return; const old = v.cargo || [], now = bags(m.b, holds(v)), T = this.took;
     // two people had a hand on the same bag: one of them has it
     if (T && g.time - T.t < 1.5 && String(P.id) < String(g.myId) && old.length >= now.length && !now.some((b) => b.id === T.id) && m.x === T.id) { this.took = null; g.venues.bag = 0; g.hud?.note(`<b>${esc(P.name)}</b> got to that bag before you.`, 'bag'); return; }
-    const mine = this.mine.has(v.uid), was = this.worth(v); v.cargo = now.length ? now : null; if (now.length && v.isParked) g.unpark(v); const d = was - this.worth(v); if (mine && d > 0) g.hud?.note(`<b>${esc(P.name)}</b> took ${fmtMoney(d)} out of the ${esc(v.D.name)}.`, 'bag', true); if (!now.length) this.mine.delete(v.uid);
+    const mine = this.mine.has(v.uid), was = this.worth(v); v.cargo = now.length ? now : null; if (now.length && v.isParked) g.unpark(v); const d = was - this.worth(v); if (mine && d > 0 && m.x !== 'dead') g.hud?.note(`<b>${esc(P.name)}</b> took ${fmtMoney(d)} out of the ${esc(v.D.name)}.`, 'bag', true); if (!now.length) this.mine.delete(v.uid);
   }
   /** What a new player hears about a vehicle. */
   fit(v, b) { const L = bags(b, holds(v)); v.cargo = L.length ? L : null; }
