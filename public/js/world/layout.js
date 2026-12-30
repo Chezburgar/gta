@@ -103,7 +103,7 @@ export const JUNCTIONS = {
   valley: [600, 1350],
   cinderW: [300, -1200],
   cinderBase: [560, -1330],       // foot of the spiral road (top is computed)
-  passN: [-1015, -2372],
+  passN: [-1015, -2372], ski: [-1254, -2496],
   woodsW: [-4500, -900],
   woodsN: [-4980, -3180],
   skywatch: [-2340, -2330],       // observatory
@@ -164,6 +164,8 @@ export const LINKS = [
   ['mirage:0,5', 'ringTrack', 'road'], ['ringTrack', 'valley', 'road'],
   ['mirage:5,7', 'desertS', 'highway'], ['desertS', 'bayE', 'highway'], ['ringTrack', 'bayE', 'road'],
   ['bayE', 'foundry:8,3', 'highway'], ['bayE', 'air:gate', 'highway', 'direct'], ['docks:8,1', 'air:gateW', 'avenue', 'direct'],
+  // up to the ski resort (world/resort.js); last, so that everything beside the older roads stays where it is
+  ['passN', 'ski', 'road', 'route', [[-1070, -2432], [-1170, -2468]]],
 ];
 
 /** Lane layout per road type. Widths in metres. */
@@ -180,6 +182,7 @@ export const AREAS = [
   { name: 'Mount Cinder', x: 1650, z: -1750, r: 1150 },
   { name: 'Cinder Ring', x: 2650, z: 1080, r: 420 },
   { name: 'Lake Mercer', x: -2350, z: -420, r: 640 },
+  { name: 'Frostback Ridge', x: -1340, z: -2850, r: 470 },
   { name: 'Mirror Tarn', x: -1950, z: -3150, r: 260 },
   { name: 'Skywatch Observatory', x: -2653, z: -2090, r: 180 },
   { name: 'Belvedere Hills', x: -4250, z: 3000, r: 950 },

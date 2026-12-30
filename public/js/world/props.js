@@ -43,12 +43,12 @@ function broadleaf(seed, h, w, col, lo) {
     crown(b, 0, h * 0.73, 0, w * 0.66, h * 0.25, w * 0.66, col, rng, 16, w * 0.33); const m = 5; for (let i = 0; i < m; i++) { const a = i / m * 6.283 + rng.next() * 0.6, k = rng.range(0.88, 1.12); crown(b, Math.cos(a) * w * 0.54, h * rng.range(0.56, 0.74), Math.sin(a) * w * 0.54, w * rng.range(0.36, 0.46), h * rng.range(0.13, 0.17), w * rng.range(0.36, 0.46), col.map((v) => v * k), rng, 10, w * 0.3, 0.7); } crown(b, 0, h * 0.89, 0, w * 0.4, h * 0.12, w * 0.4, col.map((v) => v * 1.1), rng, 8, w * 0.28, 0.7);
   });
 }
-function pine(seed, h, w, lo) {
-  const rng = new RNG(seed), bark = lin('#5a4433'), c = lin('#4d7d45');
+function pine(seed, h, w, lo, snow = 0) {
+  const rng = new RNG(seed), bark = lin('#5a4433'), c = lin('#4d7d45').map((v) => lerp(v, 0.86, snow * 0.5)), white = (g) => { const k = rng.chance(0.72) ? snow : snow * 0.25; return c.map((v, i) => lerp(v * g, [0.9, 0.94, 1][i], k)); };
   return plant((b) => {
     b.beam(F0, 0, 0, 0, 0, h * 0.92, 0, 0.16, bark); const cone = (y0, y1, r, k, seg) => { const base = b.v; b.p.push(0, y1, 0); b.n.push(0, 1, 0); b.t.push(c[0] * k, c[1] * k, c[2] * k); for (let s = 0; s <= seg; s++) { const a = s / seg * 6.2832; b.p.push(Math.cos(a) * r, y0, Math.sin(a) * r); b.n.push(Math.cos(a) * 0.8, 0.55, Math.sin(a) * 0.8); b.t.push(c[0] * k * 0.7, c[1] * k * 0.7, c[2] * k * 0.7); } for (let s = 0; s < seg; s++) b.ix.push(base, base + s + 2, base + s + 1); b.v += seg + 2; };
     cone(h * 0.2, h * 0.97, w * 0.42, 0.55, 7); const T = lo ? 4 : 9, per = lo ? 4 : 7;
-    for (let i = 0; i < T; i++) { const t = i / T, y = h * (0.17 + t * 0.76), L = w * (1.02 - t * 0.86) * (lo ? 1.12 : 1), W = L * (lo ? 0.95 : 0.62); for (let k = 0; k < per; k++) { const a = (k + (i % 2) * 0.5) / per * 6.2832 + rng.range(-0.2, 0.2), cs = Math.cos(a), sn = Math.sin(a), dr = 0.22 + rng.next() * 0.22 - t * 0.25, l = L * rng.range(0.85, 1.12), g = rng.range(0.8, 1.2) * (0.78 + t * 0.4); b.card([cs * l * 0.5, y - dr * l * 0.5 + 0.2, sn * l * 0.5], [-sn * W * 0.5, 0, cs * W * 0.5], [cs * l * 0.5, -dr * l * 0.5, sn * l * 0.5], LEAF.pine, c.map((v) => v * g), [0, y - L * 0.9, 0], 0.7, 1.2); } }
+    for (let i = 0; i < T; i++) { const t = i / T, y = h * (0.17 + t * 0.76), L = w * (1.02 - t * 0.86) * (lo ? 1.12 : 1), W = L * (lo ? 0.95 : 0.62); for (let k = 0; k < per; k++) { const a = (k + (i % 2) * 0.5) / per * 6.2832 + rng.range(-0.2, 0.2), cs = Math.cos(a), sn = Math.sin(a), dr = 0.22 + rng.next() * 0.22 - t * 0.25, l = L * rng.range(0.85, 1.12), g = rng.range(0.8, 1.2) * (0.78 + t * 0.4); b.card([cs * l * 0.5, y - dr * l * 0.5 + 0.2, sn * l * 0.5], [-sn * W * 0.5, 0, cs * W * 0.5], [cs * l * 0.5, -dr * l * 0.5, sn * l * 0.5], LEAF.pine, snow ? white(g) : c.map((v) => v * g), [0, y - L * 0.9, 0], 0.7, 1.2); } }
     b.card([0, h * 0.95, 0], [w * 0.17, 0, 0], [0, h * 0.09, 0], LEAF.pine, c, [0, 0, 0]); b.card([0, h * 0.95, 0], [0, 0, w * 0.17], [0, h * 0.09, 0], LEAF.pine, c, [0, 0, 0]);
   });
 }
@@ -84,6 +84,7 @@ export function buildProps() {
   add('elm', broadleaf(2, 9.8, 2.9, leaf.elm), { ...L, lo: broadleaf(2, 9.8, 2.9, leaf.elm, true) });
   add('maple', broadleaf(3, 7.2, 3.1, leaf.maple), { ...L, lo: broadleaf(3, 7.2, 3.1, leaf.maple, true) });
   add('pine', pine(4, 12.5, 2.9), { ...L, lo: pine(4, 12.5, 2.9, true) });
+  add('pineS', pine(4, 12.5, 2.9, false, 0.85), { ...L, lo: pine(4, 12.5, 2.9, true, 0.85) });
   add('palm', palm(5, 8.8), { ...L, lo: palm(5, 8.8, true) });
   add('dead', solid((b) => { const c = lin('#5b5048'); trunk(b, 4.6, 0.2, c, 0.6); for (let i = 0; i < 6; i++) { const a = i * 1.9; b.beam(F0, 0.3, 2 + i * 0.4, 0, 0.3 + Math.cos(a) * 1.5, 3.4 + i * 0.5, Math.sin(a) * 1.5, 0.06, c); } }));
   add('cactus', cactus(6)); add('rock', rock(7)); add('rockRed', (() => { const g = rock(9), c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 1.5, c.getY(i) * 0.9, c.getZ(i) * 0.55); return g; })());

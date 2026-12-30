@@ -29,7 +29,7 @@ export function unbox(g, take) {
 }
 
 // ---------------------------------------------------------------- over the counter
-const COUNTER = { casino: ['Lucky wheel and chips for the road', 'cage'], museum: ['Audio guides, donations, postcards', 'museum'], pawn: ['Buy, sell and don’t ask', 'pawn'], pharmacy: ['First aid and little helpers', 'pharmacy'], diner: ['Order something', 'meal'], food: ['Order something', 'meal'], arcade: ['Swap tickets for prizes', 'prizes'], barber: ['Hair, beard and ink', 'look'], depot: ['Collect or buy a parcel', 'depot'] };
+const COUNTER = { casino: ['Lucky wheel and chips for the road', 'cage'], museum: ['Audio guides, donations, postcards', 'museum'], pawn: ['Buy, sell and don’t ask', 'pawn'], pharmacy: ['First aid and little helpers', 'pharmacy'], diner: ['Order something', 'meal'], food: ['Order something', 'meal'], arcade: ['Swap tickets for prizes', 'prizes'], barber: ['Hair, beard and ink', 'look'], depot: ['Collect or buy a parcel', 'depot'], lodge: ['Skis, warm clothes and cocoa', 'ski'] };
 /** [prompt, action] for whoever serves in these places. */
 export const service = (g, q) => { const c = COUNTER[q.kind]; return c ? [`[use] ${c[0]}`, () => g.ui.open(c[1], { poi: q, r: q.room, barber: q.kind === 'barber' })] : null; };
 /** Something in your blood for a while. pep: quicker feet, numb: hits hurt less. */

@@ -8,7 +8,7 @@ import { garageAt } from '../data/plans.js';
 
 export const SIDEWALK = 3.4;
 export const SHOP_SIZE = { guns: [15, 13], clothes: [15, 13], mods: [20, 14], cars: [26, 14], store: [15, 13], spray: [20, 14], jewel: [15, 13], hospital: [34, 20], police: [26, 17], bank: [20, 17], club: [22, 18], home: [20, 16],
-  casino: [32, 28], museum: [30, 25.4], pawn: [15, 13], pharmacy: [15, 13], diner: [19, 11.6], arcade: [18, 15], barber: [13, 12], depot: [24.4, 18], house: [24, 27], food: [14, 11], dock: [15, 19] };
+  casino: [32, 28], museum: [30, 25.4], pawn: [15, 13], pharmacy: [15, 13], diner: [19, 11.6], arcade: [18, 15], barber: [13, 12], depot: [24.4, 18], house: [24, 27], food: [14, 11], dock: [15, 19], lodge: [26, 15] };
 
 // [district, block i, block j, side, kind, label]
 const PLAN = [
@@ -47,7 +47,7 @@ const PLAN = [
   ['main', 10, 6, 's', 'home', 'Zenith penthouse'], ['mirage', 0, 0, 's', 'home', 'Nightfall bunker'], ['key', 4, 2, 's', 'home', 'Seventh Heaven'],
 ];
 export const LABEL = { guns: 'Loud Hardware', clothes: 'Second Skin', mods: 'Wrench & Flame', spray: 'Second Coat', jewel: 'Vanderglint', cars: 'Halcyon Motor Haus', store: 'Nite Owl Mart', hospital: 'Mercy Point Hospital', police: 'Island Police', bank: 'Bellwether Bank', club: 'Nightclub', home: 'Safehouse', gas: 'Zip Fuel', race: 'Cinder Ring',
-  casino: 'Casino', museum: 'Halcyon Museum', pawn: 'Pawn King', pharmacy: 'Placebo Plus', diner: '24H Diner', arcade: 'Tidepool Arcade', barber: 'Ink & Iron', depot: 'Dropkick Parcels', food: 'Food truck', house: 'Somebody’s house' };
+  casino: 'Casino', museum: 'Halcyon Museum', pawn: 'Pawn King', pharmacy: 'Placebo Plus', diner: '24H Diner', arcade: 'Tidepool Arcade', barber: 'Ink & Iron', depot: 'Dropkick Parcels', food: 'Food truck', house: 'Somebody’s house', lodge: 'Frostback Ridge' };
 
 /** Frontage and depth of a place. */
 export const sizeOf = (p) => (p.kind === 'home' ? LOTS[homeOf(p.label).lot] : SHOP_SIZE[p.kind]), estateOf = (pl) => pl.find((p) => p.kind === 'home' && homeOf(p.label).lot === 'estate');
@@ -85,6 +85,7 @@ export function buildPois() {
     const fx = -Math.sin(f.ang), fz = Math.cos(f.ang), off = f.type === 'gas' ? -4.2 : f.type === 'diner' ? 3.4 : 7.4;
     f.poi = { id: pois.length, kind: f.type, label: LABEL[f.type], x: f.x + fx * off, z: f.z + fz * off, y: f.y + 0.1, fx, fz, feature: f }; pois.push(f.poi);
   }
+  for (const f of features) if (f.type === 'lodge') { const fx = -Math.sin(f.ang), fz = Math.cos(f.ang); f.poi = { id: pois.length, kind: 'lodge', label: LABEL.lodge, x: f.x + fx * 7.9, z: f.z + fz * 7.9, y: f.y + 0.1, fx, fz, feature: f }; pois.push(f.poi); }
 }
 export const poisOf = (kind) => pois.filter((p) => p.kind === kind);
 export function nearestPoi(x, z, kinds) { let b = null, bd = Infinity; for (const p of pois) { if (kinds && !kinds.includes(p.kind)) continue; const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; b = p; } } return b; }

@@ -28,6 +28,7 @@ export class Actor {
 
   // -------------------------------------------------------------- movement
   step(dt) {
+    if (this.sk && this.g.ski.step(this, dt)) return;
     if (this.veh) { const v = this.veh; this.p.copy(v.p); this.p.y -= v.body.cg; this.v.copy(v.v); this.ground = true; return; } if (this.human.rag) { this.p.copy(this.human.pos); this.p.y -= 0.15; return; } if (this.seatAt) { this.v.set(0, 0, 0); this.ground = true; this.air = 0; return; }
     const p = this.p, v = this.v, t = this.g.time; if (this.out && !this.out.free) this.wx = this.wz = 0; if (this.climb) { const c = this.climb; c.t += dt / c.d; const k = Math.min(1, c.t), o = c.over !== undefined, q = o ? smooth(0.22, 0.9, k) : smooth(0.45, 1, k); p.x = lerp(c.x0, c.x1, q); p.z = lerp(c.z0, c.z1, q); p.y = !o ? lerp(c.y0, c.y1, smooth(0, 0.7, k)) : k < 0.55 ? lerp(c.y0, c.over, smooth(0, 0.42, k)) : lerp(c.over, c.y1, smooth(0.62, 1, k)); v.set(0, 0, 0); if (k >= 1) { this.climb = null; this.ground = true; if (o) v.set(c.vx, 0, c.vz); } return; }
     const Q = poolAt(p.x, p.z, p.y), wl = Q ? Q.y : waterY(p.x, p.z, t), rate = this.swim ? 3.2 : this.ground ? 13 : this.chute ? 1.2 : 1.7, st = this.stun > 0 ? 0 : 1; this.stun = Math.max(0, this.stun - dt); v.x = damp(v.x, this.wx * st, rate, dt); v.z = damp(v.z, this.wz * st, rate, dt);
@@ -90,7 +91,9 @@ export class Actor {
   }
   /** What the body model needs to know about someone in a seat, and about someone on their feet. */
   seated(v) { const s = v.seatPose(this.seat); s.x = v.p.x; s.y = v.p.y - v.body.cg; s.z = v.p.z; s.yaw = v.yaw; s.lean = v.type === 'bike' ? v.leanV * 0.4 : 0; if (this.aim && this.gun) { s.aim = true; s.pitch = this.pitch; const rel = wrapAngle(this.aimYaw - v.yaw); s.look = rel; s.twist = rel; } return s; }
-  afoot() { const cs = Math.cos(this.yaw), sn = Math.sin(this.yaw); return { x: this.p.x, y: this.p.y, z: this.p.z, yaw: this.yaw, vf: this.v.x * sn + this.v.z * cs, vs: -this.v.x * cs + this.v.z * sn, vy: this.v.y, ground: this.ground || !!this.climb, crouch: this.crouch || !!this.climb?.low, swim: this.swim, aim: this.aim, pitch: this.pitch, look: this.lookY, chute: this.chute > 0, emote: this.emote }; }
+  afoot() { const cs = Math.cos(this.yaw), sn = Math.sin(this.yaw); return this.posed({ x: this.p.x, y: this.p.y, z: this.p.z, yaw: this.yaw, vf: this.v.x * sn + this.v.z * cs, vs: -this.v.x * cs + this.v.z * sn, vy: this.v.y, ground: this.ground || !!this.climb, crouch: this.crouch || !!this.climb?.low, swim: this.swim, aim: this.aim, pitch: this.pitch, look: this.lookY, chute: this.chute > 0, emote: this.emote }); }
+  /** On skis the body follows the slope and leans into the turn. */
+  posed(s) { return this.emote?.startsWith('ski') && this.g.ski ? this.g.ski.lean(this, s) : s; }
   /** Turns towards a heading at a limited rate. */
   face(yaw, rate, dt) { this.yaw = wrapAngle(this.yaw + clamp(angleDiff(this.yaw, yaw), -rate * dt, rate * dt)); }
 }

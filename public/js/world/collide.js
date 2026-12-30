@@ -2,6 +2,7 @@
 // surfaces and the terrain height tiles. Used by feet, wheels and bullets.
 import { HALF, CHUNK, NC, DISTRICTS } from './layout.js';
 import { terrainHeight, waterLevel, DISTRICT } from './terrain.js';
+import { snowMask } from './resort.js';
 
 const CELL = 32, W = Math.ceil((HALF * 2 + 1024) / CELL), O = HALF + 512;
 const key = (i, j) => j * W + i;
@@ -135,7 +136,7 @@ export function surfaceKind(x, z, kind) {
   if (kind !== 'land') return kind;
   const i = Math.floor((x + HALF) / CHUNK), j = Math.floor((z + HALF) / CHUNK), t = tiles.get(j * NC + i); if (!t || !t.W) return 'grass';
   const a = Math.min(64, Math.max(0, Math.round((x - t.x0) / TS))), b = Math.min(64, Math.max(0, Math.round((z - t.z0) / TS))), o = (b * TN + a) * 4, W4 = t.W;
-  const m = Math.max(W4[o], W4[o + 1], W4[o + 2], W4[o + 3]); return m === W4[o] ? 'grass' : m === W4[o + 1] ? 'sand' : m === W4[o + 2] ? 'rock' : 'dirt';
+  const m = Math.max(W4[o], W4[o + 1], W4[o + 2], W4[o + 3]); if (snowMask(x, z) > 0.5 || (m === W4[o + 1] && t.H && tileHeight(x, z) > 335)) return 'snow'; return m === W4[o] ? 'grass' : m === W4[o + 1] ? 'sand' : m === W4[o + 2] ? 'rock' : 'dirt';
 }
 export { waterLevel };
 

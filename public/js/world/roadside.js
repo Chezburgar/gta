@@ -8,6 +8,7 @@ import { signUV, adUV, signsOf, AD_COUNT, GROUNDS, GID } from '../render/texture
 import { circuit } from './roads.js';
 import { shop } from './interiors.js';
 import { terrainHeight } from './terrain.js';
+import { RIDGE } from './ridge.js';
 
 export const PIER = { x: -60, z0: 5028, z1: 5585, deck: 6.06, w: 9, head: 5470 };
 /** Wooden jetties with boats at them, all around the island: x, z where they start, which way they point, how long. */
@@ -33,6 +34,7 @@ const slab = (C, F, x0, z0, x1, z1, tex = 'asphalt', tint = WHITE, y = 0.06) => 
 const pole = (C, F, x, z, h, r = 0.12, c = COL.dark) => { C.pb.cyl(F, x, z, r, r, 0, h, 7, c, false); C.circ(F, x, z, r + 0.05, 0, h); };
 
 const KIND = {
+  ...RIDGE,
   gas(C, F, rng, f) {
     slab(C, F, -22, -19, 22, 29); slab(C, F, -10, -6, 10, -3.4, 'sidewalk', WHITE, 0.1); rng.int(1e9); shop(C, F.child(0, -11), 'gas', f.poi); B.canopy(C, F.child(0, 6)); pole(C, F, 17, 20, 9, 0.2, COL.white);
     C.pb.box(F, 17, 20, 2.7, 0.2, 5.6, 9.2, COL.black); C.sb.put(F, 17, 8.2, 20.24, 5, 1.25, signUV(5)); C.sb.put(F, 17, 8.2, 19.76, 5, 1.25, signUV(5), true); C.gb.box(F, 17, 20, 1.9, 0.26, 6.1, 6.9, lin('#ffb347')); C.spot(F, -15, -8, Math.PI, 'any'); C.spot(F, 13.5, -9, Math.PI, 'any'); C.lamp(F, -18, 18, 0.06, 0, 'lamp'); C.inst('dumpster', F, 12, -15, 0.06, 0, 1, null, 0.9);
@@ -83,7 +85,7 @@ KIND.jetty = (C, F, rng, f) => {
   C.lamp(F, -H + 0.35, L - 1, y, Math.PI, 'lampS'); C.inst('bench', F, 1.1, L - 0.6, y, Math.PI, 1, null, 0.5); C.inst('crate', F, -1.7, K + 1, y, 0.3, 0.6, null, 0.4); C.inst('barrel', F, 1.8, K + 0.8, y, 0, 0.8, null, 0.35); C.pb.box(F, W - 0.1, 2.4, 0.05, 0.05, y, y + 2.1, COL.wood); C.pb.box(F, W - 0.1, 2.4, 0.5, 0.04, y + 1.5, y + 2.05, lin('#1fb5a8')); C.pb.box(F, W - 0.1, 2.35, 0.42, 0.03, y + 1.56, y + 1.99, COL.white);
   C.spot(F, -H - 2.2, L - 1.5, 0, 'launch'); C.spot(F, H + 1.7, L - 3.4, 0, 'skiff'); C.spot(F, H + 4.6, L - 3.2, 0, 'jetski'); C.spot(F, -W - 1.7, K - 6.5, 1.1, 'jetski');
 };
-export function buildFeature(C, f) { const F = new Frame(f.x, f.z, f.ang || 0, f.y), g = KIND[f.type]; F.front = f.front; if (g) g(C, F, new RNG((f.seed || 1) + f.id * 31), f); }
+export function buildFeature(C, f) { const F = new Frame(f.x, f.z, f.ang || 0, f.y), g = KIND[f.type]; F.front = f.front; if (g) g(C, F, new RNG((f.seed || 1) + f.id * 31), f, shop); }
 
 /** Start gantry and pit wall for the circuit; runs in the tile that owns point 0. */
 export function buildCircuitExtras(C, def) {

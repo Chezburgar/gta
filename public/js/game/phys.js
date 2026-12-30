@@ -5,7 +5,7 @@ import { clamp, lerp, smooth, damp } from '../core/util.js';
 import { groundAt, tileHeight, deep, surfaceKind, near, waterLevel, ceilAt, sizeAt, poolAt } from '../world/collide.js';
 
 export const GRAV = 11.6;
-const SURF = { road: [1, 0], walk: [0.98, 0], bridge: [1, 0], roof: [0.92, 0], deck: [0.9, 0], grass: [0.74, 0.9], sand: [0.62, 2.2], dirt: [0.8, 0.5], rock: [0.78, 0.8], land: [0.74, 0.9] };
+const SURF = { road: [1, 0], walk: [0.98, 0], bridge: [1, 0], roof: [0.92, 0], deck: [0.9, 0], grass: [0.74, 0.9], sand: [0.62, 2.2], snow: [0.5, 1.4], dirt: [0.8, 0.5], rock: [0.78, 0.8], land: [0.74, 0.9] };
 /** y: how high the one asking is, to be told about a swimming pool too. */
 export const waterY = (x, z, t, y) => { const q = y === undefined ? null : poolAt(x, z, y); if (q) return q.y; const l = waterLevel(x, z); return l + (l < 1 ? Math.sin(x * 0.11 + t * 1.1) * 0.1 + Math.sin(z * 0.17 - t * 1.4) * 0.07 : 0); };
 const L = [0, 0, 0], U = [0, 0, 0], F = [0, 0, 0], n = [0, 1, 0], S = [0, 0, 0, 0, 0, 0]; // S: force xyz, torque xyz

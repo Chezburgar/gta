@@ -5,6 +5,7 @@ import { buildRoadsNow, edges, circuit, features } from '/public/js/world/roads.
 import { terrainHeight, biome, waterLevel, districtAt, toLocal, desertness, forestness, farmness, coastDist, COAST_LOOP } from '/public/js/world/terrain.js';
 import { WORLD, HALF, SEED, DISTRICTS } from '/public/js/world/layout.js';
 import { noise2, clamp, lerp, smooth, hash2 } from '/public/js/core/util.js';
+import { snowMask, RUNS, LIFT } from '/public/js/world/resort.js';
 buildRoadsNow();
 const mk = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
 const S0 = 2048, st = WORLD / S0, H = new Float32Array((S0 + 1) * (S0 + 1));
@@ -46,7 +47,7 @@ window.map = (S = 3072) => {
       const des = desertness(x, z), f = forestness(x, z), farm = farmness(x, z); r = 0.93; g = 0.87; bl = 0.7; const gr = clamp(1 - des, 0, 1);
       r = lerp(r, 0.72, gr * 0.72); g = lerp(g, 0.8, gr * 0.72); bl = lerp(bl, 0.52, gr * 0.72); r = lerp(r, 0.44, f * 0.62); g = lerp(g, 0.63, f * 0.62); bl = lerp(bl, 0.42, f * 0.62); if (farm > 0.3) { biome(x, z, h, sl, col, wt); const k = 0.35 * smooth(0.3, 0.6, farm); r = lerp(r, col[0] * 1.35, k); g = lerp(g, col[1] * 1.35, k); bl = lerp(bl, col[2] * 1.35, k); }
       r = lerp(r, 0.96, des * 0.7); g = lerp(g, 0.77, des * 0.7); bl = lerp(bl, 0.5, des * 0.7); const v = Math.hypot(x - 1650, z + 1750), vk = smooth(1500, 500, v); r = lerp(r, 0.5, vk * 0.75); g = lerp(g, 0.36, vk * 0.75); bl = lerp(bl, 0.33, vk * 0.75); if (v < 95) { r = 1; g = 0.42; bl = 0.12; }
-      { const wide = smooth(2000, 1600, Math.abs(x + 600)) * smooth(5005, 5015, z), k = h < 5 && coastDist(x, z) < 380 ? 1 : wide; r = lerp(r, 0.98, k); g = lerp(g, 0.91, k); bl = lerp(bl, 0.72, k); } if (v > 1500) { const sn = smooth(330, 430, h); r = lerp(r, 0.98, sn); g = lerp(g, 0.98, sn); bl = lerp(bl, 0.98, sn); }
+      { const wide = smooth(2000, 1600, Math.abs(x + 600)) * smooth(5005, 5015, z), k = h < 5 && coastDist(x, z) < 380 ? 1 : wide; r = lerp(r, 0.98, k); g = lerp(g, 0.91, k); bl = lerp(bl, 0.72, k); } if (v > 1500) { const sn = Math.max(smooth(330, 430, h), snowMask(x, z)); r = lerp(r, 0.98, sn); g = lerp(g, 0.98, sn); bl = lerp(bl, 0.98, sn); }
       const s = clamp(1 - (gx * 0.75 + gz * 0.75) * 0.95, 0.42, 1.4); r *= s; g *= s; bl *= s * 0.98 + 0.02;
     }
     const D = districtAt(x, z); if (D && h > 0) { if (!D.us) { r = 0.86; g = 0.84; bl = 0.8; } else { toLocal(D, x, z, l); r = 0.95; g = 0.86; bl = 0.74; for (const q of D.special) if (l[0] > D.us[q.i0] && l[0] < D.us[q.i1] && l[1] > D.vs[q.j0] && l[1] < D.vs[q.j1]) { const p = q.type === 'park' || q.type === 'golf'; r = p ? 0.62 : 0.93; g = p ? 0.8 : 0.75; bl = p ? 0.5 : 0.62; } } }
@@ -57,6 +58,8 @@ window.map = (S = 3072) => {
   const T = { street: [13, '#fffaf0', 0], avenue: [21, '#ffe2a6', 0], highway: [30, '#ff7a3d', 44], road: [18, '#fffaf0', 28], dirt: [10, '#c98f56', 0] };
   for (const e of edges) { const t = T[e.type]; if (t[2]) line(e.pts, t[2], 'rgba(46,42,38,.72)'); else if (e.rural) line(e.pts, t[0] + 10, 'rgba(46,42,38,.6)'); }
   for (const k of ['dirt', 'street', 'road', 'avenue', 'highway']) for (const e of edges) if (e.type === k) line(e.pts, T[k][0], T[k][1]);
+  for (const q of RUNS) { line(q.pts.flat(), 22, '#fff'); line(q.pts.flat(), 11, q.id === 'black' ? '#1b1b20' : q.col); }
+  y.setLineDash([26, 16]); line([LIFT.x0, 0, LIFT.z0, LIFT.x1, 0, LIFT.z1], 9, '#d7263d'); y.setLineDash([]);
   y.strokeStyle = '#2b2a2c'; y.lineWidth = 26; y.beginPath(); circuit.pts.forEach((p) => y.lineTo(p[0], p[1])); y.closePath(); y.stroke(); y.strokeStyle = '#ff2e63'; y.lineWidth = 10; y.stroke();
   { const D = DISTRICTS.find((q) => q.id === 'air'); y.strokeStyle = '#5a5a5e'; y.lineWidth = 52; y.lineCap = 'butt'; y.beginPath(); y.moveTo(D.cx - 1110, D.cz + 290); y.lineTo(D.cx + 1110, D.cz + 290); y.stroke(); y.strokeStyle = '#fff'; y.lineWidth = 6; y.setLineDash([50, 40]); y.stroke(); y.setLineDash([]); }
   y.fillStyle = 'rgba(120,70,40,.55)'; for (const f of features) if (['house', 'barn', 'motel', 'gas', 'diner', 'store', 'cabin'].includes(f.type)) y.fillRect(f.x - 14, f.z - 14, 28, 28);

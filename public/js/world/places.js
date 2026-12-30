@@ -7,10 +7,11 @@ import { IN, part } from '../render/inside.js';
 import { COL as C_, PAL, lin, roofBits, gableC } from './buildings.js';
 import { DIR, mul, local, shell, bigSign, CREAM, GLASS, CHROME, GOLD, INK } from './interiors.js';
 import { buildHouse, CUTS } from './jackpot.js';
+import { lodge } from './ridge.js';
 
 const at = (t) => SIGNS.findIndex((s) => s[0] === t);
 /** half width, half depth, height, look from afar */
-export const PLACE_SIZE = { casino: [15, 11, 11], museum: [14, 10, 11, 'stone', 0, -1.2], pawn: [7.5, 6.5, 5], pharmacy: [7.5, 6.5, 4.8], diner: [9, 5.4, 4.4], arcade: [9, 7.5, 5.8], barber: [6.5, 6, 4.9], depot: [12, 9, 7.6, 'metal'], house: [8, 6, 4.4, 'siding', -3, 0.4], food: [2.7, 1.2, 2.9, 'panel', -0.4, -2.6] };
+export const PLACE_SIZE = { casino: [15, 11, 11], museum: [14, 10, 11, 'stone', 0, -1.2], pawn: [7.5, 6.5, 5], pharmacy: [7.5, 6.5, 4.8], diner: [9, 5.4, 4.4], arcade: [9, 7.5, 5.8], barber: [6.5, 6, 4.9], depot: [12, 9, 7.6, 'metal'], house: [8, 6, 4.4, 'siding', -3, 0.4], food: [2.7, 1.2, 2.9, 'panel', -0.4, -2.6], lodge: [13, 7.5, 9, 'wood'] };
 
 const board = (C, F, b, w, y, text) => { C.pb.box(F, 0, b + 0.18, w / 2 + 0.15, 0.12, y - w / 8.6, y + w / 8.6, C_.black); C.sb.put(F, 0, y, b + 0.33, w, w / 4.4, signUV(Math.max(0, at(text)))); };
 /** Something to carry off. kind: a prop that disappears with it. o: v value, T seconds, t text, s where to stand. */
@@ -31,6 +32,7 @@ const steps = (C, F, b, fl, n, t, w) => { for (let i = 0; i < n; i++) { const y 
 const doorway = (C, K, x0, z0, x1, z1, m, w, h, col, y = 2.15) => { const al = Math.abs(x1 - x0) > Math.abs(z1 - z0), p = (q) => (al ? [q, z0] : [x0, q]), lo = al ? Math.min(x0, x1) : Math.min(z0, z1), hi = al ? Math.max(x0, x1) : Math.max(z0, z1); if (m - w / 2 - lo > 0.05) K.wall(...p(lo), ...p(m - w / 2), h, col); if (hi - m - w / 2 > 0.05) K.wall(...p(m + w / 2), ...p(hi), h, col); K.wall(...p(m - w / 2), ...p(m + w / 2), h, col, y); for (const q of [m - w / 2, m + w / 2]) K.R.box(K.G, ...p(q), al ? 0.05 : 0.1, al ? 0.1 : 0.05, 0, y + 0.05, CREAM); };
 
 export const PLACES = {
+  lodge,
   casino(C, F, K, rng, label) {
     const { r, G, R } = K, a = 15, b = 11, h = 4.8, fl = 0.17, H = 11, n = Math.max(0, ['Golden Gecko', 'Mirage Royale', 'Lucky Thirteen'].indexOf(label)), wine = [lin('#0d3b2a'), lin('#5a0f3c'), lin('#2a1512')][n], t = [lin('#e6d3a0'), lin('#e8c6cf'), lin('#4a4540')][n], neon = [lin('#ffd23f'), lin('#ff4fb0'), lin('#ff4a35')][n], inn = mul(wine, 1.5);
     shell(C, F, K, { a, b, H, h, fl, out: 'stuccoPlain', tint: t, inn, floor: 'carpet', ceil: mul(wine, 0.8), frame: GOLD, gaps: [[-9.6, 5.6, 0.9, 3.4, 'w'], [0, 3.4, 0, 3.0, 'd'], [9.6, 5.6, 0.9, 3.4, 'w']], panes: 2.8, cut: n === 1 ? [CUTS[0]] : null }); r.glow = [0.76, 0.58, 0.4]; if (n === 1) buildHouse(C, F);

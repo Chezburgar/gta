@@ -1,4 +1,5 @@
 // Road graph: street grids, routed country roads, bridges and GPS pathfinding.
+import { BASE, plots } from './resort.js';
 import { RNG, clamp, lerp, smooth, noise2, segDist2, catmull, hash2 } from '../core/util.js';
 import { WORLD, HALF, DISTRICTS, SPECIAL, JUNCTIONS, LINKS, ROAD_TYPES, SEED, HOODS, AREAS, CIRCUIT, LAKES, VOLCANO } from './layout.js';
 import {
@@ -266,6 +267,7 @@ function buildLinks() {
     y = Math.max(5.5, y / 9);
     if (k === 'ringTrack') y = CIRCUIT.elev;
     if (k === 'cinderTop') y = naturalHeight(p[0], p[1]);
+    if (k === 'ski') y = BASE.y + 0.02;
     const n = addNode(p[0], p[1], y, { junction: k, r: 9 }); gates.set(k, n.id);
   }
   const jobs = LINKS.map((l) => ({ a: nodes[gates.get(l[0])], b: nodes[gates.get(l[1])], type: l[2], mode: l[3] || 'route', via: l[4] || [], l }));
@@ -582,7 +584,9 @@ export function* buildRoads() {
   indexEdges();
   buildFeatures();
   // nothing grows, and no boulder lies, in front of the power station on the volcano or on its lava
-  addPad({ x: 1354, z: -1711, r: 25, y: 707.4, soft: true, b: 0 }); addPad({ x: VOLCANO.x, z: VOLCANO.z, r: 122, y: 666, soft: true, b: 0 }); yield 'roadside';
+  addPad({ x: 1354, z: -1711, r: 25, y: 707.4, soft: true, b: 0 }); addPad({ x: VOLCANO.x, z: VOLCANO.z, r: 122, y: 666, soft: true, b: 0 });
+  // the ski resort: its ground is level or groomed already, so nothing there needs a plot of its own
+  for (const [type, x, z, ang, y, extra] of plots(terrainHeight)) features.push({ id: features.length, type, x, z, ang, y, r: 6, ...extra }); yield 'roadside';
 }
 export function buildRoadsNow() { for (const _ of buildRoads()); }
 export const roadStats = () => ({ nodes: nodes.length, edges: edges.length, km: edges.reduce((s, e) => s + e.len, 0) / 1000, segs: segs.length, features: features.length });

@@ -2,6 +2,7 @@
 // for street grids, roads and building pads.
 import { noise2, fbm, ridged, smooth, clamp, clamp01, lerp, segDist2, catmull, hash2 } from '../core/util.js';
 import { WORLD, HALF, COAST, ISLETS, RIVER, LAKES, VOLCANO, RANGES, DISTRICTS, SEED, CIRCUIT } from './layout.js';
+import { skiShape, snowMask } from './resort.js';
 
 const S = SEED;
 const tOut = [0];
@@ -221,7 +222,7 @@ export function naturalHeight(x, z) {
     if (r < l.r) h = l.level - 0.6 - l.depth * smooth(0, 160, l.r - r);
     else h = lerp(l.level - 0.6, Math.max(h, l.level + 1.5), smooth(0, l.r < 300 ? l.r * 0.88 : l.r * 0.42, r - l.r));
   }
-  return h;
+  return skiShape(x, z, h);
 }
 
 /** Water surface height at a point, or -Infinity on dry land above any water body. */
@@ -372,8 +373,8 @@ export function biome(x, z, h, slope, col, wt) {
   // snow on the high range (the volcano stays bare)
   const vd = Math.sqrt((x - VOLCANO.x) ** 2 + (z - VOLCANO.z) ** 2);
   if (vd > 1500) {
-    const snow = smooth(345, 430, h + n * 55) * smooth(1.15, 0.7, slope);
-    if (snow > 0) { r = lerp(r, 0.93, snow); g = lerp(g, 0.95, snow); b = lerp(b, 0.98, snow); wg *= 1 - snow; ws += snow; }
+    const ski = snowMask(x, z), snow = Math.max(smooth(345, 430, h + n * 55) * smooth(1.15, 0.7, slope), ski * smooth(2.1, 1.05, slope + n * 0.3));
+    if (snow > 0) { r = lerp(r, 0.89, snow); g = lerp(g, 0.93, snow); b = lerp(b, 0.97, snow); wg *= 1 - snow; ws += snow; }
   }
   const v = 1 + n * 0.13;
   col[0] = r * v; col[1] = g * v; col[2] = b * v;

@@ -33,7 +33,7 @@ export class Talk {
     if (calm) { if (R() < 0.12) say(calm); return; } if (honk) { this.horn = now + 4; if (R() < 0.6 && say('honk')) return; }
     if (v) { if (sp > 7 || bd > 8) return; if (v.type === 'car' || v.type === 'bike') { if (v.hp < v.maxHp * 0.4) { if (R() < 0.3) say('wreck'); } else if ((v.D.price || 0) > 180000 && R() < 0.25) say('wheels'); } return; }
     if (p.gun && !p.seatAt && this.gunny(p) && R() < 0.35) { if (say('armed')) return; } if (g.heat?.level === 1 && R() < 0.3 && say('wanted')) return; if (['dance', 'hula', 'robot'].includes(p.emote) && R() < 0.4 && say('dance')) return; if (p.hp < p.maxHp * 0.4 && bd < 5 && R() < 0.3 && say('bleeding')) return; if (sp > 6 && bd < 4 && R() < 0.3 && say('rush')) return; if (this.still > 2.5 && bd < 1.9 && a.ai.mode === 'idle' && say('stare')) return;
-    if (R() < 0.12) { const d = districtAt(p.p.x, p.p.z, 40)?.id, L = []; if (g.sky.rain > 0.3) L.push('rain', 'rain'); if (a.ai.beach) L.push('sand', 'sand'); else if (PLACE[d] && PLACE[d] !== 'sand') L.push(PLACE[d]); if (g.night > 0.6) L.push('night'); L.push('idle'); say(pick(L), false); }
+    if (R() < 0.12) { const d = districtAt(p.p.x, p.p.z, 40)?.id, L = []; if (g.sky.rain > 0.3) L.push('rain', 'rain'); if (a.ai.beach) L.push('sand', 'sand'); else if (g.ski?.near) L.push('snow', 'snow', 'snow'); else if (PLACE[d] && PLACE[d] !== 'sand') L.push(PLACE[d]); if (g.night > 0.6) L.push('night'); L.push('idle'); say(pick(L), false); }
   }
   /** A gun people notice: anything bigger than a pistol, or a pistol that was up a moment ago. One held low at the hip gets by. */
   gunny(p) { const c = p.D?.cls; return !!c && c !== 'melee' && c !== 'thrown' && (p.aim || this.g.time - this.drawn < 7 || p.human.gun?.info?.two !== 'pistol'); }

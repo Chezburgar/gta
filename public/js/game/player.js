@@ -40,6 +40,7 @@ export class Player extends Actor {
 
   // ------------------------------------------------------------ on foot
   foot(inp, dt) {
+    if (this.sk && this.g.ski.drive(this, inp, dt)) return;
     const g = this.g, rig = g.rig, G = this.D, [mx, my] = inp.move(), moving = Math.hypot(mx, my); const fx = Math.sin(rig.yaw), fz = Math.cos(rig.yaw), rx = -fz, rz = fx; let dx = fx * my + rx * mx, dz = fz * my + rz * mx; const armed = G && G.cls !== 'melee', canAim = !this.swim && !this.climb && !(this.chute > 0) && this.reloadT <= 0; this.ads = canAim && inp.held('aim') && !!armed; const fire = inp.held('fire'), press = inp.hit('fire'); if (armed && (fire || press) && canAim) this.hot = 1.1; else this.hot = Math.max(0, this.hot - dt); this.aim = canAim && !!armed && (this.ads || this.hot > 0) && this.rollT <= 0; if (inp.held('aim') || fire || moving > 0.2) this.emote = null;
     if (this.chute > 0) { this.yaw = wrapAngle(this.yaw - mx * 1.25 * dt); this.chuteFast = my > 0.4; const s = my < -0.4 ? 4 : my > 0.4 ? 13 : 9; this.wx = Math.sin(this.yaw) * s; this.wz = Math.cos(this.yaw) * s; if (inp.hit('enter') || (inp.hit('jump') && this.alt < 12)) this.chute = 0; this.running = false; return; }
     if (this.seatAt && Math.hypot(this.p.x - this.seatAt.x, this.p.z - this.seatAt.z) > 1.2) { this.seatAt.leave?.(); this.seatAt = null; if (['sit', 'sleep', 'jog', 'lift', 'box', 'keys'].includes(this.emote)) this.emote = null; } // knocked off it, or somewhere else altogether by now
