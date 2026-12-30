@@ -157,7 +157,7 @@ export class Net {
       case 'bye': this.mesh.bye(P.id); return;
       case 'me': if (m.l) { P.look = lookFix(m.l); P.a?.setLook(P.look); } if (m.r) P.rank = num(m.r, 1, 200, 1) | 0; if ('pc' in m) P.peace = !!m.pc; if ('vc' in m) P.vc = !!m.vc; this.deeds(P, m); return;
       case 'aw': P.away = !!m.v; if (P.a) P.a.name = P.name + (P.away ? ' (away)' : ''); return;
-      case 'ct': { if (this.mutes.has(P.id) || (P.ctT || 0) > performance.now()) return; P.ctT = performance.now() + 350; const s = txt(m.m, 140).trim(); if (s) { g.chat?.add(P.name, s, P.col, !!m.n); if (P.a) g.hud?.say(P.a, s); } return; }
+      case 'ct': { if (this.mutes.has(P.id) || (P.ctT || 0) > performance.now()) return; P.ctT = performance.now() + 350; const s = txt(m.m, 140).trim(); if (s) { g.chat?.add(P.name, s, P.col, !!m.n); } return; }
       case 'tr': P.truce = !!m.v; g.hud?.note(m.v ? `<b>${esc(P.name)}</b> called a truce. You can’t hurt each other.` : `<b>${esc(P.name)}</b> ended the truce.`, 'shield'); return;
       case 'nv': return this.newVeh(P, m);
       case 'na': return this.newActor(P, m);

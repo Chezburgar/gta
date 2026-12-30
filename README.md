@@ -485,7 +485,7 @@ There is no build step: edit a file, reload the page.
 | Meeting point for plain web hosting | `supabase/functions/heat-meet/` |
 | A copy without multiplayer | add `data-online="off"` to the `<html>` tag in `public/index.html` |
 
-If you change what people say, new lines show up as text with a mumble until you record them. This needs Python, Node and ffmpeg, and the top of the file says how to get the voice model:
+If you change what people say, people only mumble new lines until you record them. This needs Python, Node and ffmpeg, and the top of the file says how to get the voice model:
 
 ```bash
 python3 tools/voices.py --model kokoro-v1.0.onnx --voices voices-v1.0.bin
