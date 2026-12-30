@@ -40,7 +40,7 @@ export class Talk {
 
   // ---------------------------------------------------------------- the police
   /** The right words for an officer who has you in sight. */
-  cop(a) { const g = this.g, p = g.player, now = g.time, H = g.heat; if (now < this.copT || !p) return; const sp = Math.hypot(p.v.x, p.v.z), k = p.veh ? 'cop car' : now - (H.fired || -99) < 12 || (p.aim && this.gunny(p)) ? 'cop gun' : sp > 4.5 ? 'cop run' : 'cop'; this.copT = now + rr(1.8, 3.4); a.sayT = Math.min(a.sayT || 0, now + 1); g.peds.say(a, k); }
+  cop(a) { const g = this.g, p = g.player, now = g.time, H = g.heat; if (now < this.copT || !p || g.words?.shield || g.words?.gave) return; const sp = Math.hypot(p.v.x, p.v.z), k = p.veh ? 'cop car' : now - (H.fired || -99) < 12 || (p.aim && this.gunny(p)) ? 'cop gun' : sp > 4.5 ? 'cop run' : 'cop'; this.copT = now + rr(1.8, 3.4); a.sayT = Math.min(a.sayT || 0, now + 1); g.peds.say(a, k); }
   /** From the car behind you, over the loudspeaker. */
   chase(p, now) { const g = this.g; if (!p.veh || !g.heat?.level || now < (this.carT || 0)) return; this.carT = now + 1; for (const v of g.vehNear(p.p.x, p.p.z, 45)) { const d = v.driver; if (!v.siren || !d || d === p || d.dead || d.sort !== 'police') continue; this.carT = now + rr(9, 16); d.sayT = 0; g.peds.say(d, 'cop car', { horn: true }); return; } }
 

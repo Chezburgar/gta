@@ -19,7 +19,7 @@ const DANCE = ['dance', 'hula', 'robot'];
 
 export class Mouth {
   constructor(g) {
-    this.g = g; g.mouth = this; this.busy = 0; this.last = 0; this.quiet = new Map(); this.soon = []; this.was = {}; this.next = rr(40, 80); this.fast = 0; this.used = null;
+    this.g = g; g.mouth = this; this.busy = 0; this.last = 0; this.quiet = new Map(); this.soon = []; this.was = {}; this.next = rr(40, 80); this.fast = 0; 
     const me = (a) => a && a === g.player, on = (n, f) => g.on(n, f);
     on('holdup', () => this.say('me stickup')); on('threat', () => this.say('me hands', 0.3)); on('full', () => this.say('me full', 0.4)); on('stowed', () => this.say('me trunk', 0.9)); on('sold', () => this.say('me sold', 3.4));
     on('jacked', (v, o, by) => { if (me(by)) { this.jackT = g.time; this.say('me jack'); } });
@@ -40,20 +40,15 @@ export class Mouth {
     this.quiet.set(k, now + gap * rr(0.8, 1.3) + wait); if (wait) { this.soon.push({ k, at: now + wait }); return true; } return this.out(k);
   }
   /** Out loud. */
-  out(k, own) {
-    const g = this.g, p = g.player, now = g.time; if (!p || p.dead || (g.cine && !own) || !SAY[k]) return false; if (now < this.busy && !(NOW.has(k) && !this.now)) return false; if (!own && !NOW.has(k) && now < this.last + 2.5) return false;
+  out(k, own, cut) {
+    const g = this.g, p = g.player, now = g.time; if (!p || p.dead || (g.cine && !own) || !SAY[k]) return false; if (now < this.busy && !cut && !(NOW.has(k) && !this.now)) return false; if (!own && !NOW.has(k) && now < this.last + 2.5) return false;
     const q = g.audio?.voices?.pick(p, k) || { t: pick(heard(SAY[k], g.prof.set.adult)), sec: 0 }; if (!q.t) return false; const L = q.sec || 1 + q.t.length * 0.05; this.now = NOW.has(k); this.busy = now + L + 0.2; this.last = now + L; this.next = now + rr(60, 130); p.sayT = now + L; g.emit('say', p, q.t, q); return true;
   }
-  /** The button. What comes out depends on who is there and what is going on. */
-  talk() {
-    const g = this.g, p = g.player, now = g.time; if (now < this.busy) return; const h = g.heat?.level || 0, aim = p.aim && p.D && p.D.cls !== 'melee' && p.D.cls !== 'thrown', V = g.venues, room = V?.here, rob = room?.rob, at = p.over && !p.over.dead && p.over.p.distanceTo(p.p) < 18 ? p.over : null;
-    if (rob && !room.home) { rob.warn = now; return this.out(V.bag > 0 && R() < 0.35 ? 'me loot' : 'me stickup', true); } // it hurries them along
-    if (aim && at) return this.out(at.hostile ? 'me fight' : 'me hands', true); if (h || now - (this.hitT || -99) < 6) return this.out(R() < 0.6 ? 'me fight' : 'me chase', true); if (p.sk && !p.sk.lift) return this.out('me ski', true); if (p.swim) return this.out('me swim', true); if (p.chute > 0) return this.out('me fall', true); if (DANCE.includes(p.emote)) return this.out('me dance', true);
-    let a = null, bd = 6; for (const q of g.actors.values()) { if (q === p || q.dead || q.gone || q.veh || q.human.rag) continue; const dx = q.p.x - p.p.x, dz = q.p.z - p.p.z, d = Math.hypot(dx, dz), f = d < 1.5 ? 1 : (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) / d; if (f < 0.1 || Math.abs(q.p.y - p.p.y) > 2.5) continue; const w = d * (1.6 - 0.6 * f); if (w < bd) { bd = w; a = q; } }
-    if (!a) return this.out(this.mood(), true); const M = this.used?.a === a && now - this.used.t < 40 ? this.used : (this.used = { a, n: 0 }); M.t = now; const rude = M.n++ > 0 && M.n % 3 !== 1; if (!this.out(rude ? 'me rude' : 'me hello', true)) return;
-    // whoever it was turns round and answers
-    if (a.kind === 'player' || a.mode === 'remote' || a.ai?.mode === 'call') return; const back = rude ? (a.sort === 'gang' ? 'gang hot' : a.sort === 'police' ? 'cop idle' : 'back rude') : a.sort === 'gang' ? 'gang' : a.sort === 'police' ? 'cop idle' : a.job || a.ai?.room !== undefined ? 'hello' : R() < 0.65 ? 'back hey' : 'idle', still = ['idle', 'walk', 'wait'].includes(a.ai?.mode), end = this.busy;
-    if (still && a.emote !== 'sit') { if (a.ai.mode === 'idle') a.ai.t = Math.max(a.ai.t || 0, 6); this.turn = { a, till: end + 3.5 }; } g.talk?.later(end - now + rr(0.1, 0.5), () => { if (a.dead || a.gone) return; a.sayT = 0; g.peds.say(a, SAY[back] ? back : 'idle'); });
+  /** Whoever is spoken to turns round and stays that way for s seconds. */
+  face(a, s) { if (['idle', 'walk', 'wait'].includes(a.ai?.mode) && a.emote !== 'sit') { if (a.ai.mode === 'idle') a.ai.t = Math.max(a.ai.t || 0, s + 1); this.turn = { a, till: this.g.time + s }; } }
+  /** Nobody to talk to: whatever fits the moment. */
+  small() {
+    const g = this.g, p = g.player, k = p.sk && !p.sk.lift ? 'me ski' : p.swim ? 'me swim' : p.chute > 0 ? 'me fall' : DANCE.includes(p.emote) ? 'me dance' : (g.heat?.level || 0) > 0 ? (R() < 0.5 ? 'me fight' : 'me chase') : this.mood(); return this.out(k, true, true);
   }
   mood() { const g = this.g, L = ['me idle', 'me idle']; if (g.sky.rain > 0.3) L.push('me rain', 'me rain', 'me rain'); else if (g.night > 0.6) L.push('me night', 'me night'); return pick(L); }
 
@@ -61,7 +56,7 @@ export class Mouth {
     const g = this.g, p = g.player, now = g.time, W = this.was; if (!p) return; for (let i = this.soon.length - 1; i >= 0; i--) if (this.soon[i].at < now) { const [q] = this.soon.splice(i, 1); if (q.at > now - 1.5 && !this.out(q.k) && now < this.busy && !q.again) this.soon.push({ k: q.k, at: this.busy + 0.3, again: true }); }
     const T = this.turn; if (T) { if (now > T.till || T.a.dead || T.a.gone || T.a.ai?.mode === 'flee') this.turn = null; else { T.a.wx = T.a.wz = 0; T.a.face(Math.atan2(p.p.x - T.a.p.x, p.p.z - T.a.p.z), 7, dt); } }
     if (p.dead) { W.dead = true; return; } if (W.dead) { W.dead = false; if (this.died) { this.died = false; this.say('me back', 1.6); } } const v = p.veh, V = g.venues, r = V?.here;
-    if (!v && !p.busted && !g.ui?.cur && g.input.hit('horn')) this.talk(); if (!v && !g.ui?.cur && (this.near = (this.near || 0) + dt) > 45 && g.input.mode !== 'pad') g.hud?.tip('talk', g.input.mode === 'touch' ? 'Tap Say to talk. People close by answer.' : '[horn] says something. People close by answer.');
+    if (!v && !p.busted && !g.ui?.cur && g.input.hit('horn')) g.ui.open('talk'); if (!v && !g.ui?.cur && (this.near = (this.near || 0) + dt) > 45 ) g.hud?.tip('talk', g.input.mode === 'touch' ? 'Tap Say to talk: be kind, be rude or give orders. It matters.' : '[horn] lets you talk: be kind, be rude or give orders. It matters.');
     // the bag, the shop you robbed and your own front door
     const bag = V?.bag || 0; if (bag > (W.bag || 0) + 1 && p.sayT !== now) this.say('me loot', 0.2); W.bag = bag; if (r !== W.room) { if (!r && W.rob && bag > 0) this.say('me out', 1); if (r?.home && g.living?.own(r.id)) this.say('me home', 1.2); W.room = r; W.rob = false; } if (r?.rob?.mine) W.rob = true;
     // at the wheel, in the air, in the water, on skis

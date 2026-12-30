@@ -317,9 +317,27 @@ npm run radio-check
 
 The first time you play, the game asks who you are: man or woman, one of two voices for each, a build, hair, clothes and so on. You can change it later under **Character** on the title screen, at a clothes shop or at home.
 
-Your character talks by themselves when something happens: hold-ups, crashes, police, getting hurt, big jumps, winning a race, putting money in the trunk and many more. Press `H` on foot (or tap **Say**) to say something yourself. What comes out fits the moment, and people close by answer. Say something to the same person twice and it stops being friendly. In a hold-up it hurries the clerk along.
+Your character talks by themselves when something happens: hold-ups, crashes, police, getting hurt, big jumps, winning a race, putting money in the trunk and many more.
 
 Players near you hear it in your voice. Under Settings, **Your character talks** can be switched to the button only.
+
+## Talking to people
+
+Press `H` on foot (or tap **Say**, or press down on the gamepad's cross) and a wheel shows what you can say to whoever is in front of you. Green is kind, pink is mean, yellow is an order. Hold the button, point and let go, or tap it and then click, press a number, or tap it again for the top choice. The game doesn't stop meanwhile: you can keep walking and aiming. The line under the wheel says what your words will probably do.
+
+| Who | What you can say, and what comes of it |
+| --- | --- |
+| People on the street | Greet or compliment them and they won't call the police for a while. Ask for a tip and they may mark something useful on your map: a spray shop when you're wanted, a fence when your bag is full, a hospital when you're hurt, otherwise a place with cash. Say sorry to calm somebody down or make them hang up. Insult them and timid people leave, brave ones hit back. |
+| People with your gun in their face | Hands up, get down, hand over your money, put the phone away, run. How well it works depends on your weapon, whether you aim it, and their nerve. |
+| Everyone in a robbery | Make the staff hurry, open the safe before the till, keep hands off the alarm button, get the customers on the floor, talk guards out of their guns. |
+| Gangs | Talk your way past them, make them drop their guns, or start a fight. |
+| Drivers | Get out! Some do, some step on it. |
+| Police who don't want you | Greet them, or send them off to look at something that isn't there. That works once every three minutes. Mock them and you get a warning, then a fine. |
+| Police who do | Say it wasn't you (only when little has happened and no gun is out), taunt them, or give up. If you give up, they hold their fire and bail costs half. |
+| Bodyguards | Follow, stay here, attack who I point at, hold your fire. |
+| Other players | They hear you. "Follow me", "Stay here", "Watch out" and "Call for help" also show up on their map. |
+
+**Hostages.** With a weapon in your hand, tell somebody close by to come with you. They walk in front of you, and as long as you hold them and don't shoot, the police don't shoot either. They stand around with their guns up and wait, but not for ever. Your hostage can wait somewhere, get in your car or calm down, which makes them less likely to run. Tell the police to back off, or make a deal: they pull back, you let the hostage go, and you lose a heat level and get ten seconds to disappear. Put your gun away or walk off, and your hostage runs. Nobody calls it a kidnapping unless somebody sees it and reports it.
 
 ## The password for grown-up voice lines
 
@@ -406,7 +424,7 @@ To use another Supabase project, run `supabase/migrations/20261227000000_heat_me
 | Get in or out, get in as passenger | `F`, `G` |
 | Use, talk, buy | `E` |
 | Handbrake, nitro, horn | `Space`, `Shift`, `H` |
-| Say something, on foot | `H` |
+| Talk, on foot: hold, point and let go, or tap and press a number | `H` |
 | Next station, or earbuds in on foot | `N` |
 | Music screen | hold `N` |
 | Next song, last song | `.`, `,` |
@@ -448,6 +466,7 @@ There is no build step: edit a file, reload the page.
 | Big robberies and challenges | `heist.js` for the rules, then `caldera.js`, `platform.js`, `jackpot.js`, `bullion.js`, `cauldron.js` and `wanted.js`, all in `public/js/game/` |
 | Who sees the castle, and when | `public/js/game/veil.js` |
 | What people say | `public/js/data/lines.js` |
+| Talking on `H`, hostages, orders | `public/js/game/words.js` |
 | The lock on grown-up voice lines | `public/js/net/adult.js`, `supabase/functions/heat-adult/` |
 | Shop screens | `public/js/ui/shops.js` |
 | Planes and helicopters overhead | `public/js/game/flights.js` |
