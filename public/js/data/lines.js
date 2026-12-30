@@ -1,13 +1,13 @@
 // Everything people on the island say out loud, sorted by what is going on.
 // The recordings in public/voices belong to exactly these words. A line without a
-// recording still shows up as a bubble, with a mumble instead of the voice. After changing
+// recording is only mumbled. After changing
 // something here, run tools/voices.py again to record what is new.
 
 /** Only for players who asked for grown-up lines in the settings: swearing, threats to somebody's life, drink. */
 const ROUGH = /\b(\w*fuck\w*|bitch\w*|ass|asshole\w*|dumbass|badass|bastard\w*|bullshit|piece of shit|pissed|balls|hell|damn|shit\w*|crap|god|jesus|idiot|stupid|son of a|screw this|kill\w*|die|dying|pulse|breathing|cigarette|smoking\.|drink and|more drink|need a drink|drinks are|bar’s|five o’clock)\b|for the love of|(you’re|person|so) dead|^dead|dead!|what are you on|make me shoot|shoot (them|us)|light them up|teeth out|i’ll use it|mistake of your life|less to pay|get a mop|wants them alive|shot him|lost one!|got shot|i will shoot/i, SAFE = new Set(["Somewhere, a village is missing its idiot.", "Breathing. I’m breathing.", 'I could kill for a cold drink.', 'The alarm’s dead. The alarm’s dead!', 'My feet are killing me.', 'My back is killing me.', 'Hey. Drinks are at the back.']);
-export const rough = (t) => ROUGH.test(t) && !SAFE.has(t);
+export const rough = (t) => RAWS.has(t) || (ROUGH.test(t) && !SAFE.has(t));
 /** The lines out of L that this player wants to hear. Those who want it rough get a rough one about every other time. */
-export const heard = (L, adult) => { if (!adult) return L.filter((t) => !rough(t)); const T = L.filter((t) => rough(t) || !/\bgosh\b/.test(t)), Q = T.filter(rough); return Q.length && Math.random() < 0.6 ? Q : T; }, one = (L) => L[Math.floor(Math.random() * L.length)];
+export const heard = (L, adult) => { if (!adult) return L.filter((t) => !rough(t)); const T = L.filter((t) => rough(t) || !/\bgosh\b/.test(t)), Q = T.filter(rough); return Q.length && Math.random() < 0.72 ? Q : T; }, one = (L) => L[Math.floor(Math.random() * L.length)];
 export const SAY = {
   // ---------------------------------------------------------------- on the mountain
   snow: ['My nose is completely numb.', 'I bought the jacket. I bought the goggles. I still can’t ski.', 'One more run, then hot chocolate. That was three runs ago.', 'I can’t feel my toes, and I love it.', 'Who puts a ski resort on a tropical island?', 'These boots are killing my feet.', 'My legs are done. They’re just done.', 'The snow’s perfect today.', 'Have you seen my other glove?', 'I’m not lost. I’m taking a break.', 'It took me an hour to get down the easy one.', 'I came here for the cocoa, honestly.', 'Did you see the view from up there? You can see the whole island.', 'It’s cold as hell up here.', 'It’s cold as fuck up here.', 'I can’t feel my ass anymore.'],
@@ -359,3 +359,60 @@ export const TALKS = [
   { who: 'mm', say: [[0, 'Did you hear those shots last night?'], [1, 'Hear them? I hit the fucking floor.'], [0, 'This town’s going to hell, man.']] },
   { who: 'ff', say: [[0, 'What the fuck are you wearing?'], [1, 'It’s fashion, bitch.'], [0, 'It’s a curtain.'], [1, 'It’s a badass curtain.']] },
 ];
+
+/** The harshest there is: every line in here counts as grown-up, whatever words it uses. Rows that only stand here stay silent for everybody else. */
+const RAW = {
+  'me insult': ['You’re a waste of fucking oxygen.', 'I’ve scraped better things off my fucking shoe.', 'Who the fuck let you out of the house?', 'Say one more word and I’ll knock your fucking teeth out.', 'You pathetic little piece of shit.', 'I’ve met dead people with more fucking personality.', 'Get your ugly fucking face out of my sight.', 'Shut the fuck up before I shut it for you.'],
+  'me rude': ['What the fuck are you staring at?', 'Move, or I’ll fucking move you.', 'Fuck off and die.'],
+  'me shoo': ['Fuck off. Right fucking now.', 'Get lost before I break your fucking legs.'],
+  'me handsup': ['Hands up, or I paint the wall with you.', 'Reach for anything and you’re fucking dead.', 'Hands, motherfucker! Let me see them!'],
+  'me ground': ['Eat the fucking floor!', 'Get down or I’ll put you down for good!', 'Face in the dirt, asshole!'],
+  'me wallet': ['Empty your fucking pockets or I’ll empty your head.', 'Your money or your kneecaps. Pick one.', 'Don’t make me search a fucking corpse.'],
+  'me take': ['You’re my fucking shield now. Walk.', 'Scream, and it’s the last thing you ever do.', 'Try to run and I’ll put one in your back.'],
+  'me nocall': ['Dial that number and I’ll make you eat the fucking phone.', 'Snitch on me and I’ll find you. I swear to God.'],
+  'me run': ['Run, before I change my fucking mind!'],
+  'me walk': ['Walk, or I’ll fucking drag you.'],
+  'me wait': ['Move one fucking inch and you’re dead.'],
+  'me backoff': ['Back up or I’ll blow their fucking head off!', 'You want blood on your hands? Try me!', 'I swear to God I’ll do it!'],
+  'me taunt': ['Come and get me, you badge-wearing pricks!', 'I’ll bury every last fucking one of you!', 'You shoot like you’re fucking drunk!', 'Is that all you’ve got, you fucking clowns?'],
+  'me copmock': ['I’ve wiped my ass with better badges.', 'You’re just a parking ticket with a fucking gun.', 'Did you flunk out of clown school, dickhead?', 'Suck my exhaust, officer.'],
+  'me stickup': ['This is a fucking robbery! Nobody be a hero!', 'Fill the bag or I’ll fill you full of holes!', 'I will shoot every fucking one of you! Try me!'],
+  'me faster': ['Move your fucking hands before I lose my temper!', 'My finger’s getting tired, asshole!'],
+  'me opensafe': ['Open the safe or I’ll open your fucking skull!'],
+  'me button': ['Touch that alarm and you lose the fucking hand!'],
+  'me crowd': ['Heads down or heads off!', 'The next one who moves gets a fucking bullet!'],
+  'me drop': ['Drop it, or they’ll carry you out in a bag!', 'You’re not paid enough to die, dumbass!'],
+  'me attack': ['Tear them to fucking pieces!', 'No survivors! Go!'],
+  'me jack': ['Get the fuck out of my car!'],
+  'me kill': ['Rot in hell, you piece of shit.', 'Somebody get a fucking mop.', 'Say hi to the devil for me.', 'Should’ve kept your fucking mouth shut.', 'Bleed quietly, will you?'],
+  'me fight': ['I’ll fucking kill you!', 'Come here, you son of a bitch!', 'I’m going to end you, motherfucker!', 'Die already! Fucking die!'],
+  'me hurt': ['Fuck! That went right through me!', 'You shot me, you son of a bitch!', 'Oh fuck, that’s a lot of blood!'],
+  'me low': ['I’m not dying in this fucking shithole.'],
+  'me chase': ['Eat my dust, you fucking pigs!'],
+  'me hot': ['Holy fuck, they brought the whole goddamn army!'],
+  'me crash': ['Who the fuck gave you a license?'],
+  'me honk': ['Drive, you brain-dead fuck!', 'I will ram you into the fucking ocean!'],
+  'me loot': ['Fuck yes! Come to daddy, you beautiful bastards!'],
+  'me out': ['Holy shit, we actually fucking did it!'],
+  'me boom': ['Burn, motherfucker, burn!'],
+  'me busted': ['Get your fucking hands off me, pig!'],
+  'me won': ['Suck on that, losers! Fuck yeah!'],
+  'me back': ['Whoever did that is a fucking dead man.'],
+  'back rage': ['What the fuck did you just say to me?', 'I’ll rip your fucking head off!', 'Come here and say that to my face, asshole!', 'You’re dead, you hear me? You’re fucking dead!', 'Oh, you want to go? Let’s fucking go!', 'Touch me again and I’ll break your jaw!'],
+  'back panic': ['Oh my God! Oh my God! Somebody help me!', 'Holy fuck, run! Run!', 'They’re going to kill us all!', 'I don’t want to die! Please, I don’t want to die!', 'There’s blood everywhere!', 'What the fuck is wrong with you people?'],
+  'back obey': ['Oh fuck, oh fuck, please don’t kill me!', 'I think I just pissed myself.', 'Take everything! Just don’t fucking shoot!'],
+  'back refuse': ['Go to hell, you fucking coward!', 'Shoot me, then! Fucking do it!'],
+  held: ['You’re fucking insane! Let me go!', 'I don’t want to die like this.', 'Please, God, get me out of this shit.'],
+  'cop rage': ['Say that again and I’ll put you through that fucking wall!', 'You’ve got a big fucking mouth, you know that?', 'Give me a reason, asshole. Just one.', 'Keep talking. My flashlight’s getting lonely.'],
+  'cop nodeal': ['Fuck this! Take the shot!', 'You had your fucking chance! Move in!'],
+  'cop gun': ['Drop it or I’ll fucking drop you!', 'Put that motherfucker down!', 'I’m hit! Fuck, I’m hit!'],
+  'cop bust': ['Stay the fuck down, you piece of shit!', 'You’re going away for a long fucking time.'],
+  'cop run': ['Stop running, you fucking idiot!'],
+  'gang rage': ['You’re going home in a fucking bag!', 'I’m going to wear your teeth as a necklace!', 'Dig a hole! This one’s fucking dead!', 'You’ve got some balls. I’m going to cut them off!'],
+  'gang nodrop': ['Pry it from my cold, dead hands, bitch!', 'I’ll drop you first, motherfucker!'],
+  'gang hot': ['Bleed them dry! Every last one!', 'Nobody leaves this street breathing!'],
+  guard: ['You picked the wrong fucking place to rob!'],
+  'drive out': ['That’s it! I’m getting out of the fucking car!', 'You just picked a fight with the wrong asshole!'],
+  'drive rage': ['I’ll run you over, you piece of shit!'],
+};
+const RAWS = new Set(Object.values(RAW).flat()); for (const k in RAW) SAY[k] = [...(SAY[k] || []), ...RAW[k]];

@@ -345,6 +345,8 @@ It’s in the Vault of the Supabase project, under the name `heat_adult_code`. C
 
 The password only guards the setting. The recordings themselves are ordinary files in `public/voices`, so somebody who knows how to look through a website can still find them.
 
+With the lines on, people also react harder. Insult somebody with empty hands and they may shove you to the ground and fight. Drivers can climb out of their car, a gang comes at you together, and an officer you mock three times knocks you down (it still doesn’t get you wanted). In a shooting more people scream, and some trip while they run. The harshest lines stand at the end of `public/js/data/lines.js`, and everything there counts as grown-up.
+
 For another Supabase project, run `supabase/migrations/20261230180000_heat_adult.sql` after the radio one, add the entry to the Vault, deploy `supabase/functions/heat-adult` without JWT verification, and change the address in `public/js/net/config.js`.
 
 ## Music from YouTube
