@@ -46,6 +46,9 @@ const MAKE = {
 };
 const made = new Map(), shape = (k) => { let g = made.get(k); if (!g) { const s = new Shape(); MAKE[k](s); made.set(k, (g = s.done())); } return g; };
 
+/** A bag lying somewhere, in a trunk. */
+export const bagMesh = () => { const m = new THREE.Mesh(bagShape('#16181d', '#e8b13a'), cloth()); m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; };
+
 /** The bag with its zip open: canvas outside, a dark inside, two handles and two straps round it. Its long side is x, and the rim is at y = 0.1. */
 function bagShape(dark, acc) {
   const key = dark + acc; let g = made.get(key); if (g) return g; const s = new Shape(), L = 0.29, W = 0.142, N = 20, p = [], ix = [], out = C(dark).lerp(C('#4a4f5a'), 0.22), inn = C('#08090b'), rim = C('#2c3038'), col = [];

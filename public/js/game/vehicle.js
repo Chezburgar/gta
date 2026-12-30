@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, damp, smooth, hashStr } from '../core/util.js';
 import { VEH, FINISH, PAINTS } from '../data/vehicles.js';
-import { modelOf, splitOf } from '../entities/models.js';
+import { modelOf, splitOf, lidOf } from '../entities/models.js';
 import { machineMaterial } from '../entities/vehmat.js';
 import { bodyOf, stepVehicle, basis, FWD, UP, LEFT, GRAV } from './phys.js';
 import { groundAt, raycast } from '../world/collide.js';
@@ -26,9 +26,17 @@ export class Vehicle {
   setPaint(p) { this.paint = p; const u = this.u; u.uPlain.value = p[5] ? 1 : 0; const f = FINISH[p[2]] || FINISH.metal, s = FINISH[p[3]] || FINISH.gloss, c = new THREE.Color(p[0]); u.uP1.value.set(p[0]); u.uP2.value.set(p[1]); u.uFin.value.set(f[0], f[1], s[0], s[1]); if (p[2] === 'rust') { u.uFin.value.set(0.9, 0.05, 0.9, 0.05); this.dirt = 0.5; } const h = {}; c.getHSL(h); c.setHSL((h.h + (p[2] === 'flip' ? 0.38 : 0.08)) % 1, Math.min(1, h.s + 0.1), Math.min(0.75, h.l + 0.25)); u.uPearl.value.set(c.r, c.g, c.b, f[2] || 0); this.rim = new THREE.Color(p[4] || this.D.rimCol || '#b9bdc2'); }
   /** Opens a door (row 0 is the front one) to an angle, 0 is shut. Slowly: at its own pace. It falls shut when nobody asks for more. */
   swing(row, side, a, slowly) {
-    let w = this.sw; if (!w) { if (a <= 0.001 || !this.M.cut || this.lo || !this.vis || this.dist > 60) return; const S = splitOf(this.M); S.use++; w = this.sw = { S, L: S.doors.map((d) => { const m = new THREE.Mesh(d.geo, this.mat); m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true; this.g.scene.add(m); return { d, m, a: 0, to: 0, max: 0, t: 0 }; }) }; this.mesh.geometry = S.body; }
+    let w = this.sw; if (!w) { if (a <= 0.001 || !this.M.cut || this.lo || !this.vis || this.dist > 60) return; this.unlid(); const S = splitOf(this.M); S.use++; w = this.sw = { S, L: S.doors.map((d) => { const m = new THREE.Mesh(d.geo, this.mat); m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true; this.g.scene.add(m); return { d, m, a: 0, to: 0, max: 0, t: 0 }; }) }; this.mesh.geometry = S.body; }
     for (const o of w.L) if (o.d.row === row && o.d.side === side) { if (!o.max) { const d = o.d, P = this.at(side * (d.x - 0.1), d.y, d.z - d.len * 0.85, A), x = P.x, y = P.y, z = P.z; this.at(side * (d.x + 1), d.y, d.z - d.len * 0.85, A); const h = d.up || d.slide ? null : raycast(x, y, z, A.x - x, A.y - y, A.z - z, d.len + 0.2); o.max = h ? Math.max(0.25, Math.asin(clamp((h.t - 0.16) / d.len, 0.2, 1)) * 0.92) : 1.2; } o.to = Math.min(a, o.max); o.t = 0; if (!slowly) o.a = o.to; }
   }
+  /** Opens the trunk and keeps it open for a moment. It falls shut when nobody asks for more. */
+  openTrunk(hold = 0.5) {
+    let w = this.tk; if (!w) { if (this.sw || !this.M.boot || this.lo || !this.vis || this.dist > 60 || this.dead) return; const S = lidOf(this.M); S.use++; const m = new THREE.Mesh(S.geo, this.mat); m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true; this.g.scene.add(m); w = this.tk = { S, m, a: 0, t: 0 }; this.mesh.geometry = S.body; this.g.sfx?.('drawer', this.p); } w.t = Math.max(w.t, hold);
+  }
+  /** How far it is open, 0 to 1. */
+  get trunk() { return this.tk ? this.tk.a : 0; }
+  lids(dt) { const w = this.tk, S = w.S; w.t -= dt; w.a = w.t > 0 && !this.dead ? Math.min(1, w.a + dt * 3) : w.a - dt * 2.8; if (w.a <= 0) { this.unlid(); this.g.sfx?.('door', this.p, 0.8); return; } const m = w.m.matrix.copy(this.mtx).multiply(M1.makeTranslation(0, S.y, S.z)).multiply(M2.makeRotationX(S.open * smooth(0, 1, w.a))).multiply(M1.makeTranslation(0, -S.y, -S.z)); w.m.matrixWorld.copy(m); w.m.visible = this.vis; }
+  unlid() { const w = this.tk; if (!w) return; this.tk = null; w.S.use--; this.g.scene.remove(w.m); if (this.mesh.geometry === w.S.body) this.mesh.geometry = this.M.geo; }
   /** 1 for the left side of the vehicle, -1 for the right one. */
   sideOf(p) { return (p.x - this.p.x) * Math.cos(this.yaw) - (p.z - this.p.z) * Math.sin(this.yaw) >= 0 ? 1 : -1; }
   /** Where a hand takes hold of an open door: r runs from the hinge (0) to its edge (1). */
@@ -36,9 +44,9 @@ export class Vehicle {
   doors(dt) { let on = 0; for (const o of this.sw.L) { const d = o.d; o.t += dt; if (o.t > 0.5) o.to = 0; if (o.a !== o.to) o.a = o.a < o.to ? Math.min(o.to, o.a + dt * 5) : Math.max(o.to, o.a - dt * 3); if (o.a > 0 || o.to > 0) on++; else o.max = 0; const m = o.m.matrix.copy(this.mtx); if (d.slide) { const k = o.a / 1.08; m.multiply(M1.makeTranslation(d.side * Math.min(0.09, k * 0.5), 0, -d.len * 0.96 * smooth(0.1, 1, k))); o.m.matrixWorld.copy(m); o.m.visible = this.vis; continue; } m.multiply(M1.makeTranslation(d.side * d.x, d.up ? d.y : 0, d.z)); if (d.up) m.multiply(M2.makeRotationY(-d.side * o.a * 0.16)).multiply(M2.makeRotationX(o.a * 0.95)); else m.multiply(M2.makeRotationY(-d.side * o.a)); m.multiply(M1.makeTranslation(-d.side * d.x, d.up ? -d.y : 0, -d.z)); o.m.matrixWorld.copy(m); o.m.visible = this.vis; } if (!on) this.shut(); }
   /** All doors shut: back to the whole body. */
   shut() { const w = this.sw; if (!w) return; this.sw = null; w.S.use--; for (const o of w.L) this.g.scene.remove(o.m); if (this.mesh.geometry === w.S.body) this.mesh.geometry = this.M.geo; }
-  refit(mods, paint) { if (paint) this.setPaint(paint); this.shut(); this.M.refs--; this.mods = mods; this.M = modelOf(this.id, false, mods); this.M.refs++; this.mesh.geometry = this.M.geo; this.mkParts(this.M); this.lo = false; }
-  setLod(lo) { if (lo === this.lo) return; if (this.sw) this.shut(); this.lo = lo; const m = lo ? modelOf(this.id, true) : this.M; this.mesh.geometry = m.geo; if (this.M.parts.length) this.mkParts(m); this.mesh.castShadow = !lo; }
-  dispose() { this.shut(); this.g.scene.remove(this.mesh); for (const p of this.parts) this.g.scene.remove(p.mesh); this.mat.dispose(); this.M.refs--; this.gone = true; for (const a of this.seats) if (a) a.veh = null; }
+  refit(mods, paint) { if (paint) this.setPaint(paint); this.shut(); this.unlid(); this.M.refs--; this.mods = mods; this.M = modelOf(this.id, false, mods); this.M.refs++; this.mesh.geometry = this.M.geo; this.mkParts(this.M); this.lo = false; }
+  setLod(lo) { if (lo === this.lo) return; if (this.sw) this.shut(); this.unlid(); this.lo = lo; const m = lo ? modelOf(this.id, true) : this.M; this.mesh.geometry = m.geo; if (this.M.parts.length) this.mkParts(m); this.mesh.castShadow = !lo; }
+  dispose() { this.shut(); this.unlid(); this.g.scene.remove(this.mesh); for (const p of this.parts) this.g.scene.remove(p.mesh); this.mat.dispose(); this.M.refs--; this.gone = true; for (const a of this.seats) if (a) a.veh = null; }
 
   get driver() { return this.seats[0]; }
   get yaw() { const q = this.q; return Math.atan2(2 * (q.x * q.z + q.y * q.w), 1 - 2 * (q.x * q.x + q.y * q.y)); }
@@ -70,7 +78,7 @@ export class Vehicle {
 
   /** Lamps, wheels, smoke and matrices for this frame. */
   sync(dt, force) {
-    const g = this.g, m = this.mtx, C = this.ctl, k = this.type, b = this.body; this.age += dt; if (k === 'bike') this.leanV = damp(this.leanV, this.driver ? this.lean : this.fell ? 1.2 : 0.16, 12, dt); this.pose(); if (this.sw) this.doors(dt); const wm = this.mesh.matrixWorld; wm.copy(m); this.mesh.matrixWorldNeedsUpdate = false;
+    const g = this.g, m = this.mtx, C = this.ctl, k = this.type, b = this.body; this.age += dt; if (k === 'bike') this.leanV = damp(this.leanV, this.driver ? this.lean : this.fell ? 1.2 : 0.16, 12, dt); this.pose(); if (this.sw) this.doors(dt); if (this.tk) this.lids(dt); const wm = this.mesh.matrixWorld; wm.copy(m); this.mesh.matrixWorldNeedsUpdate = false;
     const cp = g.camPos, d = cp ? Math.hypot(this.p.x - cp.x, this.p.y - cp.y, this.p.z - cp.z) : 0; this.dist = d; const show = d < g.vehDraw * (this.big ??= k === 'plane' || k === 'heli' ? clamp(b.L / 9, 1.3, 4) : k === 'boat' ? clamp(b.L / 9, 1, 2.5) : 1) || force; if (show !== this.vis) { this.vis = show; this.mesh.visible = show; for (const p of this.parts) p.mesh.visible = show; } if (this.dead) { this.deadT += dt; if (this.deadT < 16 && show) g.fx.wreck(this, dt); } else if (this.burn) { this.burn += dt; if (show) g.fx.engineFire(this, dt); if (this.burn > 6.5 && this.mode !== 'remote') this.explode(); } else if (this.hp < this.maxHp * 0.42 && show) g.fx.engineSmoke(this, dt, 1 - this.hp / (this.maxHp * 0.42));
     if (!show) return; this.setLod(d > g.vehLod * Math.min(2, this.big));
     // engine revs, gears and spinning parts

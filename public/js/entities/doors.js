@@ -37,6 +37,8 @@ function clip(Q, H, outs, mix, k = 'y') {
   for (const [a, b, c] of H) { const d = Q.map((v) => { const e = a * v.z + b * v[k] + c; return Math.abs(e) < EPS ? 0 : e; }); if (d.every((e) => e >= 0)) continue; if (d.every((e) => e <= 0)) { outs.push(Q); return null; } const I = [], O = []; for (let i = 0; i < Q.length; i++) { const j = (i + 1) % Q.length, p = d[i], q = d[j]; if (p >= 0) I.push(Q[i]); if (p <= 0) O.push(Q[i]); if (p * q < 0) { const m = mix(Q[i], Q[j], p / (p - q)); I.push(m); O.push(m); } } if (O.length > 2) outs.push(O); if (I.length < 3) return null; Q = I; } return Q;
 }
 
+export { Bag, reader, clip, face, LIN, GLASS, CARD };
+
 /**
  * s: the shell with its measurements, S: its spec, M: the finished model.
  * Returns { body, doors: [{ geo, row, side, x, z, len, up }] }, all in the model's own frame.

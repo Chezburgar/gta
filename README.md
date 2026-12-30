@@ -69,7 +69,7 @@ Nothing you steal is yours yet. Cash, jewelry, gold and goods go in a duffel bag
 
 You can see the bag work. It comes round to your hip with the zip open, or down onto the floor for low and heavy things, and what you take goes in piece by piece: bundles, bars, necklaces, the TV. Cash machines and deposit boxes take a crowbar first. Everybody near you sees it too.
 
-A bag only holds so much, and the green badge at the top of the screen shows how full it is. A TV takes almost half of it, a pile of cash an eighth, and diamonds next to nothing. When it's full, stand behind any unlocked vehicle and put it in the trunk. You carry on with an empty one. A supercar holds one bag, a sedan three, a van eight, and boats and aircraft take them too. Bags in a trunk are still there if you die, and the car is on your map. But they burn with the car, other players can take them out of a car that isn't your own, and the police search what's parked near you when they arrest you. At a fence you take them out and hand them over one at a time.
+A bag only holds so much, and the green badge at the top of the screen shows how full it is. A TV takes almost half of it, a pile of cash an eighth, and diamonds next to nothing. When it's full, stand behind any unlocked vehicle and put it in the trunk. The lid or tailgate swings open, the bag goes in, and you carry on with an empty one. A supercar holds one bag, a sedan three, a van eight, and boats and aircraft take them too. Bags in a trunk are still there if you die, and the car is on your map. But they burn with the car, other players can take them out of a car that isn't your own, and the police search what's parked near you when they arrest you. At a fence you take them out and hand them over one at a time.
 
 1. **Lose whoever is after you.** No fence deals with you while the police or the people you robbed are looking for you.
 2. **Carry it to a fence.** There are eight, marked with green bags on the map, and your first grab puts the nearest one on your route. No cab, bus or job will take you with a full bag, so you have to drive it there.
@@ -418,7 +418,7 @@ There is no build step: edit a file, reload the page.
 | What the police know about you | `public/js/game/likeness.js`, `public/js/game/closet.js` for masks and spare clothes |
 | How the police drive in, spike strips and roadblocks | `public/js/game/dispatch.js`, `public/js/game/heat.js` |
 | Fences, the bag on your back and getting paid | `public/js/game/fence.js` |
-| How much fits in a bag, and bags in trunks | `public/js/game/cargo.js` |
+| How much fits in a bag, and bags in trunks | `public/js/game/cargo.js`, `public/js/entities/lid.js` for lids and tailgates that open |
 | Filling the bag: hands, tools and what goes in | `public/js/entities/sack.js` |
 | Fixazol and Thunderpen | `public/js/game/meds.js` |
 | Network | `public/js/net/`, `server/server.js` |
