@@ -56,7 +56,7 @@ Robberies and jobs are open from the start, and robberies aren't missions: you w
 | Quarter mile | Two strips with start lights. Stop in the free lane and wait for green. |
 | Speed cameras and drift stretches | Twelve cameras keep your top speed, and eight twisty roads count points for going sideways. |
 | Homes | Nineteen are for sale, from a motel room to a castle on a cloud. See [A home of your own](#a-home-of-your-own). |
-| Ski resort | Three runs, a chairlift and a lodge on Frostback Ridge. See [Skiing](#skiing). |
+| Ski resort | Seven runs, two chairlifts and a lodge on Frostback Ridge. See [Skiing](#skiing). |
 | Jetties | Fifteen around the coast, with boats and jet skis tied up at them. |
 | Airport | Take any plane from the stands or the hangars, from a small propeller plane to an airliner. The planes overhead follow a timetable, the same one for everybody. |
 
@@ -190,19 +190,23 @@ Friends who come along with you get into any of your homes. If you'd rather be a
 
 ## Skiing
 
-Frostback Ridge is in the snowy mountains north of Wildpine. The map shows the lodge, the lift and the three runs.
+Frostback Ridge is in the snowy mountains north of Wildpine. The map shows both lifts and all seven runs.
 
 Rent skis for $40 at the racks in front of the lodge, or buy a pair inside. The three pairs for sale do different things: Corduroy holds every turn, Noodle spins and flips easily, and Bad Idea is very fast. Your own skis work on any snow on the island. The lodge also sells a warm outfit and hot cocoa, and it can be robbed like any other shop.
 
-The chairlift is free. Walk or ski up to it and get on. You can skip the ride or jump off on the way.
+Both chairlifts are free. The first goes from the lodge to the hut, where the three easier runs start. The second goes from there to the summit, where the four hard runs start. Walk or ski up to a lift and get on. You can skip the ride or jump off on the way.
 
 | Run | |
 | --- | --- |
 | Marshmallow (green) | Wide, easy bends. |
 | Long Way Down (blue) | Faster, with ramps to jump from. |
 | Widowmaker (black) | Straight and steep. |
+| Bad Decision (red, expert) | Four cliffs to jump off, with rocks after the landings. |
+| The Meat Grinder (purple, expert) | Logs to jump, ice walls, dead trees, rocks and giant rolling snowballs. |
+| Hang Time (orange, expert) | The longest run, with seven huge ramps. One of them goes over parked snow groomers. |
+| The Needle (pink, extreme) | A narrow, very steep canyon with drops. It ends at the hut. |
 
-Ski through the gate at the top and the clock runs until the gate at the bottom. Every run has a bronze, a silver and a gold time. Falling ends the timed run.
+Ski through the gate at the top and the clock runs until the gate at the bottom. Every run has a bronze, a silver and a gold time. Falling ends the timed run on the first three. On the hard four the clock keeps running, so get up and go on.
 
 Steer left and right, push with forward and brake with back. Hold sprint to tuck and go faster, and press jump to jump. In the air, left and right spin you round and roll does a flip. Land straight or you fall. You can use your guns on skis.
 

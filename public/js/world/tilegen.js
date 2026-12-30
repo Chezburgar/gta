@@ -1,6 +1,6 @@
 // Builds everything that stands inside one 256 m tile (or one oversized lot):
 // ground mesh, streets, bridges, buildings, plants, water and colliders.
-import { inResort, pisteGap, snowMask, LIFT } from './resort.js';
+import { inResort, pisteGap, snowMask, LIFTS } from './resort.js';
 import * as THREE from 'three';
 import { RNG, clamp, lerp, noise2, hash2, smooth, wrapAngle } from '../core/util.js';
 import { HALF, CHUNK, NC, DISTRICTS, CIRCUIT, SEED, ROAD_TYPES } from './layout.js';
@@ -317,7 +317,7 @@ function* plants(C, t) {
       const den = des > 0.5 ? 0 : forest * 0.95 * (0.35 + clump * 0.9) + (1 - forest) * (0.06 + Math.max(0, clump - 0.5) * 0.75) * (1 - farm * 0.86);
       if (des > 0.45) { if (r0 < 0.045) type = 'cactus'; else if (r0 < 0.16) type = 'scrub'; else if (r0 < 0.19) type = 'rockRed'; else if (r0 < 0.196) type = 'dead'; } else if (r0 < den * clamp(grass * 1.6 + 0.15, 0, 1) && sl < 0.75) type = y > 170 || forest > 0.35 ? (rng.chance(0.88) ? 'pine' : 'elm') : coastDist(x, z) < 260 && z > 1500 ? 'palm' : rng.pick(['oak', 'elm', 'maple', 'oak']); else if (r0 > 0.955 && grass > 0.5) type = 'bush'; else if (r0 > 0.9 && (rocky > 0.3 || sl > 0.5)) type = 'rock';
       if (y > 430) type = r0 < 0.03 ? 'rock' : null;
-      if (inResort(x, z)) { const p = pisteGap(x, z), u = (x - LIFT.x0) * LIFT.dx + (z - LIFT.z0) * LIFT.dz, v = Math.abs((z - LIFT.z0) * LIFT.dx - (x - LIFT.x0) * LIFT.dz); if (p < 3.5 || (v < 8.5 && u > -20 && u < LIFT.len + 20)) continue; if (snowMask(x, z) > 0.4) type = r0 < 0.2 + clump * 0.62 && sl < 0.9 && y < 575 ? 'pine' : r0 > 0.978 ? 'rock' : null; } // woods between the runs, nothing on them
+      if (inResort(x, z)) { if (pisteGap(x, z) < 3.5 || LIFTS.some((L) => { const u = (x - L.x0) * L.dx + (z - L.z0) * L.dz; return u > -20 && u < L.len + 20 && Math.abs((z - L.z0) * L.dx - (x - L.x0) * L.dz) < 8.5; })) continue; if (snowMask(x, z) > 0.4) type = r0 < 0.2 + clump * 0.62 && sl < 0.9 && y < 575 ? 'pine' : r0 > 0.978 ? 'rock' : null; } // woods between the runs, nothing on them
       if (type === 'pine' && (y > 330 || snowMask(x, z) > 0.4)) type = 'pineS'; if (!type) continue;
       if (roadGap(x, z, 8) < (type === 'bush' || type === 'scrub' ? 3 : 5.5)) continue;
       if (Math.abs(x - 2540) < 420 && Math.abs(z - 1040) < 360) { let bad = false; for (const p of circuit.pts) if (Math.hypot(p[0] - x, p[1] - z) < 26) { bad = true; break; } if (bad) continue; }
