@@ -75,8 +75,8 @@ export class Rig extends Heist {
   }
   /** Everybody of the crew who is on board gets the whole of it. */
   share(i) {
-    const g = this.g, p = g.player; if (!this.in || p.dead || this.shutOut) return; if (i === GUNBIT) { if (!g.prof.guns[RARE]) { g.life.give(RARE); g.hud?.note('Somebody paid for this one in advance: <b>Deep Six</b>. No shop has ever seen it.', 'guns', true); g.sfx?.('equip', p.p); } else { g.venues.carry(150000, 'goods'); g.hud?.note('You already own one. The case it came in is worth <b>$150,000</b>.', 'bag'); } return; }
-    const v = i === LOCKBIT ? SPARE : VALUE; g.venues.carry(v, i === LOCKBIT ? 'cash' : 'gold'); g.hud?.note(`${i === LOCKBIT ? 'The captain’s savings' : 'Gold'}: <b>${fmtMoney(v)}</b>${this.crowd.length > 1 ? ' for each of you' : ''}`, 'bag');
+    const g = this.g, p = g.player; if (!this.in || p.dead || this.shutOut) return; if (i === GUNBIT) { if (!g.prof.guns[RARE]) { g.life.give(RARE); g.hud?.note('Somebody paid for this one in advance: <b>Deep Six</b>. No shop has ever seen it.', 'guns', true); g.sfx?.('equip', p.p); } else { g.venues.carry(150000, 'goods') && g.hud?.note('You already own one. The case it came in is worth <b>$150,000</b>.', 'bag'); } return; }
+    const v = i === LOCKBIT ? SPARE : VALUE; g.venues.carry(v, i === LOCKBIT ? 'cash' : 'gold') && g.hud?.note(`${i === LOCKBIT ? 'The captain’s savings' : 'Gold'}: <b>${fmtMoney(v)}</b>${this.crowd.length > 1 ? ' for each of you' : ''}`, 'bag');
   }
 
   // ---------------------------------------------------------------- the parts that move

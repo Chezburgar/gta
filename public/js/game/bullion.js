@@ -102,8 +102,8 @@ export class Bullion extends Heist {
     else if (k === 'lt') for (let i = 0; i <= LOADS; i++) if ((S.lt & ~old) >> i & 1) this.share(i);
   }
   share(i) {
-    const g = this.g, p = g.player; if (!this.in || p.dead || this.shutOut) return; if (i === LOADS) { if (!g.prof.guns[RARE]) { g.life.give(RARE); g.hud?.note('Signed for by nobody: <b>Exact Change</b>. It pays out in buckshot.', 'guns', true); g.sfx?.('equip', p.p); } else { g.venues.carry(150000, 'goods'); g.hud?.note('You already own one of these. This one is worth <b>$150,000</b>.', 'bag'); } return; }
-    g.venues.carry(EACH, 'gold'); g.hud?.note(`Gold: <b>${fmtMoney(EACH)}</b>${this.crowd.length > 1 ? ' for each of you' : ''}`, 'bag');
+    const g = this.g, p = g.player; if (!this.in || p.dead || this.shutOut) return; if (i === LOADS) { if (!g.prof.guns[RARE]) { g.life.give(RARE); g.hud?.note('Signed for by nobody: <b>Exact Change</b>. It pays out in buckshot.', 'guns', true); g.sfx?.('equip', p.p); } else { g.venues.carry(150000, 'goods') && g.hud?.note('You already own one of these. This one is worth <b>$150,000</b>.', 'bag'); } return; }
+    g.venues.carry(EACH, 'gold') && g.hud?.note(`Gold: <b>${fmtMoney(EACH)}</b>${this.crowd.length > 1 ? ' for each of you' : ''}`, 'bag');
   }
 
   // ---------------------------------------------------------------- the parts of it

@@ -1,6 +1,7 @@
 // Fences. Whatever comes out of a robbery is stolen goods until somebody has bought it: it sits in a bag on your back,
 // and it is gone if you die or get arrested. Eight people around the island buy it, out of the side of a van. They take
 // their cut and send the rest to your phone a little later. Once they have it, the money is yours whatever happens next.
+import { heft } from './cargo.js';
 import * as THREE from 'three';
 import { clamp, esc, fmtMoney } from '../core/util.js';
 import { groundAt, makeBox, addBox, removeBox } from '../world/collide.js';
@@ -26,6 +27,8 @@ const PAINT = [['#5b6166', '#2b2f33', 'matte'], ['#6d5a45', '#2e2820', 'matte'],
 /** How big the bag is: nothing to see, a small one, a full one, one that hardly closes. */
 export const bulk = (n) => (n < 1500 ? 0 : n < 40000 ? 1 : n < 300000 ? 2 : 3);
 const DRAG = [1, 0.98, 0.93, 0.86];
+/** A guess for bags from before they had a limit. */
+const guess = (n) => Math.min(100, Math.max(8, Math.round(n / 6000)));
 export const worth = (L) => Math.round(Object.keys(CUT).reduce((s, k) => s + (L[k] || 0) * (1 - CUT[k]), 0));
 export const words = (L) => { const K = Object.keys(KINDS).filter((k) => L[k] > 0).map((k) => KINDS[k]); return K.length > 1 ? `${K.slice(0, -1).join(', ')} and ${K.at(-1)}` : K[0] || 'nothing'; };
 
@@ -41,25 +44,29 @@ export class Fence {
   closest() { const p = this.g.player?.p; let b = null, d = 1e9; if (p) for (const s of SPOTS) { const q = Math.hypot(s[1] - p.x, s[2] - p.z); if (q < d) { d = q; b = s; } } this.far = d; return b; }
   /** Too much on you for a cab, a bus or anything else that would carry you past all the trouble. */
   get full() { return bulk(this.g.venues?.bag || 0) > 0; }
-  get drag() { return DRAG[bulk(this.g.venues?.bag || 0)]; }
+  get drag() { return DRAG[heft(this.g.venues?.load.room || 0)]; }
 
   // ---------------------------------------------------------------- coming back to the game
   /** The bag is still there after a break, and so are you: near the spot where you stopped, not at home. */
-  wake() { const g = this.g, H = g.prof.haul; if (g.rules.sandbox || !H || g.venues.bag > 0) return; for (const k in KINDS) this.load[k] = Math.max(0, Math.round(+H[k] || 0)); if (g.venues.bag > 0) g.hud?.note(`You still have <b>${fmtMoney(g.venues.bag)}</b> in the bag. Get it to a fence.`, 'bag', true); }
+  wake() { const g = this.g, H = g.prof.haul; if (g.rules.sandbox || !H || g.venues.bag > 0) return; const n = g.cargo?.wake(H.cars); if (n) g.hud?.note(`There is <b>${fmtMoney(n)}</b> in the trunk. It’s on your map.`, 'bag', true); for (const k in KINDS) this.load[k] = Math.max(0, Math.round(+H[k] || 0)); if (g.venues.bag > 0) this.load.room = Math.min(100, Math.round(+H.room) || guess(g.venues.bag)); if (g.venues.bag > 0) g.hud?.note(`You still have <b>${fmtMoney(g.venues.bag)}</b> in the bag. Get it to a fence.`, 'bag', true); }
   /** Where to start when there is a bag to look after. */
   where() { const H = this.g.prof.haul; if (this.g.rules.sandbox || !H || !Number.isFinite(H.x) || !Number.isFinite(H.z)) return null; const h = nearestRoad(H.x, H.z, 900); if (!h) return null; const p = h.e.pts, o = h.i * 3, x = p[o] + (p[o + 3] - p[o]) * h.t, z = p[o + 2] + (p[o + 5] - p[o + 2]) * h.t, dx = p[o + 3] - p[o], dz = p[o + 5] - p[o + 2], l = Math.hypot(dx, dz) || 1, w = h.e.w / 2 + 1.2; return { x: x - dz / l * w, z: z + dx / l * w, yaw: Math.atan2(dx, dz) }; }
   /** Remembers the bag, but only once nobody is after it: leaving the game is no way out of a chase. */
   keep(p) {
-    const g = this.g, P = g.prof, B = g.venues.bag; if (g.rules.sandbox) return; if (!(B > 0) || this.chased || p.dead || p.busted || g.venues.here?.lock) { if (P.haul) { P.haul = null; P.save(); } return; }
-    const H = P.haul, x = Math.round(p.p.x), z = Math.round(p.p.z); if (H && Object.keys(KINDS).every((k) => H[k] === this.load[k]) && Math.hypot(H.x - x, H.z - z) < 40) return; P.haul = { ...this.load, x, z }; P.save();
+    const g = this.g, P = g.prof, B = g.venues.bag; if (g.rules.sandbox) return; const hot = this.chased || p.dead || p.busted || g.venues.here?.lock, C = (g.cargo?.save() || []).filter((c) => !hot || Math.hypot(c.x - p.p.x, c.z - p.p.z) > 150), own = B > 0 && !hot; if (!own && !C.length) { if (P.haul) { P.haul = null; P.save(); } return; }
+    // with nothing on you, you start next to the car
+    const x = Math.round(own ? p.p.x : C[0].x), z = Math.round(own ? p.p.z : C[0].z), H = P.haul, L = own ? { ...this.load } : { cash: 0, gems: 0, gold: 0, goods: 0, room: 0 }, N = { ...L, x, z, cars: C }; if (H && Object.keys(L).every((k) => H[k] === L[k]) && Math.hypot(H.x - x, H.z - z) < 40 && JSON.stringify(H.cars || []) === JSON.stringify(C)) return; P.haul = N; P.save();
   }
+
+  /** Write it down at the next chance. */
+  keepSoon() { this.keepT = 0; }
 
   // ---------------------------------------------------------------- the deal
   say(k, now) { const a = this.who; if (!a) return; if (now) a.sayT = 0; this.g.peds?.say(a, k); }
   offer(p) {
     const g = this.g, o = this.on; if (!o || p.veh || Math.hypot(p.p.x - o.sx, p.p.z - o.sz) > 2.3 || Math.abs(p.p.y - o.y) > 1.6) return null; const n = o.s[0], B = g.venues.bag, T = [o.px, o.y + 1.35, o.pz], act = (key, text, t, f, begin) => ({ key, text, T: t, at: T, prog: this.prog, begin: begin || (() => {}), f, job: { to: [o.px, o.y + 1.02, o.pz], w: 'unbag', k: Object.keys(KINDS).reduce((a, k) => (this.load[k] > this.load[a] ? k : a), 'cash') } });
     if (g.heat?.level || g.heat?.pending()) return act('hot', `[use] ${n} won’t deal while the police are after you`, 0, () => this.say('deal hot')); if (pursued(g)) return act('hot', `[use] ${n} won’t deal while somebody is after you`, 0, () => this.say('deal hot'));
-    if (!(B > 0)) return act('none', `[use] Talk to ${n}`, 0, () => this.say('deal none')); const w = worth(this.load); return act('sell', `Hold [use] to hand over ${words(this.load)}: ${fmtMoney(w)} for you, ${n} keeps ${fmtMoney(B - w)}`, 2 + bulk(B) * 1.3, () => this.sell(o), () => { this.say('deal look', true); g.sfx?.('drawer', p.p); });
+    const near = !(B > 0) && g.cargo?.cars().find((v) => Math.hypot(v.p.x - o.px, v.p.z - o.pz) < 60); if (!(B > 0)) return act('none', near ? `[use] Talk to ${n}. Your bags are still in the ${near.D.name}` : `[use] Talk to ${n}`, 0, () => this.say('deal none')); const w = worth(this.load); return act('sell', `Hold [use] to hand over ${words(this.load)}: ${fmtMoney(w)} for you, ${n} keeps ${fmtMoney(B - w)}`, 2 + this.load.room * 0.035, () => this.sell(o), () => { this.say('deal look', true); g.sfx?.('drawer', p.p); });
   }
   sell(o) {
     const g = this.g, P = g.prof, p = g.player, B = g.venues.bag, w = worth(this.load), k = bulk(B); if (!(B > 0)) return; g.venues.bag = 0; P.haul = null; g.sfx?.('grab', p.p); this.say(k > 2 ? 'deal big' : k < 1 ? 'deal small' : 'deal done', true); this.thanks = k > 2 || k < 1 ? g.time + 5 : 0; this.gone = g.time;
@@ -74,7 +81,7 @@ export class Fence {
 
   // ---------------------------------------------------------------- every frame
   update(dt) {
-    const g = this.g, p = g.player; if (!p || !g.venues) return; const B = g.venues.bag, k = bulk(B), t = g.time, on = B > 0 ? Math.max(1, k) : 0; this.settle();
+    const g = this.g, p = g.player; if (!p || !g.venues) return; const B = g.venues.bag, k = bulk(B), t = g.time, on = B > 0 ? Math.max(1, heft(g.venues.load.room)) : 0; this.settle();
     // the bag on your back, for everybody to see
     if (!p.dead && (p.look.duf || 0) !== on) { const l = { ...p.look, cols: p.look.cols }; if (on) l.duf = on; else delete l.duf; p.setLook(l); g.net?.look?.(); }
     if ((this.keepT -= dt) <= 0) { this.keepT = 2; this.keep(p); }

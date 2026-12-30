@@ -29,7 +29,7 @@ export class Traffic {
     for (const v of this.cars) { if (v.gone) continue; if (v.mode === 'lane') this.lane(v, dt); else if (v.mode === 'phys' && v.driver && v.driver === v.crew && !v.driver.dead) this.auto(v, dt); }
     void g;
   }
-  cull() { const g = this.g, c = g.camPos; for (const v of [...this.cars]) { if (v.gone) { this.cars.delete(v); continue; } if (v.mission || v.keep || v.car || v.seats.some((a) => a && (a.kind === 'player' || a.friend))) continue; const d = Math.hypot(v.p.x - c.x, v.p.z - c.z) * (v.stray && !v.dead ? 0.15 : 1); if (d > 245 || (v.mode === 'lane' && this.shut.size && v.ai && !v.ai.turn && this.closed(v.ai.e, v.ai.dir) && (d > 110 || !g.seen(v.p.x, v.p.y, v.p.z))) || (d > 165 && !g.seen(v.p.x, v.p.y, v.p.z)) || (v.dead && v.deadT > 45 && !g.seen(v.p.x, v.p.y, v.p.z))) { if (!g.net?.pass(v)) g.dropVehicle(v); } } }
+  cull() { const g = this.g, c = g.camPos; for (const v of [...this.cars]) { if (v.gone) { this.cars.delete(v); continue; } if (v.mission || v.keep || v.car || v.cargo || v.seats.some((a) => a && (a.kind === 'player' || a.friend))) continue; const d = Math.hypot(v.p.x - c.x, v.p.z - c.z) * (v.stray && !v.dead ? 0.15 : 1); if (d > 245 || (v.mode === 'lane' && this.shut.size && v.ai && !v.ai.turn && this.closed(v.ai.e, v.ai.dir) && (d > 110 || !g.seen(v.p.x, v.p.y, v.p.z))) || (d > 165 && !g.seen(v.p.x, v.p.y, v.p.z)) || (v.dead && v.deadT > 45 && !g.seen(v.p.x, v.p.y, v.p.z))) { if (!g.net?.pass(v)) g.dropVehicle(v); } } }
   closed(e, dir) { const k = this.shut.get(e); return k !== undefined && (!k || k === dir); }
   /** Puts one new car on a road that is out of sight. */
   spawn(first, o) {

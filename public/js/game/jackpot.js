@@ -96,8 +96,8 @@ export class Jackpot extends Heist {
   }
   /** Everybody of the crew who is down there gets the whole of it. */
   share(i) {
-    const g = this.g, p = g.player, q = LOOT[i]; if (!this.in || p.dead || this.shutOut) return; if (!q) { if (!g.prof.guns[RARE]) { g.life.give(RARE); g.hud?.note('The owner’s own, for difficult guests: <b>House Edge</b>. No shop has ever seen it.', 'guns', true); g.sfx?.('equip', p.p); } else { g.venues.carry(150000, 'goods'); g.hud?.note('You already own one. The case it came in is worth <b>$150,000</b>.', 'bag'); } return; }
-    g.venues.carry(q.v, { cashpile: 'cash', goldpile: 'gold' }[q.kind] || 'gems'); g.hud?.note(`${WORD[q.kind][1]}: <b>${fmtMoney(q.v)}</b>${this.crowd.length > 1 ? ' for each of you' : ''}`, 'bag', q.kind === 'chip');
+    const g = this.g, p = g.player, q = LOOT[i]; if (!this.in || p.dead || this.shutOut) return; if (!q) { if (!g.prof.guns[RARE]) { g.life.give(RARE); g.hud?.note('The owner’s own, for difficult guests: <b>House Edge</b>. No shop has ever seen it.', 'guns', true); g.sfx?.('equip', p.p); } else { g.venues.carry(150000, 'goods') && g.hud?.note('You already own one. The case it came in is worth <b>$150,000</b>.', 'bag'); } return; }
+    g.venues.carry(q.v, { cashpile: 'cash', goldpile: 'gold' }[q.kind] || 'gems') && g.hud?.note(`${WORD[q.kind][1]}: <b>${fmtMoney(q.v)}</b>${this.crowd.length > 1 ? ' for each of you' : ''}`, 'bag', q.kind === 'chip');
   }
   /** What the House does when somebody wins: lamps, bells, coins, and fireworks from the roof. */
   party(near) { const g = this.g, F = this.F; on([12, L + 3, -62.5], A); g.sfx?.('vault', A.clone()); if (near) { g.fx.shake = Math.max(g.fx.shake || 0, 0.35); for (const t of [0.5, 2.1, 3.7]) g.audio?.play?.('win', { p: A.clone(), vol: 0.9, ref: 30, delay: t }); } g.living?.lux?.fire?.().show(F.X(0, 0), F.y + 48, F.Z(0, 0), 26, 26, 1.25, 0.42); }

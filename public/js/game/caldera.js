@@ -55,8 +55,8 @@ export class Caldera extends Heist {
   }
   /** Everybody who is inside gets the whole of it. Nobody has to fight over a pile. */
   share(i) {
-    const g = this.g, p = g.player, q = LOOT[i]; if (!this.in || this.in === 'tunnel' || p.dead || this.shutOut) return; if (!q) { if (!g.prof.guns[RARE]) { g.life.give(RARE); g.hud?.note('The boss’s own revolver: <b>Last Eruption</b>. No shop has ever seen one.', 'guns', true); g.sfx?.('equip', p.p); } else { g.venues.carry(150000, 'goods'); g.hud?.note('A second one. You take the gold plating: <b>$150,000</b>', 'bag'); } return; }
-    g.venues.carry(q.v, { cashpile: 'cash', goldpile: 'gold' }[q.kind] || 'gems'); g.hud?.note(`${{ cashpile: 'Cash', goldpile: 'Gold', gems: 'Diamonds' }[q.kind]}: <b>${fmtMoney(q.v)}</b>${this.crowd.length > 1 ? ' for each of you' : ''}`, 'bag');
+    const g = this.g, p = g.player, q = LOOT[i]; if (!this.in || this.in === 'tunnel' || p.dead || this.shutOut) return; if (!q) { if (!g.prof.guns[RARE]) { g.life.give(RARE); g.hud?.note('The boss’s own revolver: <b>Last Eruption</b>. No shop has ever seen one.', 'guns', true); g.sfx?.('equip', p.p); } else { g.venues.carry(150000, 'goods') && g.hud?.note('A second one. You take the gold plating: <b>$150,000</b>', 'bag'); } return; }
+    g.venues.carry(q.v, { cashpile: 'cash', goldpile: 'gold' }[q.kind] || 'gems') && g.hud?.note(`${{ cashpile: 'Cash', goldpile: 'Gold', gems: 'Diamonds' }[q.kind]}: <b>${fmtMoney(q.v)}</b>${this.crowd.length > 1 ? ' for each of you' : ''}`, 'bag');
   }
   /** On the premises: the station yard, the tunnel or anywhere behind it. */
   spot(p, e = 0) { return p.y < 716 + e && p.y > 655 && ((p.x > 1330 - e && p.x < 1360 && p.z > -1734 - e && p.z < -1692 + e && p.y > 700) || !!whereIn(p.x, p.y + 0.5, p.z, 1)); }
