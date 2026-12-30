@@ -309,6 +309,14 @@ To use another Supabase project, run `supabase/migrations/20261226190000_heat_ra
 npm run radio-check
 ```
 
+## The password for grown-up voice lines
+
+It’s in the Vault of the Supabase project, under the name `heat_adult_code`. Capitals don’t matter. To change it, open **Integrations → Vault** in the Supabase dashboard and edit that entry. Everybody who switched the lines on with the old password is locked out again the next time they start the game.
+
+The password only guards the setting. The recordings themselves are ordinary files in `public/voices`, so somebody who knows how to look through a website can still find them.
+
+For another Supabase project, run `supabase/migrations/20261230180000_heat_adult.sql` after the radio one, add the entry to the Vault, deploy `supabase/functions/heat-adult` without JWT verification, and change the address in `public/js/net/config.js`.
+
 ## Music from YouTube
 
 This is separate from your stations. Every player can search for any song and play it in the car or through earbuds, and nobody else hears it. It's under **Music** on the title screen, and in the game when you hold `N` or the music button.
@@ -407,7 +415,7 @@ The full list is under Controls on the title screen.
 - Playing through the relay was tested with a local TURN server. With Metered, only logging in was tested.
 - Voice chat and calls were tested with simulated microphones in Chromium, not yet with real people, on an iPhone or in Firefox.
 - Phones were only simulated. On an iPhone the volume of YouTube songs follows the phone's own volume buttons, because Safari doesn't let a page change it.
-- People keep it family friendly. Under Settings, **Voice lines** can be switched to **Grown up**, and then they swear. It’s your own choice: whoever plays with you hears what they picked themselves.
+- People keep it family friendly. Under Settings, **Voice lines** can be switched to **Grown up**, and then they swear, a lot. That needs a password from whoever runs the game. Whoever plays with you hears what they picked themselves.
 - The game lowers its own resolution when it runs slowly. Graphics quality is under Settings.
 
 ## Changing the game
@@ -427,6 +435,7 @@ There is no build step: edit a file, reload the page.
 | Big robberies and challenges | `heist.js` for the rules, then `caldera.js`, `platform.js`, `jackpot.js`, `bullion.js`, `cauldron.js` and `wanted.js`, all in `public/js/game/` |
 | Who sees the castle, and when | `public/js/game/veil.js` |
 | What people say | `public/js/data/lines.js` |
+| The lock on grown-up voice lines | `public/js/net/adult.js`, `supabase/functions/heat-adult/` |
 | Shop screens | `public/js/ui/shops.js` |
 | Planes and helicopters overhead | `public/js/game/flights.js` |
 | Built-in radio stations | `public/js/audio/radio.js` |
