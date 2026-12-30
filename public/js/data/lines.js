@@ -4,7 +4,7 @@
 // something here, run tools/voices.py again to record what is new.
 
 /** Only for players who asked for grown-up lines in the settings: swearing, threats to somebody's life, drink. */
-const ROUGH = /\b(\w*fuck\w*|bitch\w*|ass|asshole\w*|dumbass|badass|bastard\w*|bullshit|piece of shit|pissed|balls|hell|damn|shit\w*|crap|god|jesus|idiot|stupid|son of a|screw this|kill\w*|die|dying|pulse|breathing|cigarette|smoking\.|drink and|more drink|need a drink|drinks are|bar’s|five o’clock)\b|for the love of|(you’re|person|so) dead|^dead|dead!|what are you on|make me shoot|shoot (them|us)|light them up|teeth out|i’ll use it|mistake of your life|less to pay|get a mop|wants them alive|shot him|lost one!|got shot|i will shoot/i, SAFE = new Set(['The alarm’s dead. The alarm’s dead!', 'My feet are killing me.', 'My back is killing me.', 'Hey. Drinks are at the back.']);
+const ROUGH = /\b(\w*fuck\w*|bitch\w*|ass|asshole\w*|dumbass|badass|bastard\w*|bullshit|piece of shit|pissed|balls|hell|damn|shit\w*|crap|god|jesus|idiot|stupid|son of a|screw this|kill\w*|die|dying|pulse|breathing|cigarette|smoking\.|drink and|more drink|need a drink|drinks are|bar’s|five o’clock)\b|for the love of|(you’re|person|so) dead|^dead|dead!|what are you on|make me shoot|shoot (them|us)|light them up|teeth out|i’ll use it|mistake of your life|less to pay|get a mop|wants them alive|shot him|lost one!|got shot|i will shoot/i, SAFE = new Set(['I could kill for a cold drink.', 'The alarm’s dead. The alarm’s dead!', 'My feet are killing me.', 'My back is killing me.', 'Hey. Drinks are at the back.']);
 export const rough = (t) => ROUGH.test(t) && !SAFE.has(t);
 /** The lines out of L that this player wants to hear. Those who want it rough get a rough one about every other time. */
 export const heard = (L, adult) => { if (!adult) return L.filter((t) => !rough(t)); const T = L.filter((t) => rough(t) || !/\bgosh\b/.test(t)), Q = T.filter(rough); return Q.length && Math.random() < 0.6 ? Q : T; }, one = (L) => L[Math.floor(Math.random() * L.length)];
@@ -203,6 +203,60 @@ export const SAY = {
   'deal bye': ['Take the long way home.', 'Stay out of trouble. Or don’t. It’s good for me.', 'Go on, get out of here. You’re making me nervous.', 'Now get the fuck out of here.'],
   // ---------------------------------------------------------------- a bag full of somebody else’s money
 
+
+  // somebody you talked to answers
+  'back hey': ['Can I help you?', 'Do I know you from somewhere?', 'Hey, how are you doing?', 'I don’t have any change, sorry.', 'Okay. This is weird.', 'You need something, or are you just gonna stand there?', 'Is there something on my face?', 'What do you want?'],
+  'back rude': ['What the hell is your problem?', 'What is your problem?', 'Okay, wow. No manners at all.', 'You got a problem?', 'Dude. Come on.', 'What the hell, man?', 'Big mistake. Huge.', 'You picked the wrong person today.', 'Personal space. It’s a thing.', 'You picked the wrong motherfucker!', 'What the fuck do you want?'],
+  // ---- what your own character says, in one of four voices of their own (game/mouth.js)
+  'me hello': ['Hey, how’s it going?', 'Morning. Or whatever it is.', 'Hi there. Nice day, huh?', 'What’s up?', 'Hey. Love the outfit.', 'You know any good places to eat around here?', 'Don’t mind me, just passing through.', 'What the hell is up?'],
+  'me rude': ['You got a problem?', 'What are you looking at?', 'Move along, buddy.', 'Do I know you? No? Good.', 'Get out of my face.', 'Wow. Did you get dressed in the dark?', 'Back the fuck off.', 'You want to start some shit?', 'Get lost, asshole.'],
+  'me hands': ['Hands where I can see them.', 'Nice and easy. Give me the wallet.', 'Don’t be a hero. It’s just money.', 'You know how this works.', 'Empty your pockets. Come on.', 'Nobody gets hurt. Just hand it over.', 'Wallet. Now. Don’t make me ask twice.', 'Give me your fucking wallet.', 'Hurry the hell up, empty them!'],
+  'me stickup': ['Alright, everybody stay calm! This is a robbery!', 'Open the register. Do it now!', 'Nobody move! This will only take a minute.', 'Put it all in the bag. All of it.', 'Keep your hands off that button.', 'You’re doing great. Just keep filling the bag.', 'Everybody down, right now!', 'Get the fuck down, everybody!', 'Open the damn register!'],
+  'me loot': ['Come to me.', 'Oh, that’s nice. That’s really nice.', 'Mine now.', 'Don’t mind if I do.', 'Into the bag you go.', 'Look at all this.', 'Yes, yes, yes. Keep it coming.', 'Somebody’s going to miss this.', 'Holy shit, look at all this.', 'Fuck yes.'],
+  'me full': ['That’s it. The bag’s full.', 'I can’t carry any more.', 'Okay, that’s enough. Time to go.', 'This thing weighs a ton.', 'I need to get this to the car.', 'I can’t fit any more shit in here.'],
+  'me out': ['Okay. Walk. Don’t run. Just walk.', 'In and out. Easy.', 'Now let’s get this to a fence.', 'I have to get off the street with this.', 'Straight to the fence. No stops.', 'I can’t believe that worked.', 'Holy crap, that actually worked.', 'Let’s get the fuck out of here.'],
+  'me trunk': ['In you go.', 'Safe and sound. Sort of.', 'Room for one more.', 'Nobody look in the trunk.', 'Okay, that’s loaded.', 'There. Now drive carefully.'],
+  'me sold': ['Pleasure doing business.', 'That’s what I’m talking about.', 'Easy money. Well, not easy.', 'Payday. Finally.', 'I could get used to this.', 'See you next time.', 'Hell yes. Payday.', 'I’m fucking rich!'],
+  'me jack': ['Out! I need this car!', 'Sorry, it’s an emergency!', 'I’m borrowing this!', 'Get out! Get out!', 'You’ll get it back. Probably.', 'This is mine now. Move!', 'Nothing personal, I just really need a ride.', 'Get the fuck out of the car!', 'Move your ass!'],
+  'me ride': ['Oh, I like this one.', 'Now that’s a car.', 'Let’s see what you can do.', 'Leather seats. Fancy.', 'Somebody has good taste.', 'Be gentle with me.', 'Holy shit, this thing is beautiful.', 'Oh hell yes.'],
+  'me wreck': ['It’ll do.', 'Does this thing even run?', 'It smells like old fries in here.', 'Please don’t fall apart.', 'What a piece of shit.'],
+  'me crash': ['Ow! That was expensive.', 'Watch it!', 'Okay, that one was my fault.', 'It’s fine. That’ll buff out.', 'Who put that there?', 'Ow, my neck.', 'That wasn’t me. Nobody saw that.', 'Where did you learn to drive?', 'Oh, shit!', 'Son of a bitch!', 'Fuck! My car!'],
+  'me honk': ['Come on, it’s green!', 'Move it, I don’t have all day!', 'Get out of the way!', 'Drive! It’s the pedal on the right!', 'Any time now!', 'Are you parking or driving?', 'Move your fucking car!', 'Learn to drive, asshole!'],
+  'me jump': ['Woo!', 'Hold on, hold on, hold on!', 'Oh no. Oh no. Oh no.', 'I’m flying!', 'Please land. Please land.', 'Yeah, baby!', 'Oh shit, oh shit, oh shit!', 'Holy fuck!'],
+  'me fast': ['Come on, come on, come on.', 'Faster. Come on, faster.', 'Now we’re moving.', 'I hope the brakes work.', 'This is a terrible idea. I love it.', 'Eat my dust!', 'Damn, this thing is fast.'],
+  'me heat': ['Great. Cops.', 'Okay, that’s the police. Time to go.', 'Somebody called it in. Wonderful.', 'Sirens. Those are for me.', 'I didn’t do anything! Okay, I did something.', 'Time to disappear.', 'Aw, hell. Cops.', 'Shit, shit, shit. Police.', 'Fuck. They found me.'],
+  'me hot': ['That’s a lot of police.', 'Did they send everybody?', 'Okay, now they’re really mad.', 'I may have overdone it.', 'Is that a helicopter? That’s a helicopter.', 'They brought the whole department.', 'Holy shit, that’s a lot of cops.', 'I am so fucked.'],
+  'me chase': ['Can’t catch me!', 'You’ll have to do better than that!', 'Is that all you’ve got?', 'Get off my tail!', 'Why won’t they give up?', 'Lose them. Just lose them.', 'Come and get me, assholes!', 'Get off my ass!'],
+  'me clear': ['I think I lost them.', 'And breathe. Okay. We’re good.', 'Too slow, officers.', 'That was close. Way too close.', 'They’ll be looking for days.', 'New shirt. I need a new shirt.', 'Holy shit, that was close.', 'So long, suckers.'],
+  'me busted': ['Okay, okay! You got me.', 'I want a lawyer.', 'This is a big misunderstanding.', 'Easy on the wrists!', 'Fine. Fine! I’m not moving.', 'Ah, shit. You got me.', 'This is bullshit!'],
+  'me back': ['Ow. Everything hurts.', 'Okay. Let’s not do that again.', 'I’m alive. I’m alive.', 'That was the worst nap of my life.', 'Right. Where was I?', 'I need a new plan.', 'Fuck, that hurt.', 'Well, that went to shit.'],
+  'me fight': ['You picked the wrong person!', 'Come on, then!', 'Stay down!', 'You want some more?', 'Here I am! Come on!', 'Over here!', 'Who else wants some?', 'You’re dead!', 'Eat shit!', 'Come on, you bastards!'],
+  'me kill': ['One less to worry about.', 'You should have stayed home.', 'And stay down.', 'Next!', 'That’s what you get.', 'You had to be a hero.', 'Fuck you too.', 'Got you, asshole.'],
+  'me load': ['Reloading!', 'Hang on, I’m out.', 'One second, one second.', 'Where’s my other magazine?', 'I’m empty!', 'Shit, I’m out!'],
+  'me dry': ['No bullets. Perfect.', 'Click. That’s not good.', 'I’m completely out.', 'I need ammo. Badly.', 'No fucking bullets. Great.'],
+  'me hurt': ['Ow!', 'Hey! That hurt!', 'I’m hit!', 'Ah! My arm!', 'That was my good shirt!', 'Stop shooting at me!', 'Agh, shit!', 'Fuck! I’m hit!', 'Son of a bitch, that hurts!'],
+  'me low': ['I’m not doing so good.', 'I need something for this. Quick.', 'That’s a lot of blood. Is that all mine?', 'Stay awake. Stay awake.', 'I can’t take another one.', 'I’m bleeding all over the damn place.', 'Oh fuck, that’s a lot of blood.'],
+  'me heal': ['Much better.', 'Oh, that’s good stuff.', 'Good as new. Almost.', 'Doctor’s orders.', 'Okay. Back to it.', 'I needed that.', 'Oh hell, that’s good.'],
+  'me rush': ['Whoa! My heart!', 'I can hear colors!', 'Let’s go! Let’s go! Let’s go!', 'Okay, I’m awake!', 'Holy shit, that works!'],
+  'me boom': ['Whoa! That was close!', 'That was loud.', 'I can’t hear anything!', 'Everything’s on fire. Great.', 'I felt that in my teeth.', 'Holy shit!', 'What the fuck was that?'],
+  'me bump': ['Sorry!', 'Excuse me.', 'Oops. My bad.', 'Coming through.', 'Whoa, sorry about that.', 'Watch where you’re going.', 'Move, dumbass.'],
+  'me oops': ['Oh no. Oh no, oh no.', 'That was an accident!', 'They came out of nowhere!', 'I’m so sorry!', 'You were supposed to jump!', 'Oh shit. Oh shit, I’m sorry!'],
+  'me buy': ['I’ll take it.', 'Shut up and take my money.', 'Just what I needed.', 'Keep the change.', 'Do you have it in red?', 'I probably don’t need this. I’m buying it anyway.', 'Damn, that’s expensive.'],
+  'me wear': ['Looking good.', 'New look, new me.', 'Oh, this is so me.', 'Nobody will recognize me now.', 'I look amazing.', 'I look good as hell.', 'Damn, I look good.'],
+  'me home': ['Home sweet home.', 'I can’t believe this is mine.', 'Shoes off. I’m home.', 'It’s good to be back.', 'I should really clean this place.', 'Holy shit, this is all mine.'],
+  'me ski': ['Here we go!', 'Whoa, whoa, whoa!', 'Oh, this is steep!', 'Yes! This is amazing!', 'Lean, lean, lean!', 'Why did I think this was a good idea?', 'Holy shit, that’s steep!', 'Fuck yeah!'],
+  'me trick': ['Did you see that?', 'Nailed it!', 'I meant to do that!', 'And the crowd goes wild!', 'Somebody please tell me they filmed that.', 'Holy shit, I landed it!', 'Hell yeah!'],
+  'me tumble': ['Ow. Snow in my ears.', 'I’m okay! I’m okay.', 'Nobody saw that, right?', 'Which way is up?', 'I hate skiing.', 'Ow, my ass.', 'Ow. Fuck this mountain.'],
+  'me won': ['Yes! First place!', 'Too easy.', 'And that’s how it’s done!', 'Better luck next time!', 'Did somebody get my time?', 'Hell yes! I won!', 'Suck on that!'],
+  'me lost': ['I want a rematch.', 'The car pulls to the left. I swear.', 'So close.', 'I let them win.', 'I was just warming up.', 'Oh, come on! That was bullshit!'],
+  'me fly': ['This is your captain speaking.', 'How hard can it be?', 'I should have read the manual.', 'Look at that view.', 'Up, up, up.', 'What the hell does this button do?'],
+  'me fall': ['This is so high up!', 'Pull the cord, pull the cord!', 'I regret everything!', 'What a view!', 'Oh shit, that’s a long way down!'],
+  'me swim': ['Cold! That’s cold!', 'I hope there are no sharks.', 'My phone was in my pocket.', 'I just dried these.', 'Holy crap, that’s cold!'],
+  'me sneak': ['Okay. Quiet now.', 'Nobody knows I’m here. Yet.', 'Lots of guards. Lots and lots of guards.', 'Get in, get the money, get out.', 'Eyes open. No mistakes.', 'This is either very smart or very stupid.', 'Don’t fuck this up.'],
+  'me idle': ['What to do, what to do.', 'I could really go for a taco.', 'I should call my mother.', 'Did I leave the stove on?', 'This island is something else.', 'I need a vacation from my vacation.', 'One more job, then I’m done. Sure.', 'Is it always this hot here?', 'I’m bored as hell.', 'I could kill for a cold drink.'],
+  'me rain': ['Great. Rain.', 'I just did my hair.', 'And I left my umbrella at home.', 'So much for paradise.'],
+  'me night': ['It’s late. I should sleep. I won’t.', 'Quiet tonight.', 'Everything interesting happens at night.', 'Look at those stars.'],
+  'me dance': ['Watch this.', 'This is my song!', 'I’ve still got it.', 'Go on, take a picture.', 'Shake what you’ve got!', 'Shake that ass!'],
 };
 
 /** Two people who know each other. m and f: which voices it takes. */

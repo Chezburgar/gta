@@ -15,7 +15,7 @@ const B = {
 /** Narrow, upright screens stack the same buttons higher: [right, bottom]. */
 const TALL = { crouch: [6.9, 11.1], reload: [11.3, 8.4], enter: [1.3, 14.8], use: [6.4, 15.6], hand: [7.6, 6.4], nitro: [1.9, 8.4], exit: [1.7, 12.7], vfire: [6.9, 10.9], vaim: [7.2, 15.8], swap: [1.8, 17.2] };
 /** The small row above the stick. */
-const ROW = { menu: ['menu', 'gear'], full: ['full', 'full', () => canFull() && !isFull()], phone: ['phone', 'phone'], cam: ['cam', 'arrow'], voice: ['voice', 'mic', (s) => s.net && s.voice], heal: ['heal', 'pill', (s) => s.pills > 0], boost: ['boost', 'jolt', (s) => s.pens > 0], chat: ['chat', 'talk', (s) => s.net], radio: ['radio', 'music'], track: ['track', 'skip', (s) => s.tube], horn: ['horn', 'Honk', (s) => s.drive && s.wheels] };
+const ROW = { menu: ['menu', 'gear'], full: ['full', 'full', () => canFull() && !isFull()], phone: ['phone', 'phone'], cam: ['cam', 'arrow'], voice: ['voice', 'mic', (s) => s.net && s.voice], heal: ['heal', 'pill', (s) => s.pills > 0], boost: ['boost', 'jolt', (s) => s.pens > 0], chat: ['chat', 'talk', (s) => s.net], radio: ['radio', 'music'], track: ['track', 'skip', (s) => s.tube], horn: ['horn', 'Honk', (s) => s.drive && s.wheels], say: ['horn', 'Say', (s) => s.foot] };
 const face = (f) => (/^[a-z]+$/.test(f) ? svg(f) : `<span>${f}</span>`);
 
 export class Touch {

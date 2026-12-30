@@ -69,7 +69,7 @@ export class Fence {
     const near = !(B > 0) && g.cargo?.cars().find((v) => Math.hypot(v.p.x - o.px, v.p.z - o.pz) < 60); if (!(B > 0)) return act('none', near ? `[use] Talk to ${n}. Your bags are still in the ${near.D.name}` : `[use] Talk to ${n}`, 0, () => this.say('deal none')); const w = worth(this.load); return act('sell', `Hold [use] to hand over ${words(this.load)}: ${fmtMoney(w)} for you, ${n} keeps ${fmtMoney(B - w)}`, 2 + this.load.room * 0.035, () => this.sell(o), () => { this.say('deal look', true); g.sfx?.('drawer', p.p); });
   }
   sell(o) {
-    const g = this.g, P = g.prof, p = g.player, B = g.venues.bag, w = worth(this.load), k = bulk(B); if (!(B > 0)) return; g.venues.bag = 0; P.haul = null; g.sfx?.('grab', p.p); this.say(k > 2 ? 'deal big' : k < 1 ? 'deal small' : 'deal done', true); this.thanks = k > 2 || k < 1 ? g.time + 5 : 0; this.gone = g.time;
+    const g = this.g, P = g.prof, p = g.player, B = g.venues.bag, w = worth(this.load), k = bulk(B); if (!(B > 0)) return; g.venues.bag = 0; P.haul = null; g.emit('sold', B); g.sfx?.('grab', p.p); this.say(k > 2 ? 'deal big' : k < 1 ? 'deal small' : 'deal done', true); this.thanks = k > 2 || k < 1 ? g.time + 5 : 0; this.gone = g.time;
     if (g.rules.sandbox) { g.hud?.note(`${o.s[0]} has it. Money means nothing in the sandbox, but it felt good.`, 'cash'); return; }
     P.due.push({ n: o.s[0], a: w, b: B, at: Date.now() + (12 + Math.min(33, w / 30000) + rr(0, 5)) * 1000 }); P.save(true); g.hud?.note(`${o.s[0]} has it. <b>${fmtMoney(w)}</b> is on its way to your phone.`, 'phone', true); if (g.maps?.way && Math.hypot(g.maps.way.x - o.s[1], g.maps.way.z - o.s[2]) < 60) g.maps.setWay(null);
   }

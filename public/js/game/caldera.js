@@ -76,7 +76,7 @@ export class Caldera extends Heist {
   shut() { const no = this.shutOut, g = no || this.gk < 0.45, v = this.vk < 0.5; if (no !== !!this.tcol) { if (no) this.tcol = addBox(makeBox(TERRACE.x1 - 0.4, DOOR.z + 1, 0, 0.22, 14.2, DECK - 1, TERRACE.y1 + 0.5, 'metal')); else { removeBox(this.tcol); this.tcol = null; } } if (g !== !!this.gcol) { if (g) this.gcol = addBox(makeBox(GATE.x, GATE.z, 0, 0.16, 3.85, TOP - 0.5, TOP + TH + 0.3, 'metal')); else { removeBox(this.gcol); this.gcol = null; } } if (v !== !!this.vcol) { if (v) this.vcol = addBox(makeBox(DOOR.x + 0.9, DOOR.z, 0, 0.3, 2.15, DECK, DECK + 4.3, 'metal')); else { removeBox(this.vcol); this.vcol = null; } } }
 
   always(t, dt, d) { U.uLava.value = this.level(); this.erupt(t, dt, d); }
-  inside() { const g = this.g; if (!g.prof.seen.caldera && this.in !== 'pad') this.found(); if (this.in !== 'pad' && this.in !== 'terrace') g.indoor = true; }
+  inside() { const g = this.g; g.mouth?.sneak(); if (!g.prof.seen.caldera && this.in !== 'pad') this.found(); if (this.in !== 'pad' && this.in !== 'terrace') g.indoor = true; }
   frame(t, dt, p) { this.move(t, dt, p); this.burn(dt, p); this.show(t, p); }
   /** Properly inside, not just on the doorstep. */
   deep(p) { const w = this.in; return w === 'hall' || w === 'vault' || (w === 'terrace' && p.x < TERRACE.x1 - 1.2) || (w === 'tunnel' && tube(p.x, p.z, 6, p.y)?.s > 4.5); }

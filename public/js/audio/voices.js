@@ -4,6 +4,7 @@
 // same voice still don't sound the same.
 import { hashStr } from '../core/util.js';
 import { SAY, heard, rough } from '../data/lines.js';
+import { voiceOf } from '../data/people.js';
 
 const R = Math.random, KEEP = 48, LAW = new Set(['police', 'swat']), HARD = new Set(['army', 'gang', 'cartel', 'sicario', 'capo', 'guard', 'merc']), HOARSE = /^(cal |rig |jack |gold |ring spot|van|guard|gang)/, BADGE = /^(cop|you$|search|siege|raid|post)/,
   BAGGY = /^(cop|you$|search|call|cal chase|guard)/; // nobody shouts about a bag that isn’t there
@@ -16,7 +17,7 @@ export class Voices {
   has(v, t) { const i = this.no.get(t); return i !== undefined && !!v.c[i]; }
   /** The voice somebody has. */
   of(a, k = '') {
-    if (!this.ix) return null; if (a.vc) return this.ix.voices[a.vc] || null; const role = LAW.has(a.sort) || BADGE.test(k) ? 'cop' : HARD.has(a.sort) || HOARSE.test(k) ? 'hard' : 'civ', s = this.A.fem(a) ? 'f' : 'm', L = this.pool[role + s] || this.pool['civ' + s]; if (!L) return null; const v = L[hashStr(String(a.uid)) % L.length]; a.vc = v.id; return v;
+    if (!this.ix) return null; if (a.kind === 'player') return this.ix.voices[voiceOf(a.look)] || null; if (a.vc) return this.ix.voices[a.vc] || null; const role = LAW.has(a.sort) || BADGE.test(k) ? 'cop' : HARD.has(a.sort) || HOARSE.test(k) ? 'hard' : 'civ', s = this.A.fem(a) ? 'f' : 'm', L = this.pool[role + s] || this.pool['civ' + s]; if (!L) return null; const v = L[hashStr(String(a.uid)) % L.length]; a.vc = v.id; return v;
   }
   /** One of the lines for this moment, best one that this voice has on tape and that nobody has said just now. */
   pick(a, k) {
@@ -27,6 +28,12 @@ export class Voices {
   /** What somebody else’s person said, or something like it when it is too rough for this player. */
   tame(v, t) { if (this.adult || !rough(t)) return t; for (const k in SAY) if (SAY[k].includes(t)) { const L = heard(SAY[k], false).filter((q) => (!v || this.has(v, q)) && (/\bbag\b/.test(t) || !/\bbag\b/.test(q))); if (L.length) return L[Math.floor(R() * L.length)]; } return null; }
   line(v, t) { const c = v && this.has(v, t) ? v.c[this.no.get(t)] : null; return { t, v: c ? v.id : null, sec: c ? c[2] / 1000 : 0 }; }
+
+  /** One line of a voice somebody is thinking of taking, right in your ear. */
+  async sample(id) {
+    const A = this.A, v = this.ix?.voices[id], L = ['me won', 'me ride', 'me hello', 'me sold'].flatMap((k) => heard(SAY[k] || [], false)).filter((t) => v && this.has(v, t) && t !== this.tried); if (!L.length || !A.ctx) return; const t = (this.tried = L[Math.floor(R() * L.length)]), n = (this.trial = {}); const b = await this.clip(v, this.no.get(t)); if (!b || this.trial !== n || A.ctx.state !== 'running') return;
+    try { this.tryS?.stop(); } catch { /* over already */ } const s = (this.tryS = A.ctx.createBufferSource()), g = A.ctx.createGain(); s.buffer = b; g.gain.value = 1.3; s.connect(g); g.connect(A.fx); s.start();
+  }
 
   load(v) { let p = this.packs.get(v.id); if (!p) { p = { raw: null }; p.get = fetch(`voices/${v.id}.mp3?v=${v.v}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('missing')))).then((b) => (p.raw = b), () => { setTimeout(() => this.packs.delete(v.id), 20000); return null; }); this.packs.set(v.id, p); } return p; }
   async clip(v, i) { const key = v.id + i, c = v.c[i]; let b = this.bufs.get(key); if (b) { this.bufs.delete(key); this.bufs.set(key, b); return b; } const raw = await this.load(v).get; if (!raw) return null; b = await this.A.ctx.decodeAudioData(raw.slice(c[0], c[0] + c[1])); this.bufs.set(key, b); if (this.bufs.size > KEEP) this.bufs.delete(this.bufs.keys().next().value); return b; }
@@ -46,7 +53,7 @@ export class Voices {
   stop(a) { const m = this.on.get(a); if (!m) return; this.on.delete(a); if (m.s) { const T = this.A.ctx.currentTime; m.g.gain.cancelScheduledValues(T); m.g.gain.setTargetAtTime(0, T, 0.03); try { m.s.stop(T + 0.15); } catch { /* over already */ } } }
   update(dt) {
     for (const [a, m] of this.on) { if (a.dead || a.gone || a.human?.rag) this.stop(a); else if (m.s) this.place(m); }
-    // on computers all voices are fetched one after the other; phones get each one when somebody uses it
-    if (this.ix && (this.warmT -= dt) < 0) { this.warmT = 2.5; if (navigator.connection?.saveData || document.body.classList.contains('touch')) return; for (const v of Object.values(this.ix.voices)) if (!this.packs.has(v.id)) { this.load(v); return; } this.warmT = 1e9; }
+    // your own voice comes first. On computers all others follow one after the other; phones get each one when somebody uses it. Those of other players wait until they speak
+    if (this.ix && (this.warmT -= dt) < 0) { this.warmT = 2.5; const own = this.ix.voices[voiceOf(this.A.g.player?.look || this.A.g.prof.look)]; if (own && !this.packs.has(own.id)) { this.load(own); return; } if (navigator.connection?.saveData || document.body.classList.contains('touch')) return; for (const v of Object.values(this.ix.voices)) if (v.role !== 'me' && !this.packs.has(v.id)) { this.load(v); return; } this.warmT = 1e9; }
   }
 }

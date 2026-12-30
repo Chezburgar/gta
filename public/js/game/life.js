@@ -29,7 +29,7 @@ export class Life {
   // ------------------------------------------------------------ money and rank
   earn(n, o = {}) { n = Math.round(n); if (o.xp) this.addXp(o.xp); if (this.g.rules.sandbox || n <= 0) return; this.p.cash += n; this.p.stats.earned += n; this.g.hud?.money(n); this.g.sfx?.('cash', null, n); this.p.save(); }
   can(n) { return this.free || this.p.cash >= n; }
-  pay(n) { n = Math.round(n); if (this.free || n <= 0) return true; if (this.p.cash < n) return false; this.p.cash -= n; this.g.hud?.money(-n); this.p.save(); return true; }
+  pay(n) { n = Math.round(n); if (this.free || n <= 0) return true; if (this.p.cash < n) return false; this.p.cash -= n; this.g.hud?.money(-n); this.p.save(); this.g.emit('paid', n); return true; }
   addXp(n) { if (this.g.rules.sandbox || n <= 0) return; const p = this.p, a = p.xp, r0 = rankOf(a); p.xp = a + Math.round(n); const r1 = rankOf(p.xp); this.g.hud?.gainXp(a, p.xp); if (r1 > r0) { const ng = GLIST.filter((q) => q.rank > r0 && q.rank <= r1).length, nv = VLIST.filter((q) => q.price && q.rank > r0 && q.rank <= r1).length, title = RANKS.find((q) => q[0] > r0 && q[0] <= r1); this.g.hud?.banner('Rank ' + r1, `${title ? `They call you a <b>${rankName(r1).toLowerCase()}</b> now. ` : ''}${[ng && `${ng} new gun${ng > 1 ? 's' : ''}`, nv && `${nv} new vehicle${nv > 1 ? 's' : ''}`].filter(Boolean).join(' and ')}${ng || nv ? ' in the shops' : ''}`, 'win'); this.g.sfx?.('rank'); } p.save(); }
   unlocked(D) { return this.free || (D.rank || 1) <= this.p.rank; }
 
@@ -96,6 +96,6 @@ export class Life {
   poor() { this.g.hud?.note('You can’t afford that.', 'cash'); this.g.sfx?.('nope'); }
 
   /** Small rewards for driving with flair. */
-  style(p, dt) { const v = p.veh; if (!v || p.seat !== 0 || v.type === 'heli' || v.type === 'plane' || v.type === 'boat') { this.airT = 0; return; } this.p.stats.driven += v.speed * dt / 1000; if (v.air) { this.airT += dt; this.airX ??= v.p.clone(); } else { if (this.airT > 1.1 && !v.dead) { const s = this.airT, d = this.airX ? this.airX.distanceTo(v.p) : 0, c = Math.round(s * s * 45 + d); setTimeout(() => { if (!v.dead && p.veh === v && !p.dead) { this.g.hud?.note(`Airtime ${s.toFixed(1)} s, ${Math.round(d)} m`, 'star'); this.earn(c, { xp: Math.round(s * 14) }); const b = this.p.stats.best; b.air = Math.max(b.air || 0, s); } }, 900); } this.airT = 0; this.airX = null; } }
+  style(p, dt) { const v = p.veh; if (!v || p.seat !== 0 || v.type === 'heli' || v.type === 'plane' || v.type === 'boat') { this.airT = 0; return; } this.p.stats.driven += v.speed * dt / 1000; if (v.air) { this.airT += dt; this.airX ??= v.p.clone(); } else { if (this.airT > 1.1 && !v.dead) { const s = this.airT, d = this.airX ? this.airX.distanceTo(v.p) : 0; setTimeout(() => { if (!v.dead && p.veh === v && !p.dead) { this.g.hud?.note(`Airtime ${s.toFixed(1)} s, ${Math.round(d)} m`, 'star'); this.addXp(Math.round(s * 14)); const b = this.p.stats.best; b.air = Math.max(b.air || 0, s); } }, 900); } this.airT = 0; this.airX = null; } }
 }
 void A; void clamp; void rand2;

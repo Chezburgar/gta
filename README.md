@@ -313,6 +313,14 @@ To use another Supabase project, run `supabase/migrations/20261226190000_heat_ra
 npm run radio-check
 ```
 
+## Your character
+
+The first time you play, the game asks who you are: man or woman, one of two voices for each, a build, hair, clothes and so on. You can change it later under **Character** on the title screen, at a clothes shop or at home.
+
+Your character talks by themselves when something happens: hold-ups, crashes, police, getting hurt, big jumps, winning a race, putting money in the trunk and many more. Press `H` on foot (or tap **Say**) to say something yourself. What comes out fits the moment, and people close by answer. Say something to the same person twice and it stops being friendly. In a hold-up it hurries the clerk along.
+
+Players near you hear it in your voice. Under Settings, **Your character talks** can be switched to the button only.
+
 ## The password for grown-up voice lines
 
 It’s in the Vault of the Supabase project, under the name `heat_adult_code`. Capitals don’t matter. To change it, open **Integrations → Vault** in the Supabase dashboard and edit that entry. Everybody who switched the lines on with the old password is locked out again the next time they start the game.
@@ -398,6 +406,7 @@ To use another Supabase project, run `supabase/migrations/20261227000000_heat_me
 | Get in or out, get in as passenger | `F`, `G` |
 | Use, talk, buy | `E` |
 | Handbrake, nitro, horn | `Space`, `Shift`, `H` |
+| Say something, on foot | `H` |
 | Next station, or earbuds in on foot | `N` |
 | Music screen | hold `N` |
 | Next song, last song | `.`, `,` |
@@ -481,4 +490,4 @@ If you change a home, take new pictures of it for the sales page. Add a part of 
 node tools/homes.mjs flamingo
 ```
 
-Three.js draws the graphics (MIT licence, in `public/vendor`). The fonts are Shrikhand and Barlow Condensed (Open Font License, in `public/fonts`). All sixteen voices were made with [ElevenLabs](https://elevenlabs.io). They are computer voices: nobody recorded these lines.
+Three.js draws the graphics (MIT licence, in `public/vendor`). The fonts are Shrikhand and Barlow Condensed (Open Font License, in `public/fonts`). All twenty voices were made with [ElevenLabs](https://elevenlabs.io). They are computer voices: nobody recorded these lines.

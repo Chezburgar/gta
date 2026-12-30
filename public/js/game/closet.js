@@ -1,7 +1,7 @@
 // Masks, and the clothes in the trunk of your own car. Neither makes the police forget
 // you. They only make you look like somebody else once nobody is watching.
 import { outfit, dressed, clothes } from './likeness.js';
-import { lookOf } from '../data/people.js';
+import { lookOf, sexOf } from '../data/people.js';
 import { esc } from '../core/util.js';
 
 export const MASK = {
@@ -16,7 +16,7 @@ const KEEP = 6;
 export class Closet {
   constructor(g) {
     this.g = g; g.closet = this; const P = g.prof; P.masks = (Array.isArray(P.masks) ? P.masks : ['bandana']).filter((k) => MASK[k]); if (!MASK[P.mask?.k] || !P.masks.includes(P.mask.k)) P.mask = P.masks[0] ? { k: P.masks[0], c: MASK[P.masks[0]].cols[0] } : null;
-    if (!Array.isArray(P.outfits)) { const f = P.look.body === 'f'; let q = null; for (let i = 0; i < 40; i++) { q = lookOf(['city', 'tourist', 'runner'][i % 3], Math.floor(Math.random() * 1e6)); if ((q.body === 'f') === f && clothes(q) !== clothes(P.look)) break; } P.outfits = [{ ...outfit(q), hat: null }]; }
+    if (!Array.isArray(P.outfits)) { const f = sexOf(P.look); let q = null; for (let i = 0; i < 40; i++) { q = lookOf(['city', 'tourist', 'runner'][i % 3], Math.floor(Math.random() * 1e6)); if (sexOf(q) === f && clothes(q) !== clothes(P.look)) break; } P.outfits = [{ ...outfit(q), hat: null }]; }
     this.on = false; this.t = 0; this.work = null;
   }
   get free() { return !!this.g.rules.sandbox; }
@@ -45,7 +45,7 @@ export class Closet {
     if (seen) g.hud?.note('They <b>watched you change</b>. Now they’re looking for those clothes.', 'hanger'); else if (g.heat?.level) g.hud?.note(`New clothes: <b>${esc(clothes(p.look))}</b>. The old ones are in the trunk.`, 'hanger');
   }
   /** Puts the player in this look and keeps whatever is in their hands. */
-  wear(look) { const g = this.g, p = g.player; if (!p) return; p.setLook(look); this.sync(); if (p.gun) { const id = p.gun; p.gun = null; p.equip(id, g.prof.guns[id]?.tint); } g.net?.look?.(); g.sfx?.('equip', p.p); }
+  wear(look) { const g = this.g, p = g.player; if (!p) return; p.setLook(look); g.emit('wear'); this.sync(); if (p.gun) { const id = p.gun; p.gun = null; p.equip(id, g.prof.guns[id]?.tint); } g.net?.look?.(); g.sfx?.('equip', p.p); }
   /** What you had on goes in the trunk when you buy something new. */
   stash(was, now) { const P = this.g.prof, o = outfit(was), k = clothes(was); if (k === clothes(now)) return; P.outfits = [o, ...P.outfits.filter((q) => clothes(q) !== k && clothes(q) !== clothes(now))].slice(0, KEEP); P.save(); }
 }

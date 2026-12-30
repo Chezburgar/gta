@@ -50,7 +50,7 @@ def casting(say, talks):
     of = lambda role, f: [v for v, c in CAST.items() if c[0] == role and c[1] == f]
     jobs = {v: {} for v in CAST}
     for k, L in say.items():
-        if k.startswith('deal '):  # the fences only exist as real recordings: tools/swap-voice.py
+        if k.startswith(('deal ', 'me ')):  # the fences and the players only exist as real recordings: tools/swap-voice.py
             continue
         roles = [{'ring': 'mc', 'tv': 'tv'}[k.split()[0]]] if SHOW.match(k) else ['cop'] if COP.match(k) else ['hard'] if HARD.match(k) else ['civ', 'hard'] if k in ALSO else ['civ']
         for role in roles:

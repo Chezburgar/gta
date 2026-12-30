@@ -78,7 +78,7 @@ export class Cargo {
   /** The moment the bag changes hands. */
   move({ k, v, id }) {
     const g = this.g, V = g.venues, L = V.load, C = v.cargo || [];
-    if (k === 'load') { if (!(V.bag > 0) || C.length >= holds(v)) return false; const b = { id: `${g.myId}.${(this.nk++).toString(36)}${Math.floor(R() * 1e4).toString(36)}`.replace(/[^\w.-]/g, '').slice(0, 24), ...Object.fromEntries(KS.map((q) => [q, Math.round(L[q] || 0)])), room: Math.round(L.room || 0) }; V.bag = 0; this.mine.add(v.uid); this.put(v, [...C, b]); g.hud?.tip('trunk', 'The bag stays in there until somebody takes it out. If you die or get arrested, it’s gone. At a fence, take the bags out one at a time.'); g.fence?.keepSoon(); return true; }
+    if (k === 'load') { if (!(V.bag > 0) || C.length >= holds(v)) return false; const b = { id: `${g.myId}.${(this.nk++).toString(36)}${Math.floor(R() * 1e4).toString(36)}`.replace(/[^\w.-]/g, '').slice(0, 24), ...Object.fromEntries(KS.map((q) => [q, Math.round(L[q] || 0)])), room: Math.round(L.room || 0) }; V.bag = 0; g.emit('stowed'); this.mine.add(v.uid); this.put(v, [...C, b]); g.hud?.tip('trunk', 'The bag stays in there until somebody takes it out. If you die or get arrested, it’s gone. At a fence, take the bags out one at a time.'); g.fence?.keepSoon(); return true; }
     const b = C.find((e) => e.id === id); if (!b || V.bag > 0) return false; for (const q of KS) L[q] = b[q] || 0; L.room = b.room; this.took = { id, t: g.time }; this.put(v, C.filter((e) => e !== b), id); g.fence?.keepSoon(); g.sfx?.('cash'); return true;
   }
 
