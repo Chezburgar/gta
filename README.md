@@ -241,6 +241,10 @@ A crime alone brings nobody. Somebody has to report it first.
 
 The police then drive to the place that was reported and search around it. They only chase you once they've seen you.
 
+### Everyone looks like somebody
+
+Every person has a face of their own, a build, a haircut and a way of walking. Under **Who are you?** you set yours: face shape, nose, eyes and eye color, eyebrows, mouth, ears, age, scars and freckles, makeup, hair, beard, glasses, jewelry and one of ten walks, from a swagger to a tired shuffle. **Surprise me** on the Face tab rolls only a new face. Police descriptions use these too, so a scar or a mohawk is easy to remember.
+
 ### They look for a description
 
 Whoever reports you says what they saw, and that is all the police know. Three signs next to the heat meter show it: your **clothes**, your **face** and your **vehicle**. A sign is pink while that part would still give you away, and crossed out once you've changed it. An alarm bell knows nothing about you at all.

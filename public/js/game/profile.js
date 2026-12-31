@@ -1,5 +1,6 @@
 // What you own and who you are. Saved in the browser.
 import { firstLook } from '../data/people.js';
+import { faceOf } from '../data/faces.js';
 import { clamp } from '../core/util.js';
 
 const KEY = 'heat-island-1';
@@ -14,6 +15,6 @@ export const RANKS = [[1, 'Tourist'], [5, 'Beach bum'], [10, 'Errand runner'], [
 export const rankName = (r) => { let n = ''; for (const [a, b] of RANKS) if (r >= a) n = b; return n; };
 
 export function loadProfile() {
-  let p = null; try { p = JSON.parse(store.getItem(KEY) || 'null'); } catch { p = null; } const f = fresh(); if (p && p.v === 1) { p = { ...f, ...p, set: { ...f.set, ...p.set }, stats: { ...f.stats, ...p.stats } }; } else p = f; p.cash = clamp(+p.cash || 0, 0, 1e12);
+  let p = null; try { p = JSON.parse(store.getItem(KEY) || 'null'); } catch { p = null; } const f = fresh(); if (p && p.v === 1) { p = { ...f, ...p, set: { ...f.set, ...p.set }, stats: { ...f.stats, ...p.stats } }; } else p = f; if (p.look) p.look.face = faceOf(p.look); p.cash = clamp(+p.cash || 0, 0, 1e12);
   let T = 0; Object.defineProperties(p, { save: { value: (now) => { const w = () => { T = 0; try { store.setItem(KEY, JSON.stringify(p)); } catch { /* storage is full or blocked */ } }; if (now) { clearTimeout(T); w(); } else if (!T) T = setTimeout(w, 1500); } }, wipe: { value: () => { store.removeItem(KEY); } }, rank: { get: () => rankOf(p.xp) } }); return p;
 }

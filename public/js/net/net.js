@@ -8,6 +8,7 @@ import { clamp, wrapAngle, angleDiff, hashStr, esc } from '../core/util.js';
 import { VEH, FINISH } from '../data/vehicles.js';
 import { GUN, GLIST } from '../data/guns.js';
 import { START_LOOK } from '../data/people.js';
+import { faceOf } from '../data/faces.js';
 import { Actor } from '../game/actor.js';
 import { basis, FWD } from '../game/phys.js';
 import { edges, areaName } from '../world/roads.js';
@@ -23,7 +24,7 @@ const COLS = ['#ff8a5c', '#5fd0ff', '#ffd45e', '#8ce99a', '#ff7eb6', '#b9a2ff', 
 const num = (x, lo, hi, d = 0) => { x = +x; return Number.isFinite(x) ? clamp(x, lo, hi) : d; }, txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g, '').slice(0, n), hex = (c, d) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : d), ang = (a) => Math.round(wrapAngle(a) / Math.PI * 32767), cm = (x) => clamp(Math.round(x * 100), -32767, 32767);
 /** Only plain values of a sensible size survive. */
 const plain = (o, n = 24, deep = 2) => { if (!o || typeof o !== 'object') return null; const r = {}; for (const k of Object.keys(o).slice(0, n)) { const v = o[k]; if (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean') r[k] = v; else if (typeof v === 'string') r[k] = v.slice(0, 24); else if (v && typeof v === 'object' && deep) r[k] = plain(v, n, deep - 1); } return r; };
-const lookFix = (l) => { const q = plain(l) || structuredClone(START_LOOK), c = { ...START_LOOK.cols }; for (const k in q.cols || {}) c[k] = hex(q.cols[k], c[k] || '#888888'); q.cols = c; q.h = num(q.h ?? 1, 0.8, 1.2, 1); if ('duf' in q) q.duf = num(q.duf, 0, 3, 0) | 0; return q; };
+const lookFix = (l) => { const q = plain(l, 48) || structuredClone(START_LOOK), c = { ...START_LOOK.cols }; for (const k in q.cols || {}) c[k] = hex(q.cols[k], c[k] || '#888888'); q.cols = c; q.h = num(q.h ?? 1, 0.8, 1.2, 1); q.face = faceOf(q); if ('duf' in q) q.duf = num(q.duf, 0, 3, 0) | 0; return q; };
 const paintFix = (p, D) => (Array.isArray(p) ? [hex(p[0], D.cols[0]), hex(p[1], D.cols[1] || D.cols[0]), FINISH[p[2]] ? p[2] : 'metal', FINISH[p[3]] ? p[3] : 'gloss', p[4] ? hex(p[4], null) : null, p[5] ? 1 : 0] : null);
 const tuneFix = (t) => { t = plain(t); if (!t) return null; if (t.neon) t.neon = hex(t.neon, null); t.armor = num(t.armor || 1, 1, 3, 1); return t; };
 
