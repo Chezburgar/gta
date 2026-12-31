@@ -153,6 +153,8 @@ export const JUNCTIONS = {
   capeE: [5010, 1610],            // where the Ventura Bridge leaves Heat Island
   lvWest: [6960, 1290],           // and where it lands
   lvNorth: [10080, 800], lvEast: [11440, 2350], lvSouth: [11290, 4060], lvSand: [7330, 4350],
+  capeN: [5340, 470], lvCove: [7560, 730],   // the Mirage Bridge in the north
+  capeS: [5060, 4790],            // the Halcyon Bridge in the south; it lands at lvSand
 };
 
 /**
@@ -215,6 +217,9 @@ export const LINKS = [
   ['palmera:7,3', 'lvEast', 'highway'], ['lvEast', 'ventura:32,6', 'highway', 'direct'], ['lvEast', 'lvSouth', 'highway'],
   ['lvSouth', 'ventura:32,18', 'avenue', 'direct'], ['lvSouth', 'playa:28,1', 'highway', 'direct'],
   ['vport:3,9', 'lvSand', 'road', 'direct'], ['lvSand', 'playa:0,1', 'road', 'direct'],
+  // two more bridges; last again, so that nothing beside the older roads moves
+  ['mirage:9,3', 'capeN', 'highway'], ['capeN', 'lvCove', 'highway', 'bridge'], ['lvCove', 'verde:4,0', 'highway', 'direct'],
+  ['docks:8,4', 'capeS', 'avenue', 'route', [[2480, 4760], [3700, 4800]]], ['capeS', 'lvSand', 'avenue', 'bridge'],
 ];
 
 /** Lane layout per road type. Widths in metres. */
@@ -228,6 +233,7 @@ export const ROAD_TYPES = {
 
 /** Named areas for the HUD. First match wins; checked after street grids. */
 export const AREAS = [
+  { name: 'Mirage Bridge', x: 6450, z: 600, r: 640 },
   { name: 'Mount Cinder', x: 1650, z: -1750, r: 1150 },
   { name: 'Cinder Ring', x: 2650, z: 1080, r: 420 },
   { name: 'Lake Mercer', x: -2350, z: -420, r: 640 },
@@ -245,6 +251,7 @@ export const AREAS = [
   { name: 'Smuggler\'s Tooth', x: 5650, z: -5350, r: 400 },
   { name: 'Lantern Rock', x: -5650, z: 5350, r: 350 },
   { name: 'Hermit Isle', x: -5750, z: -4700, r: 400 },
+  { name: 'Halcyon Bridge', x: 6150, z: 4580, r: 900 },
   { name: 'Ventura Bridge', x: 5990, z: 1450, r: 880 },
   { name: 'Marisol Beach', x: 9400, z: 4700, r: 1700 },
   { name: 'Eastshore', x: 11500, z: 3000, r: 900 },

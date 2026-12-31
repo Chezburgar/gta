@@ -56,6 +56,8 @@ export const TRAPS = [
   { id: 'trap-crown', name: 'Crown avenue', at: [-430, 3690], k: [36, 46, 58] },
   { id: 'trap-foundry', name: 'Foundry avenue', at: [1810, 3270], k: [36, 46, 58] },
   { id: 'trap-ventura', name: 'Ventura Bridge', get at() { return mid(N.capeE, N.lvWest, 0.5); }, k: [56, 70, 88] },
+  { id: 'trap-mirage', name: 'Mirage Bridge', get at() { return mid(N.capeN, N.lvCove, 0.5); }, k: [56, 70, 88] },
+  { id: 'trap-halcyon', name: 'Halcyon Bridge', get at() { return mid(N.capeS, N.lvSand, 0.5); }, k: [50, 64, 80] },
   { id: 'trap-mile', name: 'The Golden Mile', get at() { return mid(L2('ventura', 24, 7), L2('ventura', 24, 8), 0.5); }, k: [40, 52, 66] },
   { id: 'trap-silver', name: 'Silverspire avenue', get at() { return mid(L2('ventura', 13, 12), L2('ventura', 14, 12), 0.5); }, k: [36, 46, 58] },
   { id: 'trap-brick', name: 'Brickyard avenue', get at() { return mid(L2('ventura', 4, 17), L2('ventura', 4, 18), 0.5); }, k: [36, 46, 58] },

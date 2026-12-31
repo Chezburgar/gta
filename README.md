@@ -1,6 +1,6 @@
 # Heat Island
 
-An original open-world online crime sandbox that runs in the browser. Two islands: a volcanic one, 12 by 12 km, with a city, beaches, farmland, desert, forest and snow, and across a long bridge Los Ventura, the biggest and densest city in the game. There are 333 vehicles, over 300 weapons, 30 jobs, shops, banks, casinos, museums and houses you can walk into and rob, four big robberies and two challenges worth millions, police that hunt you, an airport with planes coming and going, 22 homes up to a castle in the clouds, a garage without a limit, nine radio stations, any song from YouTube in the car and in your earbuds, and room for up to 16 players in one session, with voice chat for whoever stands near you.
+An original open-world online crime sandbox that runs in the browser. Two islands: a volcanic one, 12 by 12 km, with a city, beaches, farmland, desert, forest and snow, and across the water, over three long bridges, Los Ventura, the biggest and densest city in the game. There are 333 vehicles, over 300 weapons, 30 jobs, shops, banks, casinos, museums and houses you can walk into and rob, four big robberies and two challenges worth millions, police that hunt you, an airport with planes coming and going, 22 homes up to a castle in the clouds, a garage without a limit, nine radio stations, any song from YouTube in the car and in your earbuds, and room for up to 16 players in one session, with voice chat for whoever stands near you.
 
 It is its own game: the island, the characters, the vehicles, the weapons, the sounds and the music were all made for it.
 
@@ -212,7 +212,7 @@ Steer left and right, push with forward and brake with back. Hold sprint to tuck
 
 ## Los Ventura
 
-The second island lies in the east, at the end of the Ventura Bridge. The city has 700 blocks, more than 130 places to walk into, and ten neighborhoods, from the towers of Silverspire to the clubs of the Velvet Quarter. Around it are a port, a factory district, a beach town, a suburb and villas on a hill.
+The second island lies in the east, and three bridges lead there: the Mirage Bridge from Mirage Wells, the Ventura Bridge in the middle, and the Halcyon Bridge from Ironside Docks, past the airport beach, to Playa Ventura. The city has 700 blocks, more than 130 places to walk into, and ten neighborhoods, from the towers of Silverspire to the clubs of the Velvet Quarter. Around it are a port, a factory district, a beach town, a suburb and villas on a hill.
 
 | What | Where |
 |---|---|
@@ -221,7 +221,7 @@ The second island lies in the east, at the end of the Ventura Bridge. The city h
 | Landing targets | Red and white rings on the plaza below and on two rooftops. The closer to the middle you land, the more you get, and the first bullseye on each pays $10,000 extra. |
 | Wonderwharf | A fairground by the beach: The Nosebleed (a roller coaster), The Plunge (a drop tower), a big wheel, stalls and arcade machines. Everybody online sees the same trains and can ride together. |
 | Ramps | Eight of them, on the beach, in the parks, at the port and in the Ashworks. You are paid by distance, more for the first time and for a new best, and $50,000 for the last one you find. |
-| Races | Five time trials, six speed cameras and a quarter mile. |
+| Races | Five time trials, eight speed cameras and a quarter mile. |
 | Homes | A sky suite, a studio with a dance floor and a villa on the hill. |
 | Fences | Moe, Ines, Fitz, Bernice and Gus buy what you steal over there. |
 

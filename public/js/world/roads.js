@@ -270,10 +270,10 @@ function buildLinks() {
     if (k === 'ski') y = BASE.y + 0.02;
     const n = addNode(p[0], p[1], y, { junction: k, r: 9 }); gates.set(k, n.id);
   }
-  const first = LINKS.findIndex((l) => l[1] === 'capeE'), jobs = LINKS.map((l, k) => ({ a: nodes[gates.get(l[0])], b: nodes[gates.get(l[1])], type: l[2], mode: l[3] || 'route', via: l[4] || [], l, late: k >= first ? 1 : 0 }));
+  const first = LINKS.findIndex((l) => l[1] === 'capeE'), more = LINKS.findIndex((l) => l[1] === 'capeN'), jobs = LINKS.map((l, k) => ({ a: nodes[gates.get(l[0])], b: nodes[gates.get(l[1])], type: l[2], mode: l[3] || 'route', via: l[4] || [], l, late: k >= more ? 2 : k >= first ? 1 : 0 }));
   for (const j of jobs) if (!j.a || !j.b) throw new Error('bad road link ' + j.l);
   // short fixed connectors first so routed roads avoid them
-  // (the second island comes after all of the first, so that nothing beside its roads moves)
+  // (the second island comes after all of the first, and its later bridges after that, so that nothing beside older roads moves)
   jobs.sort((p, q) => p.late - q.late || (p.mode === 'route') - (q.mode === 'route'));
   for (const J of jobs) {
     const { a, b, type, mode, via } = J;

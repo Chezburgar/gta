@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RNG, clamp } from '../core/util.js';
 import { HALF, WORLD, CHUNK, NC, DISTRICTS, LAKES } from './layout.js';
 import { terrainHeight, waterLevel } from './terrain.js';
-import { features } from './roads.js';
+import { features, edges } from './roads.js';
 import { buildPois } from './pois.js';
 import { Frame } from './builders.js';
 import { FID } from '../render/textures.js';
@@ -65,7 +65,11 @@ export class World {
     };
     const byD = new Map(); for (const t of tileDefs) for (const j of t.jobs) { const k = j.d.id; if (!byD.has(k)) byD.set(k, []); byD.get(k).push([t, j]); }
     for (const [, l] of byD) { let i = 0; for (const [t, j] of l) { cell = maskCell(t); runBlock(C, j); if (++i % 40 === 0) { if (l.length > 400) flush(); yield 'raising towers'; } } flush(); yield 'raising towers'; }
-    for (const t of tileDefs) { cell = maskCell(t); for (const f of t.feats) buildFeature(C, f); if (t.pier) buildPier(C); } flush(); yield 'raising towers';
+    for (const t of tileDefs) { cell = maskCell(t); for (const f of t.feats) buildFeature(C, f); if (t.pier) buildPier(C); } flush();
+    // the long bridges between the islands, seen from afar: a deck and its pillars
+    for (const e of edges) { if (!e.rural || e.len < 1500 || !e.bridge[e.n >> 1]) continue; const p = e.pts, put = (x, y0, y1, z, dx, dz, a, b, v) => { cell = maskCell(tileDefs[clamp(Math.floor((z + HALF) / CHUNK), 0, NC - 1) * NC + clamp(Math.floor((x + HALF) / CHUNK), 0, NC - 1)]); const q = Math.round(Math.sqrt(v) * 255); out.push(x, y0, z, dx, a, y1 - y0, b, dz, FID.panel, 0, q * 65793, cell); };
+      for (let i = 0; i < e.n - 1; i++) { if (!e.bridge[i] && !e.bridge[i + 1]) continue; const k = i * 3, dx = p[k + 3] - p[k], dz = p[k + 5] - p[k + 2], l = Math.hypot(dx, dz), y = (p[k + 1] + p[k + 4]) / 2; put(p[k] + dx / 2, y - 1.6, y - 0.12, p[k + 2] + dz / 2, dx / l, dz / l, l / 2 + 0.1, e.w / 2 + 0.3, 0.3); const g = terrainHeight(p[k], p[k + 2]); if (i % 3 === 1 && p[k + 1] - g > 4.5) for (const s of [-1, 1]) { const o = s * e.w * 0.275; put(p[k] - dz / l * o, Math.max(g, -24) - 2, p[k + 1] - 1.6, p[k + 2] + dx / l * o, dx / l, dz / l, 0.8, 0.8, 0.45); } } flush(); }
+    yield 'raising towers';
   }
   farSea() {
     this.seaNear = buildWaterMaterial(false); this.seaFar = buildWaterMaterial(true); const g = new THREE.BufferGeometry(), P = [0, 0, 0], I = [], N = 48, D = [40, 100, 220, 450, 900, 1800, 3600, 7200, 14000, 27000]; D.forEach((r, k) => { for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, c = 1 + k * N, n = (i + 1) % N; P.push(Math.cos(a) * r, 0, Math.sin(a) * r); if (k) I.push(c + i - N, c + n - N, c + i, c + i, c + n - N, c + n); else I.push(0, c + n, c + i); } }); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const m = (this.ocean = new THREE.Mesh(g, this.seaFar)); m.frustumCulled = false; m.matrixAutoUpdate = false; this.scene.add(m); // rings around the camera: one huge sheet loses precision up close

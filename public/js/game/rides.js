@@ -74,7 +74,7 @@ export class Rides {
 
   // ---------------------------------------------------------------- landing and flying
   update(dt) {
-    const g = this.g, p = g.player; if (!p) return; this.carry(p); this.t -= dt; if (this.t <= 0) { this.t = 0.5; this.place(); if ((this.on ||= g.time) + 100 < g.time && p.p.x < 6100 && !g.jobs?.cur) g.hud?.tip('ventura', 'There is a second island now. The bridge in the east takes you to Los Ventura, the biggest city around.'); this.near = Math.hypot(g.camPos.x - this.F.x, g.camPos.z - this.F.z) < 420; this.people(); } if (p.p.x < 6100) { this.jump = this.hung = null; return; }
+    const g = this.g, p = g.player; if (!p) return; this.carry(p); this.t -= dt; if (this.t <= 0) { this.t = 0.5; this.place(); if ((this.on ||= g.time) + 100 < g.time && p.p.x < 6100 && !g.jobs?.cur) g.hud?.tip('ventura', 'There is a second island now. Three bridges in the east take you to Los Ventura, the biggest city around.'); this.near = Math.hypot(g.camPos.x - this.F.x, g.camPos.z - this.F.z) < 420; this.people(); } if (p.p.x < 6100) { this.jump = this.hung = null; return; }
     // under a parachute: how far from the middle do the feet touch down?
     if (p.chute > 0) { this.hung = { t: g.time, h: Math.max(this.hung?.h || 0, p.alt || 0) }; } else if (this.hung) { const h = this.hung; if (p.ground && g.time - h.t < 0.6 && h.h > 25 && !p.dead) this.landed(p); if (p.ground || p.swim || p.dead || g.time - h.t > 2) this.hung = null; }
     this.ramp(p);
