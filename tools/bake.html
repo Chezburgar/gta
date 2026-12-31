@@ -38,7 +38,7 @@ window.ground = () => {
   x2.strokeStyle = 'rgb(60,60,64)'; x2.lineWidth = 15; x2.beginPath(); circuit.pts.forEach((p) => x2.lineTo(p[0], p[1])); x2.closePath(); x2.stroke();
   return c.toDataURL('image/webp', 0.9);
 };
-window.map = (S = 4096) => {
+window.map = (S = 4608) => {
   // tourist-brochure style: teal sea, warm paper land, soft relief
   const c = mk(S0), x2 = c.getContext('2d'), im = x2.createImageData(S0, S0), d = im.data;
   for (let j = 0; j < S0; j++) for (let i = 0; i < S0; i++) {

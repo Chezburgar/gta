@@ -1,7 +1,8 @@
 // Puts the public folder on GitHub Pages, as one new commit on the gh-pages branch.
 //   npm run pages
 // Browsers keep every file for ten minutes. So that nobody runs half an old version and
-// half a new one, the code goes into a folder with a new name each time. The last few
+// half a new one, the code goes into a folder with a new name each time, together with the
+// two pictures of the islands: an old map under new streets is all wrong. The last few
 // versions stay next to it, for players who still have the old page.
 import { execFileSync } from 'node:child_process';
 
@@ -11,9 +12,9 @@ const list = (tree) => new Map(git('ls-tree', tree).split('\n').map((l) => [l.sp
 const code = (page) => /src="(js[^/"]*)\/main\.js"/.exec(page)?.[1];
 if (git('status', '--porcelain', '--', ':/public')) { console.error('Commit your changes in the public folder first, then run this again.'); process.exit(1); }
 
-const head = git('rev-parse', '--short', 'HEAD'), T = list('HEAD:public'), js = 'js-' + short('HEAD:public/js'); let page = run(['show', 'HEAD:public/index.html']);
-for (const [a, b] of [['src="js/main.js"', `src="${js}/main.js"`], ['href="css/style.css"', `href="css/style.css?v=${short('HEAD:public/css')}"`], ['<html lang="en"', '<html lang="en" data-files="1"']]) { if (page.split(a).length !== 2) throw new Error(`public/index.html should contain ${a} once.`); page = page.replace(a, b); }
-T.set('index.html', `100644 blob ${run(['hash-object', '-w', '--stdin'], page).trim()}\tindex.html`); T.set(js, T.get('js').replace(/\tjs$/, '\t' + js)); T.delete('js');
+const head = git('rev-parse', '--short', 'HEAD'), T = list('HEAD:public'), PICS = ['map.webp', 'ground.webp'], pics = list('HEAD:public/img'), pack = run(['mktree'], [...list('HEAD:public/js').values(), ...PICS.map((n) => pics.get(n))].join('\n') + '\n').trim(), js = 'js-' + pack.slice(0, 7); let page = run(['show', 'HEAD:public/index.html']);
+for (const [a, b] of [['src="js/main.js"', `src="${js}/main.js"`], ['href="css/style.css"', `href="css/style.css?v=${short('HEAD:public/css')}"`], ['<html lang="en"', `<html lang="en" data-files="1" data-pics="${js}/"`]]) { if (page.split(a).length !== 2) throw new Error(`public/index.html should contain ${a} once.`); page = page.replace(a, b); }
+T.set('index.html', `100644 blob ${run(['hash-object', '-w', '--stdin'], page).trim()}\tindex.html`); T.set(js, `040000 tree ${pack}\t${js}`); T.delete('js');
 
 const parent = [], same = (A, B) => { const f = (M) => [...M].filter(([k]) => !/^js(-|$)/.test(k)).map(([, l]) => l).sort().join('\n'); return f(A) === f(B); };
 if (git('ls-remote', '--heads', 'origin', 'gh-pages')) {
