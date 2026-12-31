@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>world viewer</title>
+<style>@font-face{font-family:Shrikhand;src:url(/public/fonts/shrikhand-latin-400-normal.woff2)}@font-face{font-family:"Barlow Condensed";font-weight:800;src:url(/public/fonts/barlow-condensed-latin-800-normal.woff2)}@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(/public/fonts/barlow-condensed-latin-700-normal.woff2)}body{margin:0;background:#111}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/public/vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { buildTextures, TEX } from '/public/js/render/textures.js';
+import { buildMaterials, G, M } from '/public/js/render/materials.js';
+import { buildRoads } from '/public/js/world/roads.js';
+import { World } from '/public/js/world/world.js';
+import { Sky } from '/public/js/render/sky.js';
+import { Post } from '/public/js/render/post.js';
+const P = new URLSearchParams(location.search), q = +(P.get('q') ?? 2);
+const r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); r.setPixelRatio(1); r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NoToneMapping; document.body.append(r.domElement);
+r.debug.onShaderError = (gl, p, vs, fs) => { const e = gl.getShaderInfoLog(vs) + '\n' + gl.getShaderInfoLog(fs) + '\n' + gl.getProgramInfoLog(p); const src = gl.getShaderSource(gl.getShaderInfoLog(vs) ? vs : fs).split('\n'); const m = /ERROR: 0:(\d+)/.exec(e); console.error('SHADER ' + e + (m ? '\n' + src.slice(Math.max(0, m[1] - 4), +m[1] + 2).join('\n') : '')); };
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 16000), T = {};
+const run = async (name, g) => { const t = performance.now(); let worst = 0; for (;;) { const a = performance.now(), n = g.next(); worst = Math.max(worst, performance.now() - a); if (n.done) break; await 0; } T[name] = [Math.round(performance.now() - t), Math.round(worst)]; };
+await document.fonts.load('80px Shrikhand'); await document.fonts.load('800 80px "Barlow Condensed"'); await document.fonts.load('700 80px "Barlow Condensed"');
+TEX.map = await new THREE.TextureLoader().loadAsync('/public/img/ground.webp'); TEX.map.colorSpace = THREE.SRGBColorSpace; TEX.map.anisotropy = 4;
+await run('tex', buildTextures(q)); buildMaterials(); await run('roads', buildRoads());
+const world = new World(scene, q), sky = new Sky(scene, r, q), post = new Post(r, q); post.size(innerWidth, innerHeight); await run('world', world.load());
+window.S = { THREE, scene, cam, world, sky, post, r, T, G, M, TEX };
+/** Loads everything around a point and renders one frame. */
+window.shot = (o) => {
+  cam.position.set(...o.p); cam.lookAt(...o.l); cam.fov = o.fov || 60; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); if (o.r) world.radius = o.r; const t0 = performance.now(); world.planAt = null; let n = 0; while (world.stream(o.p[0], o.p[2], 100) > 0 && n++ < 5000); const t1 = performance.now();
+  sky.override = o.h ?? 13; sky.weather = o.w || { cloud: 0.25, rain: 0 }; if (o.wet) sky.wet = 1; G.uTime.value = o.t || 40; G.uClock.value = o.t || 40; const f = new THREE.Vector3(...(o.f || o.l)); sky.update(0, 0.001, f, cam.position, 0); const d = new THREE.Vector3(); cam.getWorldDirection(d); world.dirty = true; world.update(cam.position, Math.atan2(d.x, d.z), cam.fov * Math.PI / 180 * cam.aspect, 0.016, o.t || 40);
+  r.info.autoReset = false; r.info.reset(); post.u.expo.value = o.e || 1; const t2 = performance.now(); post.render(scene, cam); const gl = r.getContext(); gl.finish(); const t3 = performance.now(); return { gen: Math.round(t1 - t0), draw: Math.round(t3 - t2), calls: r.info.render.calls, tris: r.info.render.triangles, live: world.live.size, geo: r.info.memory.geometries };
+};
+window.ready = true;
+</script>

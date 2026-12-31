@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>garage sheet</title>
+<style>@font-face{font-family:Shrikhand;src:url(/public/fonts/shrikhand-latin-400-normal.woff2)}@font-face{font-family:"Barlow Condensed";font-weight:800;src:url(/public/fonts/barlow-condensed-latin-800-normal.woff2)}body{margin:0;background:#222;font:600 14px sans-serif;color:#fff}canvas{display:block}.l{position:absolute;text-shadow:0 1px 3px #000;pointer-events:none}</style>
+<script type="importmap">{"imports":{"three":"/public/vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { G } from '/public/js/render/materials.js';
+import { Sky } from '/public/js/render/sky.js';
+import { Post } from '/public/js/render/post.js';
+import { buildLiveries, machineMaterial } from '/public/js/entities/vehmat.js';
+import { WheelPool } from '/public/js/entities/wheels.js';
+const Q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight, cols = +(Q.get('c') || 5), rows = +(Q.get('r') || 5);
+await document.fonts.load('80px Shrikhand'); await document.fonts.load('800 80px "Barlow Condensed"');
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = +(Q.get('e') || 0.85); document.body.append(r.domElement);
+r.debug.onShaderError = (gl, p, vs, fs) => { const e = gl.getShaderInfoLog(vs) + '\n' + gl.getShaderInfoLog(fs) + '\n' + gl.getProgramInfoLog(p); const src = gl.getShaderSource(gl.getShaderInfoLog(vs) ? vs : fs).split('\n'); const m = /ERROR: 0:(\d+)/.exec(e); console.error('SHADER ' + e + (m ? '\n' + src.slice(Math.max(0, m[1] - 4), +m[1] + 2).join('\n') : '')); };
+{ const d = new Uint8Array(64 * 64 * 4); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 255; const t = new THREE.DataTexture(d, 64, 64); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; G.uNoise.value = t; }
+buildLiveries(); const scene = new THREE.Scene(), sky = new Sky(scene, r, 2), hour = +(Q.get('h') || 10); sky.override = hour; sky.weather = { cloud: 0.3, rain: 0 };
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x77736c, roughness: 0.95 })); ground.rotateX(-Math.PI / 2); ground.receiveShadow = true; scene.add(ground);
+const pool = new WheelPool(scene), cam = new THREE.PerspectiveCamera(26, (W / cols) / (H / rows), +(Q.get('near') || 0.1), 3000);
+window.G = G; window.sheet = async (mod, fn, args) => {
+  const list = await (await import(mod))[fn](args || {}), tw = W / cols, th = H / rows; r.setScissorTest(true); r.setClearColor(0x445566); let i = 0, tris = 0, ms = 0; document.querySelectorAll('.l').forEach((e) => e.remove());
+  for (const v of list) {
+    const t0 = performance.now(), o = v.make(), t1 = performance.now(); ms += t1 - t0; const g = o.mesh; scene.add(g); g.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; tris += m.geometry.index.count / 3; } }); pool.begin(); for (const w of o.wheels || []) pool.put(w.key, w.m, w.col, w.lo); pool.end();
+    const c = i % cols, w = Math.floor(i / cols), R = v.size || 4.6, a = v.view ?? 0.62, el = v.el ?? 0.24, y = v.y ?? 0.62; sky.update(0, 0.001, new THREE.Vector3(0, y, 0), new THREE.Vector3(0, 2, 8), 0); if (o.mat && hour > 19) { const L = o.mat.userData.u.uLt.value; L[1] = 7; L[2] = 1.6; L[10] = 3; L[9] = 2; L[8] = 2; L[6] = 3; L[7] = 3; }
+    const D = R / 2 / Math.tan(cam.fov * Math.PI / 360) / cam.aspect * 1.06; cam.position.set(Math.sin(a) * Math.cos(el) * D, y + Math.sin(el) * D, Math.cos(a) * Math.cos(el) * D); cam.lookAt(0, y, 0); cam.updateMatrixWorld(); r.setViewport(c * tw, H - (w + 1) * th, tw, th); r.setScissor(c * tw, H - (w + 1) * th, tw, th); r.render(scene, cam);
+    const l = document.createElement('div'); l.className = 'l'; l.style.cssText = `left:${c * tw + 6}px;top:${w * th + 4}px`; l.textContent = v.name; document.body.append(l); scene.remove(g); i++;
+  }
+  return { n: i, tris, avgTris: Math.round(tris / i), ms: Math.round(ms / i * 10) / 10 };
+};
+window.ready = true;
+</script>
