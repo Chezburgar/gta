@@ -89,7 +89,7 @@ export class Bullion extends Heist {
   }
   halt() { if (!this.S.ht && this.truck) this.set('ht', this.g.time); }
   /** Those who are there also say where it is, for the map of everybody who is not. */
-  net(m) { super.net(m); const p = m.p; if (Array.isArray(p) && (m.n | 0) === this.S.n && Math.abs(+p[0]) < 9000 && Math.abs(+p[1]) < 9000) this.last2 = [+p[0], +p[1]]; }
+  net(m) { super.net(m); const p = m.p; if (Array.isArray(p) && (m.n | 0) === this.S.n && Math.abs(+p[0]) < 13000 && Math.abs(+p[1]) < 13000) this.last2 = [+p[0], +p[1]]; }
   /** They made it through, or everybody gave up. */
   away() { const S = this.S; if (S.en || S.vd) return; this.set('en', this.g.time); }
   open() { const S = this.S; if (S.vd || !this.phase) return; this.hit(this.g.player); if (!S.go) return; this.halt(); this.set('vd', this.g.time); }

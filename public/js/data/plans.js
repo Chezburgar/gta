@@ -95,6 +95,32 @@ export const PLANS = {
       { h: 3.3, t: ['|', 4.0, -4.4, ['-', -1.2, 'open', 'bed+closet+safe+desk+rack+cups+books', ['void', { l: 'pendant' }]], ['dance', { w: '#3a3d42', l: 'none' }]] },
     ],
   },
+  // plum walls, half the living room a dance floor, and a bar bigger than the kitchen
+  'Velvet Quarter studio': {
+    a: 9.7, b: 7.4, door: 2.6, w: ['#5a2a4a', '#2f2438', '#7a3f63'],
+    S: { floor: 'parquet', ft: [0.42, 0.26, 0.24], sofa: 'round', sc: '#a3245a', cc: '#e0a030', bed: 'round', bc: '#7a1f4a', wood: '#3a2430', metal: '#d9a441', lamp: 'globe', glow: [1, 0.66, 0.78], table: 'glass', kit: '#2b1f2e', top: '#d9a441', cur: '#7a1f4a', skin: 'stripes', skin2: '#6a3458', green: ['palm'], pot: '#17181b', art: ['art5', 'art3', 'art7'], neon: [1, 0.2, 0.7], win: 'tall', wet: '#4a2a44', trim: '#d9a441', rug: '#a3245a', cloth: '#5a1a4a' },
+    lv: [{ t: ['|', 4.0, 1.8, ['-', -1.6, [[-6.6, 1.2]], ['|', -2.8, -3.0, 'bed+closet+safe', ['-', -4.2, null, 'solid', ['|', 0.8, null, ['bath', { tub: false }], 'solid']]], ['|', -2.2, 'open', 'living+kitchen+juke+papers', ['dance+bar+rack+neon', { w: '#2f2438' }]]], ['-', 0.5, null, 'solid', 'garage']] }],
+  },
+  // white stone, blue glass and two arcade machines
+  'Silverspire sky suite': {
+    a: 11, b: 6.6, door: -0.6, w: ['#eef2f4', '#cfdde6', '#2a3a4e'],
+    S: { floor: 'marble', ft: [1.0, 1.08, 1.16], sofa: 'box', sc: '#2a4a6e', cc: '#d8e2e8', chair: 'round', bed: 'tall', bc: '#2a4a6e', wood: '#4a5560', metal: '#c3c8cb', lamp: 'spot', glow: [0.86, 0.94, 1], table: 'glass', kit: '#dfe6ea', top: '#2a3a4e', cur: '#cfdde6', fire: 'modern', green: ['snake', 'fiddle'], pot: '#2a3a4e', art: ['art6', 'art1', 'art4'], win: 'wide', wet: '#dbe6ec', rail: 'glass', trim: '#8fa6b8', rug: '#8fb5c9', cloth: '#17324a' },
+    lv: [
+      { t: ['|', 5.0, [5.5, -3.2], ['|', -4.2, [[2.8, 2.6]], ['bar+billiard', {}], ['-', -2.0, [[-2.4, 1.6]], ['|', 1.0, -3.8, 'lift+papers', ['hall+trophy', {}]], ['living+fish+juke+cups', { l: 'none' }]]], ['-', 0.2, null, ['arcade+arcade+cups', { w: '#2a3a4e', f: 'carpet', ft: [0.2, 0.3, 0.46] }], 'kitchen+dining']], st: [[4.32, 4.5, 'n', { L: 4.3 }]] },
+      { r: [-11, -6.6, 11, 6.6], t: ['|', 5.0, -1.4, ['|', -4.2, -1.8, ['-', -0.8, -7.6, 'dressing+safe', 'bed+scope'], ['-', 0.2, 'open', ['-', -2.8, [-2.2, 2.8], ['|', 0.2, null, ['bath', { tub: true }], 'sofa+desk+books'], 'gallery'], ['void', { l: 'chand' }]]], ['-', 0.2, 8, 'gym+rack', ['cinema', { w: '#17202c', f: 'carpet', ft: [0.16, 0.24, 0.4] }]]] },
+    ],
+    out: { tub: [-8.6, 5.4], loungers: [[-5.2, 6.4], [-3.2, 6.4], [0.8, 6.4]], umbrella: [-4.2, 5.8] },
+  },
+  // terracotta, dark beams, and a room only for dancing
+  'Palmera villa': {
+    a: 11.0, b: 6.8, door: 0.0, w: ['#f2e2c6', '#d9a878', '#8a4a34'],
+    S: { floor: 'tiles', ft: [1.2, 0.86, 0.62], sofa: 'chester', sc: '#7a3a24', cc: '#1f5f5a', bed: 'poster', bc: '#1f5f5a', wood: '#5a3420', metal: '#d9a441', lamp: 'lantern', glow: [1, 0.84, 0.6], table: 'plank', kit: '#1f5f5a', top: '#f0e2c6', tile: '#1f7a78', cur: '#8a4a34', fire: 'stone', art: ['art2', 'art6', 'art4', 'art1'], win: 'tall', beams: '#4a2a1a', green: ['palm', 'fiddle'], pot: '#b5563e', wet: '#8fc0b8', rail: 'wood', trim: '#5a3420', rug: '#8a4a34', piano: '#3a2018', cloth: '#1f5f5a' },
+    lv: [
+      { t: ['|', 4.6, [[-3.6, 1.2], 5.4], ['|', -4.8, [[2.6, 2.2], [-3.6, 1.2]], ['-', -0.4, null, ['wine', { w: '#8a5a3a', f: 'concrete' }], 'kitchen+dining'], ['-', -1.4, [[-2.2, 2.0]], ['library+desk', { skin: 'none' }], 'living+fire+piano+juke+papers+cups']], ['-', -0.6, null, ['cinema', { w: '#4a2418', f: 'carpet', ft: [0.5, 0.22, 0.14] }], 'garage']], st: [[3.92, 4.6, 'n']], back: [['n', -7.6, 1.6]] },
+      { r: [-11, -6.8, 4.82, 6.8], t: ['|', -4.8, [2.8], ['-', -1.0, -7.6, 'dressing+safe', 'bed'], ['-', -2.2, [[-2.8], 1.6], ['|', -0.6, null, ['bath', { tub: true }], 'rack+trophy'], ['dance', { w: '#8a4a34', l: 'chand' }]]], back: [['e', 5.6, 1.4]], deck: { r: [4.82, -6.8, 11, 6.8], k: 'tub+loungers+bbq+scope', rail: 'wood' } },
+    ],
+    pool: [-4.6, -10.6, 4.4, 1.9, 'e'],
+  },
   // rattan, fish and a warm wind
   'Coral Strand condo': {
     a: 11, b: 6.6, door: -0.6, w: ['#f6f6f0', '#cfeae4', '#ffe6d6'],

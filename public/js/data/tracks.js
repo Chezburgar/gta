@@ -5,6 +5,8 @@ import { JUNCTIONS as N, CIRCUIT } from '../world/layout.js';
 import { circuit } from '../world/roads.js';
 
 const X = (did, i, j) => { const d = DISTRICT[did]; return toWorld(d, d.us[i], d.vs[j], [0, 0]); };
+/** Somewhere along the straight between two places. */
+const mid = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], L2 = (did, i, j) => X(did, i, j);
 /** The circuit as a list that starts at its own start line. */
 const lap = () => { const C = circuit.pts; return [...C.slice(6), ...C.slice(0, 7)]; };
 
@@ -22,6 +24,11 @@ export const TRIALS = [
   { id: 'gannet-coast', name: 'Gannet coast', pts: () => [N.eastPass, N.northE], gap: 220, say: 'Fast and windy. Mind the birds.' },
   { id: 'valley-drop', name: 'Valley drop', pts: () => [N.valley, X('maple', 4, 0)], gap: 220, say: 'Downhill nearly all the way.' },
   { id: 'cane-cutter', name: 'Cane cutter', pts: () => [N.cane2, N.farmX, N.westBend], gap: 190, say: 'Cane fields left and right, then the bends to the coast.' },
+  { id: 'golden-mile', name: 'The Golden Mile', pts: () => [X('ventura', 20, 1), X('ventura', 20, 21)], gap: 260, say: 'Los Ventura’s own straight, two kilometers of neon. Everybody’s watching.' },
+  { id: 'silver-canyon', name: 'Silverspire canyon', pts: () => [X('ventura', 11, 6), X('ventura', 16, 6), X('ventura', 16, 9), X('ventura', 20, 9), X('ventura', 20, 14), X('ventura', 12, 14), X('ventura', 12, 8), X('ventura', 14, 8)], gap: 130, say: 'Between the towers of Los Ventura. The sun doesn’t get down here, and neither does the wind.' },
+  { id: 'velvet-knot', name: 'Velvet knot', pts: () => [X('ventura', 5, 9), X('ventura', 11, 9), X('ventura', 11, 12), X('ventura', 7, 12), X('ventura', 7, 15), X('ventura', 12, 15), X('ventura', 12, 20), X('ventura', 6, 20)], gap: 115, say: 'Bars, corners, people who shouldn’t be standing in the road.' },
+  { id: 'big-bridge', name: 'The long way over', pts: () => [N.capeE, N.lvWest], gap: 330, say: 'From one island to the other. Nothing but water on both sides.' },
+  { id: 'palmera-heights', name: 'Palmera heights', pts: () => [X('ventura', 24, 0), X('palmera', 1, 5), X('palmera', 1, 0), X('palmera', 7, 0), X('palmera', 7, 3), N.lvEast], gap: 170, say: 'Up past the villas and down to the sea.' },
   { id: 'hot-lap', name: 'Cinder Ring hot lap', pts: lap, gap: 215, ring: true, line: { ribbon: true, mu: 17, brake: 10, get y() { return circuit.y; } }, say: 'Cross the line and the lap counts. Then the next one.' },
 ];
 export const RING = CIRCUIT;
@@ -30,6 +37,7 @@ export const RING = CIRCUIT;
 export const STRIPS = [
   { id: 'north-quarter', name: 'Northgate quarter mile', at: [-190, 2917], to: [1, 0] },
   { id: 'gannet-quarter', name: 'Gannet quarter mile', at: [-3150, -4740], to: [1, 0] },
+  { id: 'ventura-quarter', name: 'Eastshore quarter mile', get at() { return mid(N.lvEast, N.lvSouth, 0.3); }, to: [0, 1] },
 ];
 export const QUARTER = 402.3;
 
@@ -47,6 +55,12 @@ export const TRAPS = [
   { id: 'trap-beach', name: 'Strand avenue', at: [160, 4880], k: [38, 48, 60] },
   { id: 'trap-crown', name: 'Crown avenue', at: [-430, 3690], k: [36, 46, 58] },
   { id: 'trap-foundry', name: 'Foundry avenue', at: [1810, 3270], k: [36, 46, 58] },
+  { id: 'trap-ventura', name: 'Ventura Bridge', get at() { return mid(N.capeE, N.lvWest, 0.5); }, k: [56, 70, 88] },
+  { id: 'trap-mile', name: 'The Golden Mile', get at() { return mid(L2('ventura', 24, 7), L2('ventura', 24, 8), 0.5); }, k: [40, 52, 66] },
+  { id: 'trap-silver', name: 'Silverspire avenue', get at() { return mid(L2('ventura', 13, 12), L2('ventura', 14, 12), 0.5); }, k: [36, 46, 58] },
+  { id: 'trap-brick', name: 'Brickyard avenue', get at() { return mid(L2('ventura', 4, 17), L2('ventura', 4, 18), 0.5); }, k: [36, 46, 58] },
+  { id: 'trap-marisol', name: 'Marisol avenue', get at() { return mid(L2('playa', 17, 1), L2('playa', 18, 1), 0.5); }, k: [38, 48, 60] },
+  { id: 'trap-eastshore', name: 'Eastshore highway', get at() { return mid(N.lvEast, N.lvSouth, 0.6); }, k: [50, 64, 80] },
 ];
 
 /** Twisty bits. at: about the middle; len: metres of road. */

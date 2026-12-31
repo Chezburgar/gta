@@ -1,10 +1,10 @@
 // Static collision: a spatial hash of upright boxes and cylinders, road
 // surfaces and the terrain height tiles. Used by feet, wheels and bullets.
-import { HALF, CHUNK, NC, DISTRICTS } from './layout.js';
+import { HALF, WORLD, CHUNK, NC, DISTRICTS } from './layout.js';
 import { terrainHeight, waterLevel, DISTRICT } from './terrain.js';
 import { snowMask } from './resort.js';
 
-const CELL = 32, W = Math.ceil((HALF * 2 + 1024) / CELL), O = HALF + 512;
+const CELL = 32, W = Math.ceil((WORLD + 1024) / CELL), O = HALF + 512;
 const key = (i, j) => j * W + i;
 const ci = (v) => Math.floor((v + O) / CELL);
 export const TN = 65, TS = CHUNK / 64;   // height samples per tile side, spacing

@@ -1,7 +1,10 @@
-// The hand-drawn plan of Heat Island. Everything here is original geography:
-// metres, x = east, z = south, y = up. The world is 12.3 km on a side.
+// The hand-drawn plan of Heat Island and Los Ventura. Everything here is original geography:
+// metres, x = east, z = south, y = up. Heat Island lies around the origin, Los Ventura to the
+// south-east of it. The world is a square 18.4 km on a side; -HALF is its western and northern edge.
 
-export const WORLD = 12288, HALF = WORLD / 2, CHUNK = 256, NC = WORLD / CHUNK;
+export const WORLD = 18432, HALF = 6144, CHUNK = 256, NC = WORLD / CHUNK;
+/** The far edge, and the middle of the square. */
+export const FAR = WORLD - HALF, MID = FAR - WORLD / 2;
 export const SEED = 4077;
 
 /** Coastline control points, clockwise from the north-west. */
@@ -13,6 +16,13 @@ export const COAST = [
   [700, 5290], [0, 5330], [-900, 5310], [-1700, 5230], [-2300, 4900], [-2650, 4450], [-3300, 4350],
   [-4200, 4450], [-4950, 3750], [-5300, 2700], [-5560, 1500], [-5350, 400], [-5650, -700],
   [-5250, -1800], [-5450, -2900], [-4850, -3950], [-4200, -4550],
+];
+
+/** The coast of the second island, clockwise from its north-west. */
+export const COAST2 = [
+  [6880, 860], [7550, 520], [8500, 420], [9600, 560], [10600, 380], [11400, 640], [11780, 1350],
+  [11640, 2250], [11800, 3150], [11680, 4050], [11180, 4660], [10500, 4800], [9400, 4815], [8300, 4800],
+  [7450, 4680], [6780, 4180], [6480, 3500], [6590, 2700], [6430, 1900],
 ];
 
 /** Offshore land: x, z, radii, height */
@@ -66,7 +76,15 @@ export const DISTRICTS = [
   { id: 'camp', name: 'Camp Halberd', cx: 4080, cz: -3800, ang: 0.06, nu: 6, nv: 5, du: 150, dv: 132, elev: 46, style: 'military', ave: 3 },
   { id: 'key', name: 'Palisade Key', cx: -3560, cz: 5230, ang: 0.0, nu: 8, nv: 3, du: 120, dv: 104, elev: 5.5, style: 'luxury', ave: 9 },
   { id: 'air', name: 'Halcyon International', cx: 3760, cz: 4080, ang: 0.0, nu: 1, nv: 1, du: 2300, dv: 1000, elev: 14, style: 'airport', ave: 9 },
+  // Los Ventura; new grids go last, streets are numbered in this order
+  { id: 'ventura', name: 'Los Ventura', cx: 9400, cz: 2900, ang: 0.03, nu: 32, nv: 22, du: 104, dv: 98, elev: 13, style: 'city', ave: 4 },
+  { id: 'playa', name: 'Playa Ventura', cx: 9365, cz: 4390, ang: 0.01, nu: 28, nv: 3, du: 106, dv: 88, elev: 6, style: 'beach', ave: 4 },
+  { id: 'vport', name: 'Port Ventura', cx: 7135, cz: 3420, ang: 0.02, nu: 6, nv: 9, du: 124, dv: 112, elev: 6, style: 'docks', ave: 3 },
+  { id: 'ashworks', name: 'The Ashworks', cx: 7220, cz: 2130, ang: 0.03, nu: 6, nv: 6, du: 126, dv: 112, elev: 11, style: 'industrial', ave: 3 },
+  { id: 'verde', name: 'Vista Verde', cx: 8990, cz: 1250, ang: 0.03, nu: 17, nv: 5, du: 120, dv: 96, elev: 24, style: 'suburb', ave: 4 },
+  { id: 'palmera', name: 'Palmera Heights', cx: 10850, cz: 1160, ang: 0.1, nu: 7, nv: 5, du: 122, dv: 104, elev: 44, style: 'luxury', ave: 9 },
 ];
+export const VENTURA = new Set(['ventura', 'playa', 'vport', 'ashworks', 'verde', 'palmera']);
 
 /**
  * Merged block areas inside a grid: [district, i0, j0, i1, j1, type, name].
@@ -88,6 +106,20 @@ export const SPECIAL = [
   ['camp', 0, 0, 6, 2, 'airstrip', 'Halberd Airstrip'],
   ['cane', 2, 1, 3, 2, 'park', 'Harvest Green'],
   ['ember', 2, 1, 3, 2, 'park', 'Emberton Commons'],
+  ['ventura', 5, 5, 10, 9, 'park', 'Dominion Park'],
+  ['ventura', 26, 15, 29, 18, 'stadium', 'The Copperdome'],
+  ['ventura', 14, 10, 16, 11, 'plaza', 'Meridian Plaza'],
+  ['ventura', 21, 3, 24, 5, 'casino', 'The Scarlet Comet'],
+  ['ventura', 21, 9, 24, 11, 'casino', 'The Ivory Tower'],
+  ['ventura', 21, 16, 24, 18, 'casino', 'The Thousand and Two'],
+  ['ventura', 11, 18, 13, 19, 'park', 'Magnolia Square'],
+  ['ventura', 28, 6, 30, 8, 'park', 'Eastgate Gardens'],
+  ['ventura', 2, 16, 4, 17, 'park', 'Tinker’s Green'],
+  ['playa', 12, 1, 15, 3, 'fair', 'Wonderwharf'],
+  ['playa', 22, 1, 24, 2, 'plaza', 'Marisol Plaza'],
+  ['vport', 0, 7, 6, 9, 'containers', 'Ventura Terminal'],
+  ['ashworks', 2, 2, 4, 4, 'refinery', 'Ventura Smelting'],
+  ['verde', 7, 1, 10, 3, 'park', 'Verde Commons'],
 ];
 
 /** Rural junctions and landmarks that roads meet at. */
@@ -118,6 +150,9 @@ export const JUNCTIONS = {
   mesa: [3900, -700],
   cane2: [-2650, 1900],
   cliff: [-4880, 3120],
+  capeE: [5010, 1610],            // where the Ventura Bridge leaves Heat Island
+  lvWest: [6960, 1290],           // and where it lands
+  lvNorth: [10080, 800], lvEast: [11440, 2350], lvSouth: [11290, 4060], lvSand: [7330, 4350],
 };
 
 /**
@@ -166,6 +201,20 @@ export const LINKS = [
   ['bayE', 'foundry:8,3', 'highway'], ['bayE', 'air:gate', 'highway', 'direct'], ['docks:8,1', 'air:gateW', 'avenue', 'direct'],
   // up to the ski resort (world/resort.js); last, so that everything beside the older roads stays where it is
   ['passN', 'ski', 'road', 'route', [[-1070, -2432], [-1170, -2468]]],
+  // Los Ventura: the bridge, then everything on the other side
+  ['desertS', 'capeE', 'highway'], ['capeE', 'lvWest', 'highway', 'bridge'],
+  ['ventura:4,22', 'playa:4,0', 'street', 'direct'], ['ventura:8,22', 'playa:8,0', 'avenue', 'direct'], ['ventura:12,22', 'playa:12,0', 'avenue', 'direct'],
+  ['ventura:16,22', 'playa:16,0', 'avenue', 'direct'], ['ventura:20,22', 'playa:20,0', 'avenue', 'direct'], ['ventura:24,22', 'playa:24,0', 'street', 'direct'],
+  ['ventura:0,10', 'vport:6,2', 'avenue', 'direct'], ['ventura:0,14', 'vport:6,6', 'avenue', 'direct'],
+  ['ventura:0,2', 'ashworks:6,3', 'avenue', 'direct'], ['ventura:0,5', 'ashworks:6,5', 'street', 'direct'],
+  ['ashworks:3,6', 'vport:3,0', 'avenue', 'direct'], ['ashworks:0,6', 'vport:0,0', 'street', 'direct'],
+  ['verde:4,5', 'ventura:4,0', 'avenue', 'direct'], ['verde:8,5', 'ventura:8,0', 'avenue', 'direct'], ['verde:12,5', 'ventura:12,0', 'avenue', 'direct'], ['verde:16,5', 'ventura:16,0', 'street', 'direct'],
+  ['palmera:0,3', 'verde:17,3', 'avenue', 'direct'], ['palmera:1,5', 'ventura:24,0', 'avenue', 'direct'], ['palmera:4,5', 'ventura:28,0', 'street', 'direct'],
+  ['lvWest', 'ashworks:0,0', 'highway', 'direct'], ['lvWest', 'verde:0,2', 'highway', 'direct'],
+  ['verde:13,0', 'lvNorth', 'road'], ['lvNorth', 'palmera:0,0', 'road'],
+  ['palmera:7,3', 'lvEast', 'highway'], ['lvEast', 'ventura:32,6', 'highway', 'direct'], ['lvEast', 'lvSouth', 'highway'],
+  ['lvSouth', 'ventura:32,18', 'avenue', 'direct'], ['lvSouth', 'playa:28,1', 'highway', 'direct'],
+  ['vport:3,9', 'lvSand', 'road', 'direct'], ['lvSand', 'playa:0,1', 'road', 'direct'],
 ];
 
 /** Lane layout per road type. Widths in metres. */
@@ -196,6 +245,9 @@ export const AREAS = [
   { name: 'Smuggler\'s Tooth', x: 5650, z: -5350, r: 400 },
   { name: 'Lantern Rock', x: -5650, z: 5350, r: 350 },
   { name: 'Hermit Isle', x: -5750, z: -4700, r: 400 },
+  { name: 'Ventura Bridge', x: 5990, z: 1450, r: 880 },
+  { name: 'Marisol Beach', x: 9400, z: 4700, r: 1700 },
+  { name: 'Eastshore', x: 11500, z: 3000, r: 900 },
 ];
 
 /** Neighbourhood names inside the main grid, by block ranges. */
@@ -203,6 +255,10 @@ export const HOODS = {
   main: [
     [8, 2, 16, 9, 'Crown District'], [0, 0, 8, 7, 'Lantern Row'], [0, 7, 8, 14, 'Tinsel Heights'],
     [16, 0, 22, 8, 'Riverside'], [8, 9, 17, 14, 'Old Quarter'], [16, 8, 22, 14, 'Cauldron Yards'], [8, 0, 16, 2, 'North End'],
+  ],
+  ventura: [
+    [20, 1, 25, 21, 'The Golden Mile'], [11, 6, 20, 15, 'Silverspire'], [0, 9, 5, 22, 'Brickyard'], [5, 9, 11, 16, 'Velvet Quarter'], [5, 16, 14, 22, 'Little Harbor'],
+    [14, 15, 20, 22, 'Marquee Row'], [25, 12, 32, 22, 'Copperside'], [25, 0, 32, 12, 'Eastgate'], [11, 0, 20, 6, 'Upper Silverspire'], [0, 0, 11, 9, 'Parkside'],
   ],
 };
 

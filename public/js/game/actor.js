@@ -93,7 +93,7 @@ export class Actor {
   seated(v) { const s = v.seatPose(this.seat); s.x = v.p.x; s.y = v.p.y - v.body.cg; s.z = v.p.z; s.yaw = v.yaw; s.lean = v.type === 'bike' ? v.leanV * 0.4 : 0; if (this.aim && this.gun) { s.aim = true; s.pitch = this.pitch; const rel = wrapAngle(this.aimYaw - v.yaw); s.look = rel; s.twist = rel; } return s; }
   afoot() { const cs = Math.cos(this.yaw), sn = Math.sin(this.yaw); return this.posed({ x: this.p.x, y: this.p.y, z: this.p.z, yaw: this.yaw, vf: this.v.x * sn + this.v.z * cs, vs: -this.v.x * cs + this.v.z * sn, vy: this.v.y, ground: this.ground || !!this.climb, crouch: this.crouch || !!this.climb?.low, swim: this.swim, aim: this.aim || (this.isMe && !!this.g.words?.H?.close && !this.crouch), pitch: this.pitch, look: this.lookY, chute: this.chute > 0, emote: this.emote }); }
   /** On skis the body follows the slope and leans into the turn. */
-  posed(s) { return this.emote?.startsWith('ski') && this.g.ski ? this.g.ski.lean(this, s) : s; }
+  posed(s) { return this.emote?.startsWith('ski') && this.g.ski ? this.g.ski.lean(this, s) : (this.seatAt?.ride && (s.tilt = this.rideTilt || 0), s); }
   /** Turns towards a heading at a limited rate. */
   face(yaw, rate, dt) { this.yaw = wrapAngle(this.yaw + clamp(angleDiff(this.yaw, yaw), -rate * dt, rate * dt)); }
 }

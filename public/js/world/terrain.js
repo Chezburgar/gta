@@ -1,7 +1,7 @@
 // Ground shape: coastline, hills, mountains, volcano, lakes, plus flattening
 // for street grids, roads and building pads.
 import { noise2, fbm, ridged, smooth, clamp, clamp01, lerp, segDist2, catmull, hash2 } from '../core/util.js';
-import { WORLD, HALF, COAST, ISLETS, RIVER, LAKES, VOLCANO, RANGES, DISTRICTS, SEED, CIRCUIT } from './layout.js';
+import { WORLD, HALF, COAST, COAST2, ISLETS, RIVER, LAKES, VOLCANO, RANGES, DISTRICTS, SEED, CIRCUIT } from './layout.js';
 import { skiShape, snowMask } from './resort.js';
 
 const S = SEED;
@@ -20,12 +20,14 @@ function smoothLoop(pts, sub) {
   return out;
 }
 export const COAST_LOOP = smoothLoop(COAST, 6);
+export const COAST_LOOP2 = smoothLoop(COAST2, 6);
 export const CIRCUIT_LOOP = smoothLoop(CIRCUIT.pts, 10);
 
-const SDN = 193, SDSTEP = WORLD / (SDN - 1);
-const sdf = new Float32Array(SDN * SDN);
-(function buildCoastField() {
-  const L = COAST_LOOP, n = L.length;
+const SDSTEP = 64, SDN = WORLD / SDSTEP + 1;
+const sdf = new Float32Array(SDN * SDN).fill(-1e9), sdf2 = new Float32Array(SDN * SDN).fill(-1e9);
+/** Fills f with the distance to one coastline and all with the larger of both. */
+(function buildCoastField() { for (const [L, f] of [[COAST_LOOP, null], [COAST_LOOP2, sdf2]]) {
+  const n = L.length;
   for (let j = 0; j < SDN; j++) {
     const z = -HALF + j * SDSTEP;
     for (let i = 0; i < SDN; i++) {
@@ -37,12 +39,15 @@ const sdf = new Float32Array(SDN * SDN);
         if (d < best) best = d;
         if ((bz > z) !== (az > z) && x < ((ax - bx) * (z - bz)) / (az - bz) + bx) inside = !inside;
       }
-      sdf[j * SDN + i] = (inside ? 1 : -1) * Math.sqrt(best);
+      const v = (inside ? 1 : -1) * Math.sqrt(best), o = j * SDN + i; if (f) f[o] = v; sdf[o] = Math.max(sdf[o], v);
     }
   }
-})();
-/** Signed distance to the main coastline, positive on land. */
-export function coastDist(x, z) {
+} })();
+/** Signed distance to the nearer of the two coastlines, positive on land. */
+export const coastDist = (x, z) => field(sdf, x, z);
+/** Is this the second island, or the sea around it? */
+export const overThere = (x, z) => x > 5700 && field(sdf2, x, z) > -760;
+function field(sdf, x, z) {
   let fx = (x + HALF) / SDSTEP, fz = (z + HALF) / SDSTEP;
   fx = clamp(fx, 0, SDN - 1.001); fz = clamp(fz, 0, SDN - 1.001);
   const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, o = j * SDN + i;
@@ -112,6 +117,17 @@ export const farmness = (x, z) => {
   return smooth(1650, 1000, Math.sqrt(dx * dx + dz * dz) + noise2(x / 500, z / 500, S + 7) * 260);
 };
 
+/** The second island: a flat plain for the city, a long beach in the south and hills in the north-east. d: from the coast. */
+function venturaHeight(x, z, d) {
+  const south = smooth(4250, 4600, z) * smooth(2150, 1750, Math.abs(x - 9400)); if (south > 0) d = lerp(d, coastDist(x, z) + noise2(x / 240, z / 240, S + 9) * 14, south);
+  if (d < 0) return Math.max(-46, -1.2 + d * 0.055);
+  const inland = smooth(80, 700, d), hx = (x - 10950) / 1250, hz = (z - 1080) / 900, hill = smooth(1.15, 0.25, Math.sqrt(hx * hx + hz * hz)), n = fbm(x / 520, z / 520, 4, S + 130);
+  let h = 7 + inland * 5 + n * (5 + 5 * inland) + smooth(1900, 1250, z) * inland * 9 + hill * (38 + n * 26);
+  h = lerp(Math.min(d * 0.035, 4.2) - 0.6, h, smooth(0, lerp(120, 250, south), d) * smooth(0, 60, d));
+  if (south > 0) h = lerp(h, Math.min(h, d * 0.021 + noise2(x / 70, z / 70, S + 46) * 0.25), south * smooth(330, 240, d));
+  return h;
+}
+
 /** Terrain before any man-made flattening. */
 export function naturalHeight(x, z) {
   const wx = noise2(x / 520, z / 520, S + 1) * 95 + noise2(x / 170, z / 170, S + 2) * 26;
@@ -136,6 +152,8 @@ export function naturalHeight(x, z) {
   if (d < 0) { // sea floor
     return Math.max(-46, -1.2 + d * 0.055) + noise2(x / 90, z / 90, S + 12) * Math.min(1.2, -d * 0.02);
   }
+
+  if (!isle && x > 6200) return venturaHeight(x, z, d);
 
   if (isle) {
     const t = smooth(0, 90, d);

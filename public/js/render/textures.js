@@ -210,28 +210,36 @@ export const SIGNS = [
   ['IRON TEMPLE GYM', '#ffffff', '#222222', 'shop'], ['DR. MOLAR DDS', '#0f5a66', '#dff6f3', 'shop'], ['FERN & FROND', '#eafbd8', '#2c5a2e', 'shop'], ['TIDEPOOL ARCADE', '#8cffde', '#231a4a', 'shop'],
   ['CINDER RING', '#ffffff', '#c22d1c', 'race'], ['GANNET FISH CO', '#ffffff', '#24506e', 'shop'], ['CANEBRAKE FEED', '#fff3c9', '#5b3a1b', 'shop'], ['HIGHPINE LODGE', '#ffeccc', '#3d2a1e', 'hotel'],
   ['24H DINER', '#fff4d6', '#c43a31', 'food'], ['HOT WAX SURF', '#ffffff', '#ef7f45', 'shop'], ['INK & IRON', '#ffffff', '#1a1a1a', 'shop'], ['QUIK KEYS', '#ffffff', '#3366aa', 'shop'],
+  // over in Los Ventura (marked, so that the first island keeps the signs it has)
+  ['THE SCARLET COMET', '#ffd98a', '#8c1220', 'casino', 1], ['THE IVORY TOWER', '#8a6a1f', '#f8f1df', 'casino', 1], ['THE THOUSAND AND TWO', '#ffe7a0', '#0f5f6e', 'casino', 1], ['DOUBLE OR NOTHING', '#ffffff', '#1d1b1a', 'casino', 1],
+  ['VELVET ROPE', '#ffc2e6', '#4a0f33', 'club', 1], ['THE LOW NOTE', '#8fd8ff', '#14183a', 'bar', 1], ['DUMPLING CLUB', '#fff0c9', '#b3231a', 'food', 1], ['THE COPPER CUP', '#ffd9b0', '#5a2f1a', 'food', 1],
+  ['HOTEL MERIDIAN', '#ffffff', '#1f4f78', 'hotel', 1], ['THE ORPHELIA', '#ffe9b0', '#6a1020', 'show', 1], ['THE BIJOU', '#1d1b1a', '#ffc531', 'show', 1], ['WEDDINGS WHILE U WAIT', '#d6254d', '#fff3f6', 'shop', 1],
+  ['WONDERWHARF', '#ffe14d', '#0f6f86', 'fair', 1], ['THE NOSEBLEED', '#ffffff', '#c22d1c', 'fair', 1], ['THE PLUNGE', '#1d1b1a', '#ffd23f', 'fair', 1], ['THE MERIDIAN', '#ffffff', '#17324a', 'fair', 1],
 ];
+export const signNamed = (t) => Math.max(0, SIGNS.findIndex((s) => s[0] === t));
 /** Fictional billboard ads: headline, small line, background, ink, accent */
 const ADS = [
   ['FEEL THE BURN', 'Magma Hot Sauce', '#d8321d', '#fff3d6', '#ffc531'], ['GO COASTAL', 'Coral Strand Resorts', '#0d8a93', '#fff6e2', '#ffb26b'], ['SLEEP IS FOR THE WEAK', 'Voltage Cola', '#1b1440', '#f6f2ff', '#5effb1'],
   ['SUED? GOOD.', 'Pike & Pike, Attorneys', '#f2e4c4', '#1c2a39', '#c43325'], ['IT PROBABLY FLIES', 'Gannet Air', '#6fb7e0', '#0d2a45', '#ffffff'], ['BIGGER TYRES', 'Bigger problems. Grubb Tyre', '#232323', '#ffd23f', '#e84d2a'],
   ['EAT THE VOLCANO', 'Burger Volcano, 11 locations', '#ffb81f', '#7a1410', '#ffffff'], ['YOU DESERVE A YACHT', 'Bellwether Bank loans', '#123a4d', '#f4ead2', '#e8b04b'], ['97.7 ISOTHERM FM', 'All heat, no sense', '#e23d6d', '#fff2e8', '#ffd447'],
   ['LOSE THE WEEKEND', 'Mirage Wells', '#4a103a', '#ffe7a8', '#ff6a3d'], ['CLEAN CASH', 'Suds & Bubbles Laundry', '#dff3f7', '#14506b', '#2aa7c9'], ['VOTE NOBODY', 'Nobody cares about you', '#f7f2ea', '#22303f', '#d2382c'],
+  ['STAY LOST', 'Los Ventura. It’s Tuesday somewhere', '#2a1250', '#ffe7a8', '#ff3f7f'], ['TONIGHT ONLY', 'Every night at The Orphelia', '#7a1020', '#fff0c9', '#ffb02e'], ['RIDE IT TWICE', 'The Nosebleed, Wonderwharf', '#0f6f86', '#ffffff', '#ff5a3a'], ['BET THE HOUSE', 'Then bet the neighbors’. Scarlet Comet', '#16161a', '#ffd23f', '#d7263d'],
 ];
-export const SIGN_COLS = 4, SIGN_ROWS = 16, AD_COUNT = ADS.length;
+export const SIGN_COLS = 4, SIGN_ROWS = 22, AD_COUNT = 12;
 const FONT_D = 'Shrikhand, "Arial Black", Impact, sans-serif', FONT_C = '"Barlow Condensed", "Arial Narrow", sans-serif';
-/** One atlas: signs are 512x128 cells (first 10 rows), ads 512x256 below. */
+/** One atlas: signs are 512x128 cells (10 rows), ads 512x256 (3 rows), then the same again for the second island: 4 rows and 1. */
+const signY = (i) => ((i / 4) | 0) * 128 + (i < 40 ? 0 : 768), adY = (i) => (i < 12 ? 1280 : 1792) + ((i / 4) | 0) * 256, SH = 2816;
 function signAtlas() {
-  const c = cv(2048, 2048), x = c.getContext('2d'); x.fillStyle = '#222'; x.fillRect(0, 0, 2048, 2048); x.textAlign = 'center'; x.textBaseline = 'middle';
+  const c = cv(2048, 2816), x = c.getContext('2d'); x.fillStyle = '#222'; x.fillRect(0, 0, 2048, 2816); x.textAlign = 'center'; x.textBaseline = 'middle';
   const fit = (txt, font, size, max, px, py) => { let s = size; do { x.font = font.replace('$', s); s -= 3; } while (x.measureText(txt).width > max && s > 10); x.fillText(txt, px, py); };
   SIGNS.forEach(([t, ink, bg, kind], i) => {
-    const X = (i % 4) * 512, Y = ((i / 4) | 0) * 128; x.fillStyle = bg; x.fillRect(X, Y, 512, 128);
+    const X = (i % 4) * 512, Y = signY(i); x.fillStyle = bg; x.fillRect(X, Y, 512, 128);
     x.strokeStyle = ink; x.lineWidth = 5; if (i % 3 !== 1) x.strokeRect(X + 9, Y + 9, 494, 110);
-    x.fillStyle = ink; const script = ['club', 'casino', 'hotel', 'motel', 'food', 'bar'].includes(kind);
+    x.fillStyle = ink; const script = ['club', 'casino', 'hotel', 'motel', 'food', 'bar', 'show', 'fair'].includes(kind);
     fit(t, script ? `$px ${FONT_D}` : `800 $px ${FONT_C}`, script ? 74 : 88, 452, X + 256, Y + 68);
   });
   ADS.forEach(([h, s, bg, ink, acc], i) => {
-    const X = (i % 4) * 512, Y = 1280 + ((i / 4) | 0) * 256; x.save(); x.beginPath(); x.rect(X, Y, 512, 256); x.clip(); x.fillStyle = bg; x.fillRect(X, Y, 512, 256);
+    const X = (i % 4) * 512, Y = adY(i); x.save(); x.beginPath(); x.rect(X, Y, 512, 256); x.clip(); x.fillStyle = bg; x.fillRect(X, Y, 512, 256);
     x.fillStyle = acc; x.beginPath();
     if (i % 3 === 0) x.arc(X + 420, Y + 210, 150, 0, 7); else if (i % 3 === 1) { x.moveTo(X, Y + 256); x.lineTo(X + 512, Y + 150); x.lineTo(X + 512, Y + 256); } else x.rect(X, Y + 196, 512, 60);
     x.fill(); x.fillStyle = ink; fit(h, `$px ${FONT_D}`, 82, 470, X + 256, Y + 96); x.fillStyle = i % 3 === 2 ? bg : ink; fit(s, `700 $px ${FONT_C}`, 46, 470, X + 256, Y + 222); x.restore();
@@ -239,9 +247,10 @@ function signAtlas() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 }
 /** UV rect [u0,v0,u1,v1] for sign or ad index */
-export function signUV(i) { const X = i % 4, Y = (i / 4) | 0; return [X / 4, 1 - (Y + 1) / 16, (X + 1) / 4, 1 - Y / 16]; }
-export function adUV(i) { const X = i % 4, Y = (i / 4) | 0; return [X / 4, 1 - (1280 + (Y + 1) * 256) / 2048, (X + 1) / 4, 1 - (1280 + Y * 256) / 2048]; }
-export const signsOf = (kind) => SIGNS.map((s, i) => [s, i]).filter(([s]) => s[3] === kind).map(([, i]) => i);
+export function signUV(i) { const X = i % 4, Y = signY(i); return [X / 4, 1 - (Y + 128) / SH, (X + 1) / 4, 1 - Y / SH]; }
+export function adUV(i) { const X = i % 4, Y = adY(i); return [X / 4, 1 - (Y + 256) / SH, (X + 1) / 4, 1 - Y / SH]; }
+/** All signs of a kind: those of the first island, or (far) those of Los Ventura. */
+export const signsOf = (kind, far = false) => SIGNS.map((s, i) => [s, i]).filter(([s]) => s[3] === kind && !!s[4] === far).map(([, i]) => i);
 
 // ---------------------------------------------------------------- particles
 /** 4x2 atlas: smoke, soft glow, spark, fire, ring, debris, flash star, droplet */

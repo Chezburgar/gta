@@ -16,6 +16,7 @@ const MIX = {
   mirage: [['muscle', 3], ['pickup', 3], ['sedan', 4], ['compact', 3], ['suv', 2.4], ['classic', 1], ['sports', 1.4], ['lux', 1], ['moto', 1.4]],
   rural: [['pickup', 6], ['offroad', 3], ['sedan', 4], ['suv', 3], ['compact', 2.6], ['van', 2], ['heavy', 2], ['moto', 1.4], ['muscle', 1], ['vintage', 0.4], ['sports', 0.5]],
 };
+MIX.ventura = [...MIX.main.filter(([k]) => !['super', 'lux', 'sports'].includes(k)), ['sports', 2.6], ['lux', 2.2], ['super', 0.7]]; MIX.playa = MIX.beach; MIX.vport = MIX.docks; MIX.ashworks = MIX.foundry; MIX.verde = MIX.maple; MIX.palmera = MIX.key;
 const SPOT = {
   house: [['sedan', 5], ['compact', 4], ['suv', 4], ['pickup', 1.6], ['coupe', 1.4], ['moto', 1], ['muscle', 0.8], ['van', 1]], show: [['super', 3], ['sports', 4], ['lux', 2], ['classic', 1.6]], rich: [['super', 3], ['lux', 3], ['sports', 3], ['classic', 2]], truck: [['heavy', 6], ['van', 3]], farm: [['pickup', 5], ['offroad', 2], ['heavy', 0.7]], offroad: [['offroad', 6], ['pickup', 2], ['moto', 2]], race: [['race', 4], ['sports', 3], ['super', 2], ['muscle', 1]],
 };

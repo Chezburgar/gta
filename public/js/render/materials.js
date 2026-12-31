@@ -136,7 +136,7 @@ export function buildMaterials() {
       vec3 fs = vec3( iB.x, iB.y, iB.z );
       vec2 fq = position.xz * fs.xz * 2.0;
       vec3 transformed = vec3( iA.x + fq.x * iA.w - fq.y * iB.w, iA.y + ( position.y + 0.5 ) * fs.y, iA.z + fq.x * iB.w + fq.y * iA.w );
-      { int mc = int( iC.w + 0.5 ); float gone = texelFetch( uMask, ivec2( mc % 64, mc / 64 ), 0 ).r; if ( gone > 0.5 ) transformed = vec3( 0.0, -9000.0, 0.0 ); }`],
+      { int mc = int( iC.w + 0.5 ); float gone = texelFetch( uMask, ivec2( mc % 128, mc / 128 ), 0 ).r; if ( gone > 0.5 ) transformed = vec3( 0.0, -9000.0, 0.0 ); }`],
     ['#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( normal.x * iA.w - normal.z * iB.w, normal.y, normal.x * iB.w + normal.z * iA.w );']],
     vm: /* glsl */`
       float side = abs( normal.y ) > 0.5 ? 0.0 : 1.0;
@@ -183,10 +183,10 @@ export function buildMaterials() {
     fp: far ? 'uniform sampler2D uDetail; uniform sampler2D uMask; uniform sampler2D uMapTex; uniform float uWet; varying vec3 vTw; varying vec3 vTn;'
       : 'uniform sampler2D uDetail; uniform sampler2D uNoise; uniform float uWet; uniform float uNight; uniform float uTime; varying vec4 vTwt; varying vec3 vTw; varying vec3 vTn;',
     frag: far ? [['#include <map_fragment>', /* glsl */`
-        vec2 mu = ( vTw.xz + 6144.0 ) / 12288.0;
-        if ( mu.x > 0.0 && mu.y > 0.0 && mu.x < 1.0 && mu.y < 1.0 && texture2D( uMask, mu * 0.75 ).r > 0.5 ) { // gone where the real ground is loaded, but for a hem of 2.5 m that hides the seam
-          vec2 ce = fract( mu * 48.0 ) - 0.5, nb = step( 0.49, abs( ce ) ) * sign( ce ) / 64.0;
-          if ( texture2D( uMask, mu * 0.75 + vec2( nb.x, 0.0 ) ).r > 0.5 && texture2D( uMask, mu * 0.75 + vec2( 0.0, nb.y ) ).r > 0.5 ) discard;
+        vec2 mu = ( vTw.xz + 6144.0 ) / 18432.0;
+        if ( mu.x > 0.0 && mu.y > 0.0 && mu.x < 1.0 && mu.y < 1.0 && texture2D( uMask, mu * 0.5625 ).r > 0.5 ) { // gone where the real ground is loaded, but for a hem of 2.5 m that hides the seam
+          vec2 ce = fract( mu * 72.0 ) - 0.5, nb = step( 0.49, abs( ce ) ) * sign( ce ) / 128.0;
+          if ( texture2D( uMask, mu * 0.5625 + vec2( nb.x, 0.0 ) ).r > 0.5 && texture2D( uMask, mu * 0.5625 + vec2( 0.0, nb.y ) ).r > 0.5 ) discard;
         }
         diffuseColor.rgb = texture2D( uMapTex, vec2( mu.x, 1.0 - mu.y ) ).rgb;
         diffuseColor.rgb *= 0.72 + 0.5 * texture2D( uDetail, vTw.xz * 0.004 ).b;
@@ -362,7 +362,7 @@ export function buildWaterMaterial(far = false) {
     fragmentShader: SKY_GLSL + /* glsl */`
       ${far ? 'uniform sampler2D uMask;' : 'varying float vDp; uniform sampler2D uWake; uniform vec2 uWakeC;'} varying vec3 vW; uniform vec3 fogColor; uniform float fogDensity; uniform float uWet;
       void main() {
-        ${far ? 'vec2 mu = ( vW.xz + 6144.0 ) / 12288.0; if ( mu.x > 0.0 && mu.y > 0.0 && mu.x < 1.0 && mu.y < 1.0 && texture2D( uMask, mu * 0.75 ).r > 0.5 ) discard; float dp = 30.0;' : 'float dp = vDp; if ( dp < -0.35 ) discard;'}
+        ${far ? 'vec2 mu = ( vW.xz + 6144.0 ) / 18432.0; if ( mu.x > 0.0 && mu.y > 0.0 && mu.x < 1.0 && mu.y < 1.0 && texture2D( uMask, mu * 0.5625 ).r > 0.5 ) discard; float dp = 30.0;' : 'float dp = vDp; if ( dp < -0.35 ) discard;'}
         vec3 V = vW - cameraPosition; float dist = length( V ); V /= dist;
         vec2 p = vW.xz; float t = uTime;
         vec2 n = ( texture2D( uNoise, p * 0.022 + vec2( t * 0.011, t * 0.007 ) ).gb - 0.5 ) * 0.62 + ( texture2D( uNoise, p * 0.081 + vec2( - t * 0.021, t * 0.017 ) ).gb - 0.5 ) * 0.42 + ( texture2D( uNoise, p * 0.31 + vec2( t * 0.05, - t * 0.04 ) ).gb - 0.5 ) * ( 0.26 + uWet * 0.5 );

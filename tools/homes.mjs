@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { join, extname } from 'node:path';
 const require = createRequire(import.meta.url), { chromium } = require('playwright'), ROOT = new URL('../public/', import.meta.url).pathname, OUT = join(ROOT, 'img/homes');
 const PICK = {
+  'Silverspire sky suite': ['out1', [3, 0], [0, 2], [7, 1]], 'Velvet Quarter studio': ['out1', [5, 2], [4, 3], [0, 2]], 'Palmera villa': ['out0', [3, 3], [2, 1], [7, 2]],
   'Tinsel Heights flat': ['out0', [4, 2], [0, 0], [2, 3]], 'Mirage Wells motel': ['out0', [4, 0], [2, 3], [6, 2]], 'Emberton bungalow': ['out2', [4, 2], [5, 3], [0, 0]], 'Gannet Point cottage': ['out0', [0, 0], [8, 0], [6, 2]],
   'Highpine lodge': ['out0', [3, 2, 1.6], [7, 1], [2, 2, 1.5]], 'Coral Strand condo': ['out1', [3, 2], [0, 0], [5, 3]], 'Crown penthouse': ['out1', [3, 2, 1.6], [4, 2, 1], [7, 2]], 'Palisade Key villa': ['out0', [4, 2], [0, 0], [12, 2]],
   'Cardigan Row house': ['out0', [2, 0], [1, 1], [7, 0]], 'Maplewood family home': ['out1', [6, 2], [5, 1], [11, 3]], 'Orchard End': ['out0', [4, 0], [1, 0], [0, 3]], 'Vesper Lane villa': ['out0', [4, 3], [1, 2], [0, 2]],

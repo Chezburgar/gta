@@ -13,7 +13,7 @@ import { castShot } from '../combat/combat.js';
 import { SAY, heard, one } from '../data/lines.js';
 
 const P = [0, 0, 0, 0, 0], R = Math.random, s1 = (e, d) => e.len - ((d > 0 ? e.trimB : e.trimA) || 0), endNode = (e, d) => nodes[d > 0 ? e.b : e.a], V3 = THREE.Vector3, A = new V3();
-const BEAT = new Set(['main', 'beach', 'mirage', 'maple', 'orchard', 'docks', 'foundry']), DENS = { main: 1, beach: 0.95, mirage: 0.75, orchard: 0.6, maple: 0.5, gannet: 0.45, docks: 0.4, foundry: 0.45, cane: 0.4, ember: 0.35, pine: 0.4, key: 0.25, air: 0.15, camp: 0.5 };
+const BEAT = new Set(['main', 'beach', 'mirage', 'maple', 'orchard', 'docks', 'foundry', 'ventura', 'playa', 'vport', 'ashworks']), DENS = { main: 1, beach: 0.95, mirage: 0.75, orchard: 0.6, maple: 0.5, gannet: 0.45, docks: 0.4, foundry: 0.45, cane: 0.4, ember: 0.35, pine: 0.4, key: 0.25, air: 0.15, camp: 0.5, ventura: 1.5, playa: 1, vport: 0.4, ashworks: 0.4, verde: 0.5, palmera: 0.3 };
 /** These never call the police. */
 const MUM = new Set(['gang', 'army', 'police', 'swat', 'guard', 'cartel', 'sicario', 'capo', 'merc']);
 /** What people say instead, part of the time, when grown-up lines are on. */

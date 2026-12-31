@@ -3,7 +3,7 @@ import { BASE, plots } from './resort.js';
 import { RNG, clamp, lerp, smooth, noise2, segDist2, catmull, hash2 } from '../core/util.js';
 import { WORLD, HALF, DISTRICTS, SPECIAL, JUNCTIONS, LINKS, ROAD_TYPES, SEED, HOODS, AREAS, CIRCUIT, LAKES, VOLCANO } from './layout.js';
 import {
-  DISTRICT, toLocal, toWorld, naturalHeight, districtBlend, districtDist, districtAt, addSegment, coastDist, riverDist,
+  DISTRICT, toLocal, toWorld, naturalHeight, districtBlend, districtDist, districtAt, addSegment, coastDist, overThere, riverDist,
   segs, addPad, desertness, forestness, farmness, terrainHeight, CIRCUIT_LOOP,
 } from './terrain.js';
 
@@ -270,10 +270,11 @@ function buildLinks() {
     if (k === 'ski') y = BASE.y + 0.02;
     const n = addNode(p[0], p[1], y, { junction: k, r: 9 }); gates.set(k, n.id);
   }
-  const jobs = LINKS.map((l) => ({ a: nodes[gates.get(l[0])], b: nodes[gates.get(l[1])], type: l[2], mode: l[3] || 'route', via: l[4] || [], l }));
+  const first = LINKS.findIndex((l) => l[1] === 'capeE'), jobs = LINKS.map((l, k) => ({ a: nodes[gates.get(l[0])], b: nodes[gates.get(l[1])], type: l[2], mode: l[3] || 'route', via: l[4] || [], l, late: k >= first ? 1 : 0 }));
   for (const j of jobs) if (!j.a || !j.b) throw new Error('bad road link ' + j.l);
   // short fixed connectors first so routed roads avoid them
-  jobs.sort((p, q) => (p.mode === 'route') - (q.mode === 'route'));
+  // (the second island comes after all of the first, so that nothing beside its roads moves)
+  jobs.sort((p, q) => p.late - q.late || (p.mode === 'route') - (q.mode === 'route'));
   for (const J of jobs) {
     const { a, b, type, mode, via } = J;
     const T = ROAD_TYPES[type];
@@ -316,7 +317,7 @@ function buildLinks() {
     for (let i = 1; i < n; i++) total += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
     const ds = total / (n - 1);
     if (mode === 'bridge' || (mode === 'direct' && Math.min(...ground) < 2)) {
-      const base = Math.min(a.y, b.y), bump = Math.max(0, (total > 600 ? 15 : 11.5) - base);
+      const base = Math.min(a.y, b.y), bump = Math.max(0, (J.late && total > 1500 ? 42 : total > 600 ? 15 : 11.5) - base);
       for (let i = 0; i < n; i++) { const t = i / (n - 1); y[i] = lerp(a.y, b.y, smooth(0, 1, t)) + bump * smooth(0, 0.42, t) * smooth(1, 0.58, t); }
     } else {
       for (let i = 0; i < n; i++) y[i] = ground[i] < 2.5 ? 7 : Math.max(ground[i], 5);
@@ -510,7 +511,7 @@ export function areaName(x, z) {
   }
   for (const a of AREAS) if (Math.hypot(x - a.x, z - a.z) < a.r) return a.name;
   const c = coastDist(x, z);
-  if (c < -60) return 'Open Water';
+  if (c < -60) return 'Open Water'; if (overThere(x, z)) return 'Los Ventura';
   if (riverDist(x, z) < 20) return 'Halcyon River';
   return desertness(x, z) > 0.4 ? 'Scorch Flats' : forestness(x, z) > 0.4 ? 'Timberline' : farmness(x, z) > 0.4 ? 'Greenbelt' : 'Heat Island';
 }

@@ -8,7 +8,7 @@ import { noise2, clamp, lerp, smooth, hash2 } from '/public/js/core/util.js';
 import { snowMask, RUNS, LIFTS } from '/public/js/world/resort.js';
 buildRoadsNow();
 const mk = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
-const S0 = 2048, st = WORLD / S0, H = new Float32Array((S0 + 1) * (S0 + 1));
+const S0 = 3072, st = WORLD / S0, H = new Float32Array((S0 + 1) * (S0 + 1));
 for (let j = 0; j <= S0; j++) for (let i = 0; i <= S0; i++) H[j * (S0 + 1) + i] = terrainHeight(-HALF + i * st, -HALF + j * st);
 const col = [0, 0, 0], wt = [0, 0, 0, 0], l = [0, 0];
 const BLOCK = { city: [0.55, 0.53, 0.5], beach: [0.78, 0.68, 0.58], docks: [0.5, 0.49, 0.47], industrial: [0.5, 0.45, 0.39], suburb: [0.42, 0.47, 0.3], casino: [0.72, 0.6, 0.44], town: [0.45, 0.48, 0.32], harbor: [0.46, 0.5, 0.36], alpine: [0.36, 0.43, 0.27], military: [0.5, 0.49, 0.37], luxury: [0.42, 0.52, 0.28] };
@@ -32,13 +32,13 @@ window.ground = () => {
     if (D && D.id === 'air') { const u = x - D.cx, v = z - D.cz; if ((u > -1150 && u < 1000 && v > -470 && v < -60) || (u > -900 && u < 900 && v > -60 && v < 95)) { col[0] = 0.64; col[1] = 0.63; col[2] = 0.6; } else if (Math.abs(u) < 1110 && v > 264 && v < 316) { col[0] = col[1] = 0.33; col[2] = 0.35; } }
     const k = (j * S0 + i) * 4; d[k] = clamp(col[0], 0, 1) * 255; d[k + 1] = clamp(col[1], 0, 1) * 255; d[k + 2] = clamp(col[2], 0, 1) * 255; d[k + 3] = 255;
   }
-  x2.putImageData(im, 0, 0); x2.setTransform(S0 / WORLD, 0, 0, S0 / WORLD, S0 / 2, S0 / 2); x2.lineCap = x2.lineJoin = 'round';
+  x2.putImageData(im, 0, 0); x2.setTransform(S0 / WORLD, 0, 0, S0 / WORLD, HALF * S0 / WORLD, HALF * S0 / WORLD); x2.lineCap = x2.lineJoin = 'round';
   const line = (p, w, s) => { x2.strokeStyle = s; x2.lineWidth = Math.max(w, 9); x2.beginPath(); for (let i = 0; i < p.length; i += 3) x2.lineTo(p[i], p[i + 2]); x2.stroke(); };
   for (const e of edges) if (e.rural) { if (e.type !== 'dirt') line(e.pts, e.w + 5, 'rgb(128,118,98)'); line(e.pts, e.w, e.type === 'dirt' ? 'rgb(150,120,84)' : 'rgb(84,83,84)'); }
   x2.strokeStyle = 'rgb(60,60,64)'; x2.lineWidth = 15; x2.beginPath(); circuit.pts.forEach((p) => x2.lineTo(p[0], p[1])); x2.closePath(); x2.stroke();
   return c.toDataURL('image/webp', 0.9);
 };
-window.map = (S = 3072) => {
+window.map = (S = 4096) => {
   // tourist-brochure style: teal sea, warm paper land, soft relief
   const c = mk(S0), x2 = c.getContext('2d'), im = x2.createImageData(S0, S0), d = im.data;
   for (let j = 0; j < S0; j++) for (let i = 0; i < S0; i++) {
@@ -53,7 +53,7 @@ window.map = (S = 3072) => {
     const D = districtAt(x, z); if (D && h > 0) { if (!D.us) { r = 0.86; g = 0.84; bl = 0.8; } else { toLocal(D, x, z, l); r = 0.95; g = 0.86; bl = 0.74; for (const q of D.special) if (l[0] > D.us[q.i0] && l[0] < D.us[q.i1] && l[1] > D.vs[q.j0] && l[1] < D.vs[q.j1]) { const p = q.type === 'park' || q.type === 'golf'; r = p ? 0.62 : 0.93; g = p ? 0.8 : 0.75; bl = p ? 0.5 : 0.62; } } }
     const k = (j * S0 + i) * 4; d[k] = clamp(r, 0, 1) * 255; d[k + 1] = clamp(g, 0, 1) * 255; d[k + 2] = clamp(bl, 0, 1) * 255; d[k + 3] = 255;
   }
-  x2.putImageData(im, 0, 0); const C = mk(S), y = C.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, S, S); y.setTransform(S / WORLD, 0, 0, S / WORLD, S / 2, S / 2); y.lineCap = y.lineJoin = 'round';
+  x2.putImageData(im, 0, 0); const C = mk(S), y = C.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, S, S); y.setTransform(S / WORLD, 0, 0, S / WORLD, HALF * S / WORLD, HALF * S / WORLD); y.lineCap = y.lineJoin = 'round';
   const line = (p, w, s) => { y.strokeStyle = s; y.lineWidth = w; y.beginPath(); for (let i = 0; i < p.length; i += 3) y.lineTo(p[i], p[i + 2]); y.stroke(); };
   const T = { street: [13, '#fffaf0', 0], avenue: [21, '#ffe2a6', 0], highway: [30, '#ff7a3d', 44], road: [18, '#fffaf0', 28], dirt: [10, '#c98f56', 0] };
   for (const e of edges) { const t = T[e.type]; if (t[2]) line(e.pts, t[2], 'rgba(46,42,38,.72)'); else if (e.rural) line(e.pts, t[0] + 10, 'rgba(46,42,38,.6)'); }

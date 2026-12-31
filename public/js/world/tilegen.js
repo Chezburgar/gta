@@ -13,11 +13,12 @@ import { makeBox, makeWedge, makeCirc, makeSurf, crossed, cellHeight, TN, TS } f
 import { buildCaldera, HOLES, LOT } from './caldera.js';
 import { buildFeature, buildPier, buildCircuitExtras, beachThings, PIER, JETTIES } from './roadside.js';
 import { COL, lin } from './buildings.js';
+import { onLane } from './ventura.js';
 
 // ---------------------------------------------------------------- index: what belongs to which tile
 export const tileDefs = [];       // 0..NC*NC-1 are map tiles, later entries are oversized lots
-export const MASKN = 64;          // mask texture is 64 x 64 texels, tiles in the first 48 x 48
-export const maskCell = (def) => (def.lot ? 48 * 64 + def.lot - 1 : def.j * MASKN + def.i);
+export const MASKN = 128;         // mask texture is 128 x 128 texels, tiles in the first NC x NC
+export const maskCell = (def) => (def.lot ? NC * MASKN + def.lot - 1 : def.j * MASKN + def.i);
 const tileOf = (x, z) => clamp(Math.floor((z + HALF) / CHUNK), 0, NC - 1) * NC + clamp(Math.floor((x + HALF) / CHUNK), 0, NC - 1);
 
 export function indexTiles() {
@@ -102,6 +103,7 @@ export function makeContext(t) {
     o.prop = { t, type, n, also: [['bulb', b], ['pool', pl]] }; o.brk = BREAK[type]; t.circs.push(o); t.lamps.push(hx, hy, hz);
   };
   C.tree = (type, F, x, z, y, rng, scale = 1) => {
+    if (F.x > 6000 && onLane(F.X(x, z), F.Z(x, z))) return;
     const X = F.X(x, z), Z = F.Z(x, z), s = scale * rng.range(0.82, 1.2), v = rng.range(0.82, 1.18), w = rng.range(-0.08, 0.1); pushProp(t, type, X, F.y + y - 0.05, Z, rng.range(0, 6.283), s, [v + w, v, v - w * 0.6], s * rng.range(0.9, 1.15));
     t.circs.push(makeCirc(X, Z, type === 'cactus' ? 0.32 : 0.3 * s, F.y + y, F.y + y + 4 * s, 'tree'));
   };

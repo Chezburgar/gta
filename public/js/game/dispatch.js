@@ -12,7 +12,7 @@ import { at } from './traffic.js';
 
 const V3 = THREE.Vector3, P = [0, 0, 0, 0, 0], Q = [0, 0, 0, 0, 0], A = new V3(), R = Math.random, far2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** Real from here on, a point again beyond that. */
-const REAL = 300, SOON = 215, GONE = 420, BEATS = 16;
+const REAL = 300, SOON = 215, GONE = 420, BEATS = 28;
 /** The longest they need, in seconds, at each level. If the nearest station is further than that, they step on it. */
 const ETA = [30, 27, 26, 24, 21, 18];
 const good = (e) => !e.airport && e.type !== 'dirt';

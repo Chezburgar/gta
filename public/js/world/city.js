@@ -14,6 +14,7 @@ import { shop } from './interiors.js';
 import { ESTATE, plot } from './estates.js';
 import { holesIn } from './jackpot.js';
 import { pieces } from './rooms.js';
+import { venturaBlock, resort, meridianTower, wonderwharf, leaps, leap } from './ventura.js';
 
 const CURB = 0.15;
 const LAWN = [0.95, 1, 0.85], G1 = lin('#7fae55');
@@ -22,7 +23,7 @@ export const TREE = { city: ['oak', 'elm'], beach: ['palm'], docks: [], industri
 const hoodOf = (d, i, j) => { const h = HOODS[d.id]; if (h) for (const q of h) if (i >= q[0] && i < q[2] && j >= q[1] && j < q[3]) return q[4]; return ''; };
 
 /** Pavement ring with kerbs, returns the inner rectangle. */
-function pavement(C, F, u0, v0, u1, v1, inner = 'concrete', tint = WHITE, sw = SW) {
+export function pavement(C, F, u0, v0, u1, v1, inner = 'concrete', tint = WHITE, sw = SW) {
   C.gr.rect(F, u0, v0, u1, v0 + sw, CURB, 'sidewalk'); C.gr.rect(F, u0, v1 - sw, u1, v1, CURB, 'sidewalk');
   C.gr.rect(F, u0, v0 + sw, u0 + sw, v1 - sw, CURB, 'sidewalk'); C.gr.rect(F, u1 - sw, v0 + sw, u1, v1 - sw, CURB, 'sidewalk');
   C.gr.kerb(F, u1, v0, u0, v0, 0, CURB); C.gr.kerb(F, u0, v1, u1, v1, 0, CURB); C.gr.kerb(F, u0, v0, u0, v1, 0, CURB); C.gr.kerb(F, u1, v1, u1, v0, 0, CURB);
@@ -42,7 +43,7 @@ function kerbLine(C, F, ax, az, bx, bz, L, shut) {
   return (type, at, far = 0) => { const [w, h] = ROOM[type], tall = type === 'tree' || type[0] === 'l', ok = (q) => q - w > 1 && q + w < L - 1 && !shut(q - w) && !shut(q + w) && B.every(([p, v, off, k]) => (k === 'roof' && !tall) || off > h || Math.abs(p - q) > v + w + ((type === 'tree' && k === 'pole') ? 2 : 0.3)); for (let d = 0; d <= far; d += 0.35) for (const q of d ? [at + d, at - d] : [at]) if (ok(q)) { B.push([q, w, 0, type[0] === 'l' ? 'pole' : type]); return q; } return null; };
 }
 /** Lamps, trees and clutter along a block's kerb. */
-function furnish(C, F, d, i, j, u0, v0, u1, v1, rng, o = {}) {
+export function furnish(C, F, d, i, j, u0, v0, u1, v1, rng, o = {}) {
   const trees = o.trees ?? TREE[d.style], e = 0.75, big = d.style === 'city' || d.style === 'casino' || d.style === 'beach', lampType = o.lamp || (big ? 'lamp' : 'lampS');
   const sides = [[u0, v1 - e, u1, v1 - e, 0], [u1, v0 + e, u0, v0 + e, Math.PI], [u1 - e, v1, u1 - e, v0, -Math.PI / 2], [u0 + e, v0, u0 + e, v1, Math.PI / 2]];
   const pl = poiByBlock.get(`${d.id}:${i},${j}`) || [];
@@ -65,7 +66,7 @@ function furnish(C, F, d, i, j, u0, v0, u1, v1, rng, o = {}) {
 function lots(a, b, lo, hi, rng) { const out = []; let x = a; while (b - x > lo * 0.9) { let w = rng.range(lo, hi); if (b - x - w < lo) w = b - x; out.push([x, x + w]); x += w; } return out; }
 
 /** Two back-to-back rows of buildings. make(frame, w, depth, rng, side, index) draws one. */
-function rows(C, F, R, rng, lo, hi, alley, pl, make, set = 0) {
+export function rows(C, F, R, rng, lo, hi, alley, pl, make, set = 0) {
   const [a0, b0, a1, b1] = R, dep = (b1 - b0 - alley) / 2;
   for (const side of ['s', 'n']) {
     let start = a0;
@@ -81,7 +82,7 @@ function rows(C, F, R, rng, lo, hi, alley, pl, make, set = 0) {
 }
 
 function cityBlock(C, F, d, i, j, r, rng, pl) {
-  const hood = hoodOf(d, i, j), [u0, v0, u1, v1] = r;
+  const hood = hoodOf(d, i, j), [u0, v0, u1, v1] = r; if (d.id === 'ventura') return venturaBlock(C, F, d, i, j, r, rng, pl, hood);
   if (hood === 'Crown District' && !pl.length) {
     const R = pavement(C, F, u0, v0, u1, v1, 'plaza', lin('#e9e2d6')), W = R[2] - R[0], D = R[3] - R[1], cu = (R[0] + R[2]) / 2, cv = (R[1] + R[3]) / 2;
     const q = Math.hypot((i - 11.6) / 1.15, j - 5.4), top = 38 + 215 * Math.exp(-q * q / 9), hh = () => clamp(top * rng.range(0.55, 1.12), 26, 262), pat = rng.next();
@@ -179,7 +180,8 @@ function luxuryBlock(C, F, d, i, j, r, rng, pl) { const [u0, v0, u1, v1] = r, R 
 function special(C, F, d, s, rng) {
   const [u0, v0, u1, v1] = blockRect(d, s.i0, s.j0, s.i1, s.j1), cu = (u0 + u1) / 2, cv = (v0 + v1) / 2, W = u1 - u0, D = v1 - v0;
   const path = (a, b, p, q, w = 3) => { const L = Math.hypot(p - a, q - b), f = F.child(a, b, Math.atan2(q - b, p - a)); C.gr.rect(f, 0, -w / 2, L, w / 2, CURB + 0.03, 'gravel', lin('#f2e6d0')); };
-  if (s.type === 'park' || s.type === 'golf') {
+  if (s.type === 'fair') wonderwharf(C, F, u0, v0, u1, v1, rng); else if (d.id === 'ventura' && s.type === 'casino') resort(C, F, d, s, u0, v0, u1, v1, rng); else if (s.name === 'Meridian Plaza') meridianTower(C, F, u0, v0, u1, v1, rng);
+  else if (s.type === 'park' || s.type === 'golf') {
     const R = pavement(C, F, u0, v0, u1, v1, 'grass', [0.85, 1, 0.75]); path(R[0], R[1], R[2], R[3]); path(R[0], R[3], R[2], R[1]); path(cu, R[1], cu, R[3], 4);
     const rad = Math.min(W, D) * 0.14; C.gr.disc(F.X(cu, cv), F.y + CURB + 0.05, F.Z(cu, cv), rad + 4, 28, 'plaza', lin('#efe0c8')); C.pb.cyl(F, cu, cv, rad, rad, CURB, CURB + 0.7, 28, COL.white); C.gb.cyl(F, cu, cv, rad - 0.5, rad - 0.5, 0.5, CURB + 0.6, 28, [0.05, 0.36, 0.45]); C.pb.cyl(F, cu, cv, 1.2, 0.8, CURB, 2.6, 12, COL.white); C.circ(F, cu, cv, rad, 0, 0.85); C.fountain?.(F, cu, cv);
     const n = (W * D) / (s.type === 'golf' ? 420 : 190); for (let k = 0; k < n; k++) { const x = rng.range(R[0] + 3, R[2] - 3), z = rng.range(R[1] + 3, R[3] - 3); if (Math.hypot(x - cu, z - cv) < rad + 8 || Math.abs(x - cu) < 4 || Math.abs((x - cu) / W - (z - cv) / D) < 0.035 || Math.abs((x - cu) / W + (z - cv) / D) < 0.035) continue; C.tree(rng.pick(d.style === 'suburb' ? ['oak', 'elm', 'maple'] : ['oak', 'elm', 'maple', 'elm']), F, x, z, CURB, rng, rng.range(0.9, 1.25)); }
@@ -205,10 +207,11 @@ export function blockJobs(d) {
   if (d.id === 'air') { for (let k = 0; k < 1; k++) out.push({ d, air: true, x: d.cx, z: d.cz }); return out; }
   for (let j = 0; j < d.nv; j++) for (let i = 0; i < d.nu; i++) { if (insideSpecial(d, i, j)) continue; const r = blockRect(d, i, j); toWorld(d, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2, p); out.push({ d, i, j, x: p[0], z: p[1] }); }
   for (const s of d.special) { const r = blockRect(d, s.i0, s.j0, s.i1, s.j1); toWorld(d, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2, p); out.push({ d, s, x: p[0], z: p[1] }); }
+  for (const q of leaps()) if (q.d === d.id) out.push({ d, leap: q, x: q.x + q.dx * q.l / 2, z: q.z + q.dz * q.l / 2 });
   return out;
 }
 export function runBlock(C, job) {
-  const d = job.d; if (job.air) return airport(C, d);
+  const d = job.d; if (job.air) return airport(C, d); if (job.leap) return leap(C, job.leap);
   const F = new Frame(d.cx, d.cz, d.ang, d.elev);
   if (job.s) return special(C, F, d, job.s, new RNG(hash2(job.s.i0 * 31 + job.s.j0, d.nu, 91)));
   const r = blockRect(d, job.i, job.j), pl = poiByBlock.get(`${d.id}:${job.i},${job.j}`) || [];

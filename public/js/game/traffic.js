@@ -16,7 +16,7 @@ export const at = (e, dir, off, s, o) => { edgePoint(e, dir > 0 ? s : e.len - s,
 export const s0 = (e, d) => (d > 0 ? e.trimA : e.trimB) || 0, s1 = (e, d) => e.len - ((d > 0 ? e.trimB : e.trimA) || 0), endNode = (e, d) => nodes[d > 0 ? e.b : e.a];
 const axisOf = (e) => { if (e.ax !== undefined) return e.ax; const n = nodes[e.a], d = n.d || nodes[e.b].d; if (!d) return (e.ax = 0); const x = nodes[e.b].x - n.x, z = nodes[e.b].z - n.z, l = Math.hypot(x, z) || 1; return (e.ax = Math.abs((x * d.cos + z * d.sin) / l) > 0.7 ? 0 : 1); };
 export const crowdKind = (r, did) => r.weighted(CROWD[did] || CROWD.rural || [['city', 1]]);
-const DENS = { main: 1, beach: 0.9, orchard: 0.8, mirage: 0.75, maple: 0.7, docks: 0.6, foundry: 0.6, key: 0.35, camp: 0.2, air: 0.4, cane: 0.4, ember: 0.35, gannet: 0.4, pine: 0.35 };
+const DENS = { main: 1, beach: 0.9, orchard: 0.8, mirage: 0.75, maple: 0.7, docks: 0.6, foundry: 0.6, key: 0.35, camp: 0.2, air: 0.4, cane: 0.4, ember: 0.35, gannet: 0.4, pine: 0.35, ventura: 1.6, playa: 0.95, vport: 0.6, ashworks: 0.6, verde: 0.7, palmera: 0.45 };
 
 const LEN = new Map(); // how long each kind of vehicle turned out
 export class Traffic {
