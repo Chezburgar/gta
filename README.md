@@ -1,6 +1,6 @@
 # Heat Island
 
-An original open-world online crime sandbox that runs in the browser. Two islands: a volcanic one, 12 by 12 km, with a city, beaches, farmland, desert, forest and snow, and across a long bridge Los Ventura, the biggest and densest city in the game. There are 333 vehicles, over 300 weapons, 30 jobs, shops, banks, casinos, museums and houses you can walk into and rob, four big robberies and two challenges worth millions, police that hunt you, an airport with planes coming and going, 19 homes up to a castle in the clouds, a garage without a limit, nine radio stations, any song from YouTube in the car and in your earbuds, and room for up to 16 players in one session, with voice chat for whoever stands near you.
+An original open-world online crime sandbox that runs in the browser. Two islands: a volcanic one, 12 by 12 km, with a city, beaches, farmland, desert, forest and snow, and across a long bridge Los Ventura, the biggest and densest city in the game. There are 333 vehicles, over 300 weapons, 30 jobs, shops, banks, casinos, museums and houses you can walk into and rob, four big robberies and two challenges worth millions, police that hunt you, an airport with planes coming and going, 22 homes up to a castle in the clouds, a garage without a limit, nine radio stations, any song from YouTube in the car and in your earbuds, and room for up to 16 players in one session, with voice chat for whoever stands near you.
 
 It is its own game: the island, the characters, the vehicles, the weapons, the sounds and the music were all made for it.
 
